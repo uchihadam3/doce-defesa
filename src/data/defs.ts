@@ -3,9 +3,9 @@
  * Unidades: posição em casas (coluna 0..8, linha 0..4), tempo em segundos, velocidade em casas/s.
  */
 
-export type SweetId = 'cupcake' | 'algodao' | 'paoDeMel' | 'brigadeiro' | 'beijinho' | 'casadinho' | 'limao' | 'pipoqueira' | 'jujuba' | 'pacoca' | 'brigPacoca' | 'rosquinha' | 'churros' | 'doceDeLeite' | 'bombom' | 'churrosChoc' | 'pipocaCaramelada' | 'bemCasado' | 'vela' | 'estrela' | 'pirulito' | 'suspiro' | 'cupcakeVela' | 'tortaLimao' | 'algodaoEstrela';
-export type AntKind = 'operaria' | 'tampinha' | 'mineira' | 'sargento' | 'batedora' | 'sauva' | 'soldado' | 'grilo' | 'lagarta' | 'vespa' | 'correicao' | 'besouro' | 'besourao' | 'sombra' | 'mariposa' | 'aranhinha' | 'aranha';
-export type PowerKind = 'granulado' | 'tamandua' | 'colher' | 'lua';
+export type SweetId = 'cupcake' | 'algodao' | 'paoDeMel' | 'brigadeiro' | 'beijinho' | 'casadinho' | 'limao' | 'pipoqueira' | 'jujuba' | 'pacoca' | 'brigPacoca' | 'rosquinha' | 'churros' | 'doceDeLeite' | 'bombom' | 'churrosChoc' | 'pipocaCaramelada' | 'bemCasado' | 'vela' | 'estrela' | 'pirulito' | 'suspiro' | 'cupcakeVela' | 'tortaLimao' | 'algodaoEstrela' | 'chocolateQuente' | 'picole' | 'casquinha' | 'napolitano' | 'chocMarsh' | 'picoleCoco' | 'casquinhaTrufada';
+export type AntKind = 'operaria' | 'tampinha' | 'mineira' | 'sargento' | 'batedora' | 'sauva' | 'soldado' | 'grilo' | 'lagarta' | 'vespa' | 'correicao' | 'besouro' | 'besourao' | 'sombra' | 'mariposa' | 'aranhinha' | 'aranha' | 'patinadora' | 'pulga' | 'ieti' | 'barao';
+export type PowerKind = 'granulado' | 'tamandua' | 'colher' | 'lua' | 'sol';
 export type Tier = 0 | 1 | 2 | 3; // 0 = sem treino, 1 bronze, 2 prata, 3 ouro
 
 export interface SweetDef {
@@ -174,8 +174,51 @@ export const SWEETS: Record<SweetId, SweetDef> = {
     how: 'Nasce de um casamento: ponha uma Bala Estrela em cima de um Algodão-Doce.',
     tiers: ['', '', ''],
   },
+  // ── Mundo 5 · Picos de Sorvete (gelo e nevasca) ──
+  chocolateQuente: {
+    id: 'chocolateQuente', name: 'Chocolate Quente', role: 'controle', cost: 75, bake: 10, weight: 2, card: true,
+    desc: 'Uma caneca fumegante. Os doces perto dele não congelam na nevasca, e o vapor queima quem chega perto.',
+    how: 'Esquenta em volta: protege da nevasca as casas vizinhas.',
+    tiers: ['Esquenta mais longe', 'Vapor mais forte', 'Ouro: descongela os doces em volta na hora'],
+  },
+  picole: {
+    id: 'picole', name: 'Picolé', role: 'ataque', cost: 150, bake: 8, weight: 2, card: true,
+    desc: 'Atira cubinhos de gelo que deixam as formigas lentas. A cada três acertos na mesma formiga, ela congela.',
+    how: 'Atirador gelado: deixa lento e congela de vez em quando.',
+    tiers: ['+25% de força', 'Atira 20% mais rápido', 'Ouro: congela a cada dois acertos'],
+  },
+  casquinha: {
+    id: 'casquinha', name: 'Casquinha', role: 'defesa', cost: 100, bake: 12, weight: 2, card: true,
+    desc: 'Uma casquinha com três bolas de sorvete. Quem tenta levá-la leva uma bola na cabeça!',
+    how: 'Cada formiga que agarrar leva uma bola de sorvete e fica tonta. As bolas crescem de novo.',
+    tiers: ['As bolas crescem mais rápido', 'Bolas mais pesadas (mais dano)', 'Ouro: quatro bolas'],
+  },
+  napolitano: {
+    id: 'napolitano', name: 'Sorvete Napolitano', role: 'açúcar', cost: 125, bake: 10, weight: 2, card: true,
+    desc: 'Três sabores, três torrões: de tempos em tempos solta morango, creme e chocolate de uma vez.',
+    how: 'Faz três torrões de uma vez, mas demora mais que o Algodão-Doce.',
+    tiers: ['Primeira leva sai mais cedo', 'Faz torrões 15% mais rápido', 'Ouro: às vezes um dos torrões é dourado'],
+  },
+  chocMarsh: {
+    id: 'chocMarsh', name: 'Chocolate com Marshmallow', role: 'especial', cost: 0, bake: 0, weight: 2,
+    desc: 'Algodão-Doce + Chocolate Quente, casados. Faz açúcar e esquenta bem longe.',
+    how: 'Nasce de um casamento: ponha um Chocolate Quente em cima de um Algodão-Doce.',
+    tiers: ['', '', ''],
+  },
+  picoleCoco: {
+    id: 'picoleCoco', name: 'Picolé de Coco', role: 'especial', cost: 0, bake: 0, weight: 2,
+    desc: 'Picolé + Beijinho, casados. O gelo de coco atravessa três formigas e deixa todas bem lentas.',
+    how: 'Nasce de um casamento: ponha um Beijinho em cima de um Picolé.',
+    tiers: ['', '', ''],
+  },
+  casquinhaTrufada: {
+    id: 'casquinhaTrufada', name: 'Casquinha Trufada', role: 'especial', cost: 0, bake: 0, weight: 3,
+    desc: 'Casquinha + Brigadeiro, casados. As bolas são de trufa e explodem em quem cair.',
+    how: 'Nasce de um casamento: ponha um Brigadeiro em cima de uma Casquinha.',
+    tiers: ['', '', ''],
+  },
 };
-export const CARD_ORDER: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro'];
+export const CARD_ORDER: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano'];
 /** casamentos: [a, b] em qualquer ordem → resultado */
 export const WEDDINGS: { a: SweetId; b: SweetId; out: SweetId; id: string }[] = [
   { a: 'brigadeiro', b: 'beijinho', out: 'casadinho', id: 'casadinho' },
@@ -186,6 +229,9 @@ export const WEDDINGS: { a: SweetId; b: SweetId; out: SweetId; id: string }[] = 
   { a: 'cupcake', b: 'vela', out: 'cupcakeVela', id: 'cupcakeVela' },
   { a: 'suspiro', b: 'limao', out: 'tortaLimao', id: 'tortaLimao' },
   { a: 'algodao', b: 'estrela', out: 'algodaoEstrela', id: 'algodaoEstrela' },
+  { a: 'algodao', b: 'chocolateQuente', out: 'chocMarsh', id: 'chocMarsh' },
+  { a: 'picole', b: 'beijinho', out: 'picoleCoco', id: 'picoleCoco' },
+  { a: 'casquinha', b: 'brigadeiro', out: 'casquinhaTrufada', id: 'casquinhaTrufada' },
 ];
 
 /** números de combate (com o treino aplicado em sim/battle.ts) */
@@ -221,6 +267,14 @@ export const STATS = {
   suspiro: { every: 9, r: 1.45, sleep: 2.6 },
   lua: { kills: 25, time: 8, stun: 2.2, dmg: 6 },
   night: { cake: 2.4, dark: 15, moon: 6 },
+  // Mundo 5 (gelo)
+  ice: { speed: 1.5, push: 0.22 },
+  blizzard: { every: 24, sweep: 3, freeze: 5 },
+  chocolateQuente: { r: 1.6, every: 5, dmg: 1.5 },
+  picole: { rate: 1.8, dmg: 1.6, slow: 0.5, slowTime: 2, freeze: 1.3, speed: 4.6 },
+  casquinha: { scoops: 3, regrow: 12, dmg: 6, stun: 1.6 },
+  napolitano: { first: 9, every: 15, value: 25 },
+  sol: { kills: 26, time: 7, dmg: 10, slow: 4 },
 };
 
 export interface AntDef {
@@ -250,13 +304,17 @@ export const ANTS: Record<AntKind, AntDef> = {
   mariposa: { id: 'mariposa', name: 'Mariposa', hp: 5, speed: 0.5, desc: 'Não resiste a uma luz: voa até a vela mais próxima e apaga com as asas. Sem velas, vai no bolo.', counter: 'Ela voa: use Churros, Pipoqueira e Bala Estrela. Proteja as velas com atiradores na faixa.' },
   aranhinha: { id: 'aranhinha', name: 'Aranhinha', hp: 6, speed: 0.3, desc: 'Desce do céu num fio de teia em cima de um doce e o enrola: o doce fica parado um tempinho.', counter: 'Enquanto ela está pendurada, os atiradores da faixa podem acertá-la (se tiver luz!).' },
   aranha: { id: 'aranha', name: 'Dona Aranha', hp: 200, speed: 0.12, boss: true, desc: 'A tecelã do bosque. Tece teias que seguram os tiros, solta aranhinhas e, ferida, sobe pelo fio e apaga a lua.', counter: 'A Bala Estrela passa por cima das teias. Mantenha velas acesas: quando a lua some, só elas iluminam.' },
+  patinadora: { id: 'patinadora', name: 'Formiga-Patinadora', hp: 8, speed: 0.48, desc: 'De patins e cachecol: desliza trocando de faixa a cada pouco, fugindo dos tiros.', counter: 'Tenha atiradores em várias faixas. A Casquinha e o Suspiro a seguram.' },
+  pulga: { id: 'pulga', name: 'Pulga-da-Neve', hp: 4, speed: 0.22, desc: 'Pequenininha e saltitante: de tempos em tempos dá um pulo enorme para a frente.', counter: 'Ataques em área e atiradores bem perto do bolo pegam a pulga no ar.' },
+  ieti: { id: 'ieti', name: 'Formiga-Iéti', hp: 34, speed: 0.19, desc: 'Peluda, enorme e fortíssima: carrega sozinha qualquer doce que não seja muito pesado.', counter: 'Concentre o fogo nela. O Picolé a congela e a Casquinha derruba bolas na cabeça dela.' },
+  barao: { id: 'barao', name: 'Barão Gélido', hp: 180, speed: 0.15, boss: true, desc: 'Um louva-a-deus elegante de cartola e patins, com lâminas de gelo. Patina trocando de faixa e congela os doces com um sopro.', counter: 'Chocolate Quente protege do sopro gelado. Brigadeiro derruba o Barão; o Sol de Verão derrete a pose dele.' },
   lagarta: { id: 'lagarta', name: 'Dona Lagarta', hp: 250, speed: 0.12, boss: true, desc: 'Gulosa e enfeitiçada: come os doces da faixa, vira casulo e sai como Borboleta-Rainha.', counter: 'Enquanto rasteja, segure-a com muralhas e Brigadeiros. Como borboleta, ela voa trocando de faixa: espalhe atiradores e Pipoqueiras.' },
 };
 
 // ───────────────────────── fases ─────────────────────────
 export interface Spawn { t: number; kind: AntKind; row?: number; n?: number }
 export interface Step { name: string; delay: number; spawns: Spawn[]; final?: boolean }
-export interface Objective { id: 'noTheft' | 'algodoes3' | 'noLoss' | 'roll3' | 'weddings2' | 'brigBoss3' | 'dodge8' | 'leaves6' | 'boing10' | 'pacoca2' | 'tamandua2' | 'vespas6' | 'boias8' | 'bombom3' | 'weddings3' | 'colher2' | 'velas6' | 'mariposas5' | 'hypno8' | 'sleep10'; text: string }
+export interface Objective { id: 'noTheft' | 'algodoes3' | 'noLoss' | 'roll3' | 'weddings2' | 'brigBoss3' | 'dodge8' | 'leaves6' | 'boing10' | 'pacoca2' | 'tamandua2' | 'vespas6' | 'boias8' | 'bombom3' | 'weddings3' | 'colher2' | 'velas6' | 'mariposas5' | 'hypno8' | 'sleep10' | 'quentes4' | 'freeze8' | 'scoops8'; text: string }
 export interface Turn { row: number; col: number; to: number }
 export interface LevelDef {
   id: string; // '1-1'
@@ -279,6 +337,9 @@ export interface LevelDef {
   cine?: string; // cutscene antes da primeira fase do mundo
   liquid?: number[]; // faixas de calda (precisam de Rosquinha Boia)
   night?: boolean; // Mundo 4: escuro (só se vê na luz)
+  ice?: number[]; // Mundo 5: pistas de gelo
+  blizzard?: boolean; // Mundo 5: nevascas que congelam os doces
+  unlockSol?: boolean;
   unlockLua?: boolean;
   grant?: SweetId[]; // receitas dadas ao entrar na fase
   unlockPower?: boolean;
@@ -561,6 +622,72 @@ export const LEVELS: LevelDef[] = [
       { name: 'A Dona Aranha', delay: 10, final: true, spawns: [S(0, 'aranha', 2), S(16, 'sombra', undefined, 2), S(30, 'mariposa'), S(44, 'correicao', undefined, 5), S(56, 'sombra', undefined, 2), S(70, 'mariposa', undefined, 2)] },
     ],
   },
+  // ─────────── Mundo 5 · Picos de Sorvete (gelo e nevasca) ───────────
+  {
+    id: '5-1', world: 5, index: 1, name: 'Pé da Montanha', rows: [0, 1, 2, 3, 4], ice: [2], blizzard: true, grant: ['chocolateQuente'], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente'], startSugar: 125, sky: true,
+    tutorial: 'ice', newAnts: ['patinadora'], unlock: 'picole', spatula: true, power: 'lua', coins: 540, cine: 'world5',
+    objective: { id: 'quentes4', text: 'Tenha 4 Chocolates Quentes no tabuleiro' },
+    steps: [
+      { name: 'Bater', delay: 26, spawns: [S(0, 'operaria', 2, 2), S(10, 'patinadora'), S(16, 'sombra', undefined, 2), S(24, 'patinadora'), S(30, 'tampinha', undefined, 2)] },
+      { name: 'Gelar', delay: 6, spawns: [S(0, 'patinadora', undefined, 2), S(6, 'soldado', undefined, 2), S(12, 'correicao', undefined, 6), S(16, 'mariposa'), S(20, 'patinadora', undefined, 2), S(26, 'besouro'), S(30, 'grilo', undefined, 2)] },
+      { name: 'Rechear', delay: 6, spawns: [S(0, 'patinadora', 1, 2), S(0, 'patinadora', 3, 2), S(6, 'sauva', undefined, 2), S(12, 'vespa', undefined, 2), S(16, 'mineira'), S(20, 'soldado', undefined, 2), S(24, 'patinadora', undefined, 3), S(30, 'aranhinha')] },
+      { name: 'Cobertura', delay: 8, final: true, spawns: [S(0, 'patinadora', 0, 3), S(0, 'patinadora', 4, 3), S(6, 'soldado', 2, 2), S(10, 'correicao', undefined, 6), S(14, 'besouro', undefined, 2), S(18, 'mineira'), S(22, 'patinadora', undefined, 3), S(26, 'tampinha', undefined, 3), S(30, 'vespa', undefined, 2)] },
+    ],
+  },
+  {
+    id: '5-2', world: 5, index: 2, name: 'Pista de Patinação', rows: [0, 1, 2, 3, 4], ice: [1, 3], blizzard: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole'], startSugar: 125, sky: true,
+    tutorial: 'picole', newAnts: ['pulga'], unlock: 'casquinha', spatula: true, power: 'lua', coins: 560,
+    objective: { id: 'freeze8', text: 'Congele 8 formigas com o Picolé' },
+    steps: [
+      { name: 'Bater', delay: 26, spawns: [S(0, 'patinadora', undefined, 2), S(8, 'pulga', undefined, 2), S(16, 'operaria', undefined, 3), S(22, 'pulga', undefined, 2), S(30, 'soldado')] },
+      { name: 'Gelar', delay: 6, spawns: [S(0, 'pulga', undefined, 3), S(6, 'patinadora', undefined, 3), S(12, 'besouro'), S(16, 'correicao', undefined, 6), S(20, 'pulga', undefined, 2), S(26, 'vespa', undefined, 2), S(30, 'mineira')] },
+      { name: 'Rechear', delay: 6, spawns: [S(0, 'soldado', undefined, 2), S(4, 'pulga', 1, 3), S(4, 'pulga', 3, 3), S(10, 'patinadora', undefined, 3), S(16, 'sauva', undefined, 2), S(20, 'aranhinha'), S(24, 'mineira'), S(28, 'patinadora', undefined, 3)] },
+      { name: 'Cobertura', delay: 8, final: true, spawns: [S(0, 'pulga', undefined, 4), S(4, 'patinadora', 0, 3), S(4, 'patinadora', 4, 3), S(10, 'soldado', undefined, 2), S(14, 'besouro', undefined, 2), S(18, 'correicao', undefined, 6), S(22, 'pulga', undefined, 3), S(26, 'mineira'), S(30, 'patinadora', undefined, 3)] },
+    ],
+  },
+  {
+    id: '5-3', world: 5, index: 3, name: 'Casquinha no Pico', rows: [0, 1, 2, 3, 4], ice: [0, 4], blizzard: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha'], startSugar: 150, sky: true,
+    tutorial: 'casquinha', newAnts: ['ieti'], unlock: 'napolitano', unlockSol: true, spatula: true, power: 'lua', coins: 580,
+    objective: { id: 'scoops8', text: 'Derrube 8 bolas de sorvete nas formigas' },
+    steps: [
+      { name: 'Bater', delay: 26, spawns: [S(0, 'operaria', undefined, 3), S(8, 'ieti', 2), S(16, 'patinadora', undefined, 2), S(22, 'pulga', undefined, 2), S(30, 'tampinha', undefined, 2)] },
+      { name: 'Gelar', delay: 6, spawns: [S(0, 'ieti'), S(6, 'pulga', undefined, 3), S(10, 'patinadora', undefined, 3), S(14, 'correicao', undefined, 6), S(20, 'soldado', undefined, 2), S(24, 'ieti'), S(30, 'vespa', undefined, 2)] },
+      { name: 'Rechear', delay: 6, spawns: [S(0, 'ieti', 1), S(0, 'ieti', 3), S(6, 'pulga', undefined, 3), S(10, 'besouro'), S(14, 'patinadora', undefined, 3), S(20, 'mineira'), S(22, 'sauva', undefined, 2), S(28, 'aranhinha', undefined, 2)] },
+      { name: 'Cobertura', delay: 8, final: true, spawns: [S(0, 'ieti', 0), S(0, 'ieti', 4), S(4, 'patinadora', undefined, 3), S(8, 'pulga', undefined, 4), S(12, 'soldado', undefined, 2), S(16, 'ieti', 2), S(20, 'correicao', undefined, 6), S(24, 'mineira'), S(28, 'patinadora', undefined, 3)] },
+    ],
+  },
+  {
+    id: '5-4', world: 5, index: 4, name: 'Avalanche de Flocos', rows: [0, 1, 2, 3, 4], ice: [1, 2, 3], blizzard: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano'], startSugar: 175, sky: true,
+    tutorial: 'napolitano', newAnts: [], spatula: true, power: 'sol', coins: 600,
+    objective: { id: 'noTheft', text: 'Não deixe nenhuma formiga chegar no bolo' },
+    steps: [
+      { name: 'Bater', delay: 26, spawns: [S(0, 'patinadora', undefined, 3), S(8, 'pulga', undefined, 3), S(14, 'ieti'), S(20, 'correicao', undefined, 6), S(26, 'soldado', undefined, 2)] },
+      { name: 'Gelar', delay: 6, spawns: [S(0, 'ieti', undefined, 2), S(6, 'patinadora', undefined, 3), S(10, 'vespa', undefined, 2), S(14, 'pulga', undefined, 4), S(20, 'besouro', undefined, 2), S(24, 'mineira'), S(28, 'patinadora', undefined, 3)] },
+      { name: 'Rechear', delay: 6, spawns: [S(0, 'soldado', undefined, 3), S(4, 'ieti', undefined, 2), S(8, 'pulga', undefined, 4), S(12, 'patinadora', undefined, 3), S(16, 'correicao', undefined, 6), S(20, 'aranhinha', undefined, 2), S(24, 'mineira'), S(28, 'sauva', undefined, 3)] },
+      { name: 'Cobertura', delay: 8, final: true, spawns: [S(0, 'ieti', 0), S(0, 'ieti', 2), S(0, 'ieti', 4), S(6, 'patinadora', undefined, 4), S(10, 'pulga', undefined, 4), S(14, 'soldado', undefined, 3), S(18, 'besouro', undefined, 2), S(22, 'correicao', undefined, 6), S(26, 'mineira'), S(28, 'vespa', undefined, 3)] },
+    ],
+  },
+  {
+    id: '5-5', world: 5, index: 5, name: 'Casamento na Neve', rows: [0, 1, 2, 3, 4], ice: [0, 2, 4], blizzard: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano'], startSugar: 200, sky: true,
+    tutorial: 'weds5', newAnts: [], spatula: true, power: 'sol', coins: 620,
+    objective: { id: 'weddings3', text: 'Faça 3 casamentos nesta fase' },
+    steps: [
+      { name: 'Bater', delay: 28, spawns: [S(0, 'patinadora', undefined, 3), S(8, 'ieti'), S(14, 'pulga', undefined, 3), S(20, 'correicao', undefined, 6), S(26, 'soldado', undefined, 2)] },
+      { name: 'Gelar', delay: 6, spawns: [S(0, 'ieti', undefined, 2), S(4, 'pulga', undefined, 4), S(10, 'patinadora', undefined, 3), S(14, 'vespa', undefined, 2), S(18, 'besouro', undefined, 2), S(22, 'mineira'), S(26, 'sombra', undefined, 3), S(30, 'patinadora', undefined, 3)] },
+      { name: 'Rechear', delay: 6, spawns: [S(0, 'soldado', undefined, 3), S(4, 'correicao', undefined, 6), S(8, 'ieti', undefined, 2), S(12, 'pulga', undefined, 4), S(16, 'patinadora', undefined, 3), S(20, 'mineira'), S(24, 'sauva', undefined, 3), S(28, 'aranhinha', undefined, 2)] },
+      { name: 'Cobertura', delay: 8, final: true, spawns: [S(0, 'ieti', 1), S(0, 'ieti', 3), S(4, 'patinadora', undefined, 4), S(8, 'pulga', undefined, 4), S(12, 'besouro', undefined, 2), S(16, 'soldado', undefined, 3), S(20, 'correicao', undefined, 6), S(24, 'vespa', undefined, 2), S(28, 'mineira'), S(30, 'ieti', 2)] },
+    ],
+  },
+  {
+    id: '5-6', world: 5, index: 6, name: 'O Barão Gélido', rows: [0, 1, 2, 3, 4], ice: [1, 3], blizzard: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano'], startSugar: 225, sky: true,
+    newAnts: ['barao'], boss: 'barao', spatula: true, power: 'sol', coins: 760,
+    objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou derrubado' },
+    steps: [
+      { name: 'Bater', delay: 28, spawns: [S(0, 'patinadora', undefined, 3), S(8, 'pulga', undefined, 2), S(14, 'ieti'), S(20, 'correicao', undefined, 5), S(26, 'soldado')] },
+      { name: 'Gelar', delay: 6, spawns: [S(0, 'patinadora', undefined, 2), S(4, 'pulga', undefined, 2), S(8, 'ieti'), S(14, 'besouro'), S(20, 'mineira'), S(22, 'grilo', undefined, 2)] },
+      { name: 'O Barão Gélido', delay: 10, final: true, spawns: [S(0, 'barao', 2), S(16, 'patinadora', undefined, 2), S(30, 'pulga', undefined, 2), S(44, 'correicao', undefined, 5), S(56, 'ieti'), S(70, 'patinadora', undefined, 2)] },
+    ],
+  },
 ];
 export const LEVEL_BY_ID = new Map(LEVELS.map((l) => [l.id, l]));
 
@@ -570,7 +697,7 @@ export const WORLDS: WorldDef[] = [
   { n: 2, name: 'Pomar Cristalizado', board: 'Tábua de frutas', open: true, color: ['#ffd36b', '#e8613a'] },
   { n: 3, name: 'Lago de Chocolate', board: 'Barra de chocolate', open: true, color: ['#c88a5a', '#4a2414'] },
   { n: 4, name: 'Bosque de Algodão-Doce', board: 'Nuvem à noite', open: true, color: ['#c8a8ff', '#4a3a8a'] },
-  { n: 5, name: 'Picos de Sorvete', board: 'Degraus de sorvete', open: false, color: ['#a8f0ff', '#4a9ac8'] },
+  { n: 5, name: 'Picos de Sorvete', board: 'Degraus de sorvete', open: true, color: ['#a8f0ff', '#4a9ac8'] },
   { n: 6, name: 'Vulcão de Caramelo', board: 'Caramelo quente', open: false, color: ['#ffb84a', '#c8401a'] },
   { n: 7, name: 'Vila dos Biscoitos', board: 'Biscoitos', open: false, color: ['#f0c890', '#a8703a'] },
   { n: 8, name: 'Formigueiro Real', board: 'Túneis', open: false, color: ['#d86a5a', '#5a1a1a'] },

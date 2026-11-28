@@ -33,7 +33,7 @@ export function play(level: LevelDef, skill: Skill, seed = 1, tiers = {}) {
       think = P.think;
       decide(b, P, rows, r);
     }
-    if (b.powerReady() && P.smart && b.powerKind === 'lua') {
+    if (b.powerReady() && P.smart && (b.powerKind === 'lua' || b.powerKind === 'sol')) {
       const n = b.ants.filter((a) => a.state !== 'dead' && a.state !== 'gone' && a.x < 7).length;
       if (n >= 6 || (b.boss && b.boss.state !== 'dead' && b.boss.x < 5)) b.usePower(0, 0);
     } else if (b.powerReady() && P.smart && b.powerKind === 'colher') {
@@ -81,6 +81,11 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
     const cols = P.smart ? [3, 6] : [3];
     const lightNear = (row: number, col: number) => b.sweets.some((x) => x.row === row && (x.type === 'vela' || x.type === 'cupcakeVela') && x.state !== 'gone' && Math.abs(x.col - col) <= 1);
     for (const row of order) if (threat(row) || b.time > 12) for (const col of cols) if (!lightNear(row, col)) for (const c of [col, col - 1, col + 1]) if (can('vela', row, c) === 'ok') { b.place('vela', row, c); return; }
+  }
+  // 1c) gelo: Chocolate Quente para a nevasca não congelar tudo
+  if (b.level.blizzard && has('chocolateQuente') && P.walls) {
+    const spots: [number, number][] = P.smart ? [[1, 2], [3, 2], [1, 5], [3, 5]] : [[2, 2]];
+    for (const [row, col] of spots) if (b.level.rows.includes(row) && (b.time > 10 || threat(row)) && !b.sweets.some((x) => (x.type === 'chocolateQuente' || x.type === 'chocMarsh') && x.state !== 'gone' && x.row === row && Math.abs(x.col - col) <= 1)) for (const c of [col, col - 1, col + 1]) if (can('chocolateQuente', row, c) === 'ok') { b.place('chocolateQuente', row, c); return; }
   }
   // 2) emergência: faixa ameaçada sem atirador
   for (const row of order) {
@@ -131,6 +136,12 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
     if (has('suspiro')) for (const row of order) if (count('suspiro', row) === 0 && threat(row) >= 2) for (const col of [5, 4]) if (can('suspiro', row, col) === 'ok') { b.place('suspiro', row, col); return; }
     if (has('pirulito')) for (const row of order) if (count('pirulito', row) === 0 && threat(row) >= 2) for (const col of [4, 3]) if (can('pirulito', row, col) === 'ok') { b.place('pirulito', row, col); return; }
   }
+  // 4e) gelo: Picolé, Casquinha na frente, Napolitano para açúcar
+  if (b.level.world === 5 && P.smart) {
+    if (has('napolitano') && count('napolitano') < 2 && b.time < 150) for (const row of order) for (const col of [0, 1]) if (can('napolitano', row, col) === 'ok') { b.place('napolitano', row, col); return; }
+    if (has('picole')) for (const row of order) if (count('picole', row) + count('picoleCoco', row) === 0 && (threat(row) || b.time > 40)) for (const col of [2, 1, 3]) { const c = can('picole', row, col); if (c === 'ok') { b.place('picole', row, col); return; } }
+    if (has('casquinha')) for (const row of order) if (count('casquinha', row) === 0 && threat(row) >= 2) for (const col of [6, 5]) if (can('casquinha', row, col) === 'ok') { b.place('casquinha', row, col); return; }
+  }
   // 5) mais atiradores
   const want = rows.length === 1 ? 4 : 3;
   for (const row of order) if (count('cupcake', row) < want) for (const col of [1, 2, 3, 4]) if (can('cupcake', row, col) === 'ok') { b.place('cupcake', row, col); return; }
@@ -139,6 +150,10 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
 }
 
 function pickLoadout(level: LevelDef): SweetId[] {
+  if (level.world >= 5) {
+    const p5: SweetId[] = ['cupcake', 'algodao', 'chocolateQuente', 'picole', 'casquinha', 'brigadeiro', 'napolitano', 'paoDeMel', 'pipoqueira'];
+    return p5.filter((x) => level.cards.includes(x)).slice(0, 8);
+  }
   if (level.world >= 4) {
     const p4: SweetId[] = ['cupcake', 'algodao', 'vela', 'estrela', 'paoDeMel', 'brigadeiro', 'suspiro', 'pirulito', 'churros', 'pipoqueira', 'doceDeLeite'];
     return p4.filter((x) => level.cards.includes(x)).slice(0, 8);

@@ -192,6 +192,10 @@ export const I = {
       '<ellipse cx="12" cy="15" rx="5.4" ry="5.6" fill="#5a3a8a" stroke="#2a1a4a" stroke-width="1.2"/><circle cx="12" cy="9.6" r="3.4" fill="#5a3a8a" stroke="#2a1a4a" stroke-width="1.1"/>' +
       '<path d="M12 13.6c-1.4-1.2-3 .2-1.6 1.6L12 16.6l1.6-1.4c1.4-1.4-.2-2.8-1.6-1.6z" fill="#ff8ab8"/><circle cx="10.8" cy="9.4" r=".9" fill="#fff"/><circle cx="13.2" cy="9.4" r=".9" fill="#fff"/>',
   ),
+  sun: S(
+    '<g stroke="#ffb020" stroke-width="1.8" stroke-linecap="round">' + Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return `<path d="M${(12 + Math.cos(a) * 8.4).toFixed(1)} ${(12 + Math.sin(a) * 8.4).toFixed(1)}L${(12 + Math.cos(a) * 10.8).toFixed(1)} ${(12 + Math.sin(a) * 10.8).toFixed(1)}"/>`; }).join('') + '</g>' +
+      '<circle cx="12" cy="12" r="6.6" fill="#ffd84d" stroke="#e8901a" stroke-width="1.2"/><path d="M9.2 11.4a1 1 0 0 1 1.6 0M13.2 11.4a1 1 0 0 1 1.6 0M9.8 14a2.6 2.6 0 0 0 4.4 0" stroke="#8a4a10" stroke-width="1" fill="none" stroke-linecap="round"/>',
+  ),
   woodSpoon: S(
     '<g transform="rotate(-35 12 12)"><rect x="10.8" y="9" width="2.4" height="14" rx="1.2" fill="#c8884a" stroke="#7a4a22" stroke-width="1"/><ellipse cx="12" cy="6" rx="4.4" ry="5.4" fill="#e0a868" stroke="#7a4a22" stroke-width="1.1"/><ellipse cx="11" cy="4.6" rx="1.4" ry="2" fill="#fff" opacity=".55"/></g>' +
       '<path d="M3 19l2-1M3.6 15.6l2.2.4M19 4l1.6-1.6M20.6 7.6l2-.6" stroke="#ffd36b" stroke-width="1.4" stroke-linecap="round"/>',
