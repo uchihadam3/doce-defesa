@@ -52,6 +52,8 @@ const CSS = `
 .hud .power[hidden]{display:none}
 .hud .power.tam b{background:radial-gradient(circle at 35% 30%,#fff 0,#e8f6d8 30%,#8fd48a 75%);color:#2a5a2a}
 .hud .power.tam b::before{background:repeating-conic-gradient(#c88a5a 0 10deg,#e8b88a 10deg 20deg);opacity:.25}
+.hud .power.spoon b{background:radial-gradient(circle at 35% 30%,#fff 0,#fbe8d0 30%,#d8a46a 75%);color:#5a2a0e}
+.hud .power.spoon b::before{background:repeating-linear-gradient(90deg,#b07040 0 6px,#d8a46a 6px 12px);opacity:.25}
 .hud .card.tool{background:linear-gradient(#eef8f2,#cfe8dc);box-shadow:0 3px 0 #7fa894}
 .hud .card.tool svg{width:calc(var(--w) - 14px);height:calc(var(--w) - 10px);position:relative;z-index:1}
 .hud .card.tool.on{transform:translateY(-6px) scale(1.05);box-shadow:0 3px 0 #7fa894,0 0 0 3px #8fe3b0,0 0 18px rgba(143,227,176,.9)}
@@ -149,6 +151,7 @@ export class Hud {
     sp.hidden = !b.level.spatula;
     this.ovenEl.appendChild(sp);
     this.spatulaEl = sp;
+    if (b.powerKind === 'colher') { this.powerEl.classList.add('spoon'); (this.powerEl.querySelector('b') as HTMLElement).innerHTML = 'Colher de Pau!'; this.powerEl.setAttribute('aria-label', 'Colher de Pau'); }
     if (b.powerKind === 'tamandua') { this.powerEl.classList.add('tam'); (this.powerEl.querySelector('b') as HTMLElement).innerHTML = 'Tamanduá!'; this.powerEl.setAttribute('aria-label', 'Tamanduá'); }
     this.recipeEl.innerHTML = b.level.steps.map((s, i) => `<div class="st ${s.final ? 'fin' : ''}" data-i="${i}"><i></i><span>${s.name}</span></div>`).join('');
     this.slicesEl.innerHTML = b.slices.map(() => '<i></i>').join('');

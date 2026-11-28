@@ -82,6 +82,7 @@ const SHOP_PREREQ: Partial<Record<ShopId, ShopId>> = { sugar2: 'sugar1', slot8: 
 const POWER_INFO: Record<PowerKind, { name: string; ic: IconName; how: string }> = {
   granulado: { name: 'Chuva de Granulado', ic: 'sprinkles', how: 'Toque no botão do poder e escolha um lugar: chove granulado em todas as formigas por ali.' },
   tamandua: { name: 'Tamanduá', ic: 'anteater', how: 'Toque no botão do poder e escolha uma faixa: a língua do tamanduá varre a faixa inteira.' },
+  colher: { name: 'Colher de Pau', ic: 'woodSpoon', how: 'Toque no botão do poder: a vovó bate a colher na mesa e todos os bichos ficam tontos e levam um susto.' },
 };
 const nameOf = (id: ThumbId) => (id in SWEETS ? SWEETS[id as SweetId].name : ANTS[id as AntKind].name);
 const shortAnt = (k: AntKind) => ANTS[k].name.replace(/^Formiga /, '').replace(/^Sargento .*/, 'Sargento').replace(/^Dona /, '');
@@ -92,6 +93,7 @@ const SECRET_NUM: Record<number, string> = { 21: 'I', 51: 'II', 81: 'III' };
 const SHOP_ART: Partial<Record<ShopId, IconName>> = { auto: 'tongs', sugar1: 'jar', sugar2: 'jar', slot7: 'tray', slot8: 'tray', power1: 'sprinkles', power2: 'sprinkles', 'hat:cupcake': 'bow', 'hat:algodao': 'flowers', 'hat:paoDeMel': 'chefHat', 'hat:brigadeiro': 'bowTie' };
 const SAY_HI = ['Olá, querida! Tudo fresquinho hoje.', 'Entra, entra! Tem novidade no balcão.', 'Moedinha bem gasta é doce garantido!', 'Hoje eu caprichei, viu?'];
 const SAY_ORCHARD = ['Chegou fruta cristalizada do Pomar, fresquinha!', 'Lá no pomar até as laranjas brilham de açúcar, viu?', 'Cuidado com a Dona Lagarta: ela é gulosa que só!', 'Paçoca com Brigadeiro? Casamento de festa junina!'];
+const SAY_LAKE = ['Rosquinha boia na calda, viu? Doce não sabe nadar!', 'Dizem que tem um besouro capitão naquele lago...', 'Doce de leite grudento segura qualquer formiga!', 'Bombom surpresa: cuidado ao pegar, hein!'];
 const SAY_BUY = ['Ótima escolha!', 'Vai ficar uma delícia!', 'Hum, que capricho!', 'Leva com carinho, viu?', 'Essa receita é de família!'];
 const SAY_NO = ['Ih, faltam moedinhas...', 'Junta mais um pouquinho, tá?', 'Ainda não dá, meu bem.'];
 
@@ -818,7 +820,7 @@ export class Screens {
     // poder e ferramenta da fase
     const pk: PowerKind | undefined = level.power;
     const perks = [
-      pk && (pk === 'tamandua' ? hasTamandua(save) : save.power) ? `<span class="perk power">${icon(POWER_INFO[pk].ic)}<span>Poder: ${POWER_INFO[pk].name}</span></span>` : '',
+      pk && (pk === 'tamandua' ? hasTamandua(save) : pk === 'colher' ? !!save.colher : save.power) ? `<span class="perk power">${icon(POWER_INFO[pk].ic)}<span>Poder: ${POWER_INFO[pk].name}</span></span>` : '',
       level.spatula ? `<span class="perk tool">${icon('spatula')}<span>Espátula liberada</span></span>` : '',
     ].join('');
     const pips = Array.from({ length: MAX }, () => '<i></i>').join('');
@@ -897,10 +899,11 @@ export class Screens {
     const TABS: [ShopTab, string, IconName][] = [['doces', 'Doces', 'cake'], ['cozinha', 'Cozinha', 'oven'], ['enfeites', 'Enfeites', 'bow']];
     // já chegou ao Pomar? (1-6 vencida ou alguma receita do mundo 2)
     const orchard = (save.levels['1-6']?.stars ?? 0) > 0 || LEVELS.some((l) => l.world === 2 && l.unlock && save.unlocked.includes(l.unlock));
+    const lake = (save.levels['2-6']?.stars ?? 0) > 0;
     const s = this.mount(
       'shop',
       `<div class="topbar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<div class="ttl"><span class="eyebrow">Armazém da</span><h1>Dona Cocada</h1></div><span class="spacer"></span><span class="pill coins-big">${icon('coin')}<b class="cn">${fmt(save.coins)}</b></span></div>
-      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
+      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(lake ? SAY_HI.concat(SAY_LAKE, SAY_LAKE) : orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
       <div class="tabs" role="tablist">${TABS.map(([k, l, ic]) => `<button type="button" role="tab" class="tab${k === tab ? ' on' : ''}" data-a="tab" data-k="${k}" data-s="ui_tab">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
       <div class="items"></div>
       <div class="pg"></div>`,
@@ -1331,9 +1334,9 @@ export class Screens {
     return this.reveal(
       `power ${kind}`,
       `<div class="ribbon gold">Novo poder!</div>
-      <div class="hero art">${kind === 'tamandua' ? tamanduaSVG() : `<span class="big-ic">${icon('sprinkles')}</span>`}</div>
+      <div class="hero art">${kind === 'tamandua' ? tamanduaSVG() : `<span class="big-ic">${icon(kind === 'colher' ? 'woodSpoon' : 'sprinkles')}</span>`}</div>
       <h2>${esc(p.name)}!</h2>
-      <p class="desc">${kind === 'tamandua' ? 'Um amigo comilão de formigas veio ajudar a proteger o bolo.' : 'Uma nuvem de granulado que cai em cima das formigas.'}</p>
+      <p class="desc">${kind === 'tamandua' ? 'Um amigo comilão de formigas veio ajudar a proteger o bolo.' : kind === 'colher' ? 'A colher de pau da vovó! Uma batida na mesa e todos os bichos do chão ficam tontos.' : 'Uma nuvem de granulado que cai em cima das formigas.'}</p>
       <div class="tip">${icon('bulb')}<p><b>Como usar</b>${esc(p.how)}</p></div>
       ${B('ok', 'Oba!', { cls: 'pink', attrs: 'data-focus' })}`,
       { sfx: 'unlock', party: true },
@@ -1505,6 +1508,46 @@ const DECOR2_PT =
   leaf(80, 420, 1, -20) + leaf(520, 990, 0.9, 200, '#7ac84a') + leaf(320, 380, 0.8, 30, '#7ac84a') + leaf(35, 880, 0.9, -40) + gumdrop(560, 420, 0.95, '#ff8fb3', '#c23a66') + gumdrop(80, 980, 0.85, '#ffd34d', '#c9840f') + gumdrop(310, 245, 0.75, '#9ff0c8', '#3a9a6a') +
   glints([[120, 700, 1.1], [540, 180, 1], [300, 520, 0.9], [560, 860, 1], [60, 300, 0.9], [330, 700, 0.8], [520, 540, 0.8]]);
 
+// ───────── Mundo 3 · Lago de Chocolate: um rio de chocolate com rosquinhas boiando ─────────
+const MAP3_LS: [number, number][] = [[95, 300], [250, 175], [430, 290], [600, 175], [760, 300], [905, 190]];
+const MAP3_PT: [number, number][] = [[150, 890], [420, 760], [190, 610], [430, 460], [190, 320], [400, 160]];
+function riverSVG(cls: string, w: number, h: number, nodes: [number, number][], decor: string): string {
+  const id = `rv${++svgUid}`;
+  const d = smooth([ext(nodes[0], nodes[1], 0.55), ...nodes, ext(nodes[nodes.length - 1], nodes[nodes.length - 2], 0.45)]);
+  const P = (stroke: string, width: number, extra = '', cap = 'round') => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="${cap}" stroke-linejoin="round" ${extra}/>`;
+  return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <defs><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a5a34"/><stop offset=".5" stop-color="#7a4022"/><stop offset="1" stop-color="#5a2c16"/></linearGradient></defs>
+    ${decor}
+    ${P('rgba(40,12,8,.35)', 96, 'transform="translate(0 12)"')}
+    ${P('#f6d8b0', 96)}
+    ${P('#d8a46a', 88)}
+    ${P(`url(#${id}g)`, 76)}
+    ${P('#b8784a', 6, 'stroke-dasharray="40 70" opacity=".55" transform="translate(0 -14)"', 'round')}
+    ${P('#f2c49a', 4, 'stroke-dasharray="18 90" stroke-dashoffset="-30" opacity=".6" transform="translate(0 10)"', 'round')}
+    ${P('#ff8ab8', 14, 'stroke-dasharray="0 130" stroke-dashoffset="-65"')}
+    ${P('#7a4022', 6, 'stroke-dasharray="0 130" stroke-dashoffset="-65"')}
+  </svg>`;
+}
+/** pedra de marshmallow */
+const mallow = (x: number, y: number, s: number, c = '#fff6fa') => `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="16" rx="24" ry="6" fill="rgba(40,12,8,.25)"/><rect x="-20" y="-14" width="40" height="28" rx="12" fill="${c}" stroke="rgba(120,60,60,.35)" stroke-width="2"/><ellipse cy="-9" rx="17" ry="5" fill="#fff" opacity=".8"/></g>`;
+/** vitória-régia de biscoito de menta com florzinha */
+const pad = (x: number, y: number, s: number, flower = true) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0L30 -8A31 18 0 1 1 30 8z" fill="#9ae0b0" stroke="#3a9a6a" stroke-width="2.4"/>${flower ? '<g transform="translate(-6 -4)">' + [0, 72, 144, 216, 288].map((a) => `<ellipse rx="7" ry="4" transform="rotate(${a}) translate(6 0)" fill="#ff9ac8" stroke="#c23a7a" stroke-width="1.2"/>`).join('') + '<circle r="3.6" fill="#ffd34d"/></g>' : ''}</g>`;
+/** taboa de chocolate */
+const reed = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})" stroke-linecap="round"><path d="M0 0C2 -20 -4 -40 -2 -62M8 0C10 -16 14 -30 16 -48M-8 0C-10 -14 -14 -26 -18 -38" stroke="#5aa83a" stroke-width="3.4" fill="none"/><rect x="-6" y="-80" width="8" height="22" rx="4" fill="#5a2c16"/><rect x="12" y="-64" width="7" height="18" rx="3.5" fill="#6a361c" transform="rotate(14 15 -55)"/></g>`;
+/** pirulito na margem */
+const lolly3 = (x: number, y: number, s: number, c: string) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-2.5" y="-6" width="5" height="46" rx="2.5" fill="#fff6ee" stroke="rgba(90,42,30,.3)"/><circle cy="-24" r="20" fill="${c}" stroke="rgba(90,30,30,.35)" stroke-width="2"/><path d="M0 -24m-12 0a12 12 0 1 0 12 -12a8 8 0 1 1 -6 8" stroke="#fff" stroke-width="3.2" fill="none" opacity=".85"/></g>`;
+/** barquinho de biscoito com vela de wafer (o Capitão!) */
+const cookieBoat = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M2 -46v40" stroke="#e8263f" stroke-width="4"/><path d="M5 -44l26 30H5z" fill="#f4d49a" stroke="#a8743a" stroke-width="2"/><path d="M-34 -6h70l-10 18h-50z" fill="#e0a860" stroke="#8a5028" stroke-width="2.4" stroke-linejoin="round"/>${[-18, -4, 10, 24].map((cx) => `<circle cx="${cx}" cy="3" r="2" fill="#8a5028"/>`).join('')}<path d="M-38 16c6 -4 12 -4 18 0s12 4 18 0 12 -4 18 0 12 4 18 0" stroke="#fff0e0" stroke-width="2.4" fill="none" opacity=".7"/></g>`;
+const bubbles = (pts: [number, number, number][]) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#8a4a28" stroke="#c8885a" stroke-width="1.4"/><circle cx="${x - r * 0.35}" cy="${y - r * 0.35}" r="${r * 0.3}" fill="#f2c49a" opacity=".8"/>`).join('');
+const DECOR3_LS =
+  mallow(60, 440, 1.1) + mallow(330, 420, 0.9, '#ffd0e0') + mallow(960, 380, 1, '#d8f0ff') + pad(520, 410, 1.1) + pad(160, 120, 0.9, false) + pad(820, 440, 0.95) + pad(700, 80, 0.8) +
+  reed(30, 250, 1) + reed(980, 120, 0.9) + reed(560, 120, 0.8) + lolly3(360, 90, 1, '#ff8ab8') + lolly3(820, 110, 0.9, '#8fd8ff') + lolly3(470, 470, 0.8, '#ffd34d') +
+  cookieBoat(975, 285, 0.9) + bubbles([[230, 380, 6], [640, 300, 5], [880, 360, 7], [120, 200, 5], [700, 210, 4]]);
+const DECOR3_PT =
+  mallow(60, 980, 1) + mallow(530, 620, 0.9, '#ffd0e0') + mallow(70, 450, 0.85, '#d8f0ff') + pad(520, 880, 1.05) + pad(80, 720, 0.9, false) + pad(520, 300, 0.9) +
+  reed(560, 520, 0.9) + reed(30, 230, 0.9) + lolly3(300, 980, 0.9, '#ff8ab8') + lolly3(560, 180, 0.8, '#ffd34d') + lolly3(70, 560, 0.75, '#8fd8ff') +
+  cookieBoat(470, 70, 0.9) + bubbles([[300, 700, 6], [90, 860, 5], [330, 400, 5], [540, 760, 4], [250, 230, 5]]);
+
 interface WorldArt {
   ls: [number, number][];
   pt: [number, number][];
@@ -1520,6 +1563,11 @@ const WORLD_ART: Record<number, WorldArt> = {
     ls: MAP2_LS, pt: MAP2_PT, decorLs: DECOR2_LS, decorPt: DECOR2_PT, path: boardSVG,
     boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug">${icon('caterpillar')}</span><span class="fly">${icon('butterfly')}</span>`,
     sky: '<div class="sun" aria-hidden="true"></div>',
+  },
+  3: {
+    ls: MAP3_LS, pt: MAP3_PT, decorLs: DECOR3_LS, decorPt: DECOR3_PT, path: riverSVG,
+    boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug">${icon('beetle')}</span><span class="fly boat">${icon('boat')}</span>`,
+    sky: '<div class="sun dusk" aria-hidden="true"></div>',
   },
 };
 

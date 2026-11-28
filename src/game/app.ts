@@ -70,7 +70,7 @@ export class App {
   async boot(skipIntro = false) {
     await this.screens.gate();
     await audio.unlock();
-    renderThumbs([...CARD_ORDER, 'casadinho', 'brigPacoca', 'operaria', 'tampinha', 'mineira', 'sargento', 'batedora', 'sauva', 'soldado', 'grilo', 'lagarta']).catch(() => {});
+    renderThumbs([...CARD_ORDER, 'casadinho', 'brigPacoca', 'operaria', 'tampinha', 'mineira', 'sargento', 'batedora', 'sauva', 'soldado', 'grilo', 'lagarta', 'churrosChoc', 'pipocaCaramelada', 'bemCasado', 'vespa', 'correicao', 'besouro', 'besourao']).catch(() => {});
     if (!skipIntro) {
       await this.screens.studio();
       this.showBackdrop();
@@ -88,14 +88,21 @@ export class App {
   backdropWorld = 1;
   showBackdrop(world?: number) {
     if (this.backdrop) return;
-    const w = Math.min(2, world ?? this.worldOf(this.save?.current));
+    const w = Math.min(3, world ?? this.worldOf(this.save?.current));
     this.backdropWorld = w;
     this.setWorld(w);
-    const b = new Battle({ level: w >= 2 ? '2-5' : '1-5', loadout: [...CARD_ORDER], seed: 7 });
+    const b = new Battle({ level: w >= 3 ? '3-5' : w >= 2 ? '2-5' : '1-5', loadout: [...CARD_ORDER], seed: 7 });
     const place = (id: SweetId, r: number, c: number) => { b.sugar = 9999; b.cards.forEach((x) => (x.cd = 0)); b.place(id, r, c); };
+    if (w >= 3) {
+      // lago: faixas 0, 2 e 4 de calda, com rosquinhas boiando
+      for (const [r, c] of [[0, 0], [0, 2], [0, 5], [2, 1], [2, 4], [4, 0], [4, 3], [4, 6]]) place('rosquinha', r, c);
+      place('algodao', 0, 0); place('churros', 0, 2); place('cupcake', 2, 1); place('pipoqueira', 2, 4); place('algodao', 4, 0); place('bombom', 4, 3);
+      place('algodao', 1, 0); place('churros', 1, 1); place('doceDeLeite', 1, 4); place('paoDeMel', 3, 6); place('cupcake', 3, 1); place('brigadeiro', 3, 3);
+    } else {
     place('algodao', 0, 0); place('cupcake', 0, 2); place('paoDeMel', 1, 5); place('cupcake', 1, 1); place('beijinho', 2, 3); place('brigadeiro', 3, 4);
     place('algodao', 3, 0); place('cupcake', 4, 2); place('brigadeiro', 2, 6); place('beijinho', 2, 6); place('cupcake', 2, 1);
-    if (w >= 2) { place('pipoqueira', 3, 2); place('jujuba', 4, 5); place('limao', 0, 7); place('pacoca', 4, 6); }
+    }
+    if (w === 2) { place('pipoqueira', 3, 2); place('jujuba', 4, 5); place('limao', 0, 7); place('pacoca', 4, 6); }
     b.events.length = 0;
     this.backdrop = new BattleView(this.stage, b, this.save?.hats ?? {});
     this.backdrop.cake.canela.root.visible = true;
@@ -174,6 +181,7 @@ export class App {
     this.screens.clear();
     try {
       if (name === 'world2') { const m = await import('./cutscenes/world2'); this.setWorld(2); await m.playWorld2(this.stage, this.root); }
+      if (name === 'world3') { const m = await import('./cutscenes/world3'); this.setWorld(3); await m.playWorld3(this.stage, this.root); }
     } catch (e) { console.warn(e); }
     this.stage.perfHold = false;
     this.root.querySelectorAll('.cine').forEach((el) => el.remove());
@@ -217,6 +225,8 @@ export class App {
       this.persist();
     }
     if (this.worldOf(this.backdrop ? s.current : id) !== lv.world || !this.backdrop) { this.hideBackdrop(); s.current = id; this.showBackdrop(); }
+    // receitas que a fase já dá de presente (a Rosquinha Boia do Mundo 3)
+    for (const g of lv.grant ?? []) if (!s.unlocked.includes(g)) { s.unlocked.push(g); this.persist(); await this.screens.newSweet(g); }
     if (lv.spatula && !s.flags['tool:spatula']) {
       s.flags['tool:spatula'] = true;
       this.persist();
@@ -239,7 +249,7 @@ export class App {
         const price = item.prices[lvl];
         if (price == null || s.coins < price) return false;
         if (item.needs && !s.unlocked.includes(item.needs)) return false;
-        if (item.needsPower && !s.power && !s.tamandua) return false;
+        if (item.needsPower && !s.power && !s.tamandua && !s.colher) return false;
         if (id === 'sugar2' && !s.shop.sugar1) return false;
         if (id === 'slot8' && !s.shop.slot7) return false;
         s.coins -= price;
@@ -284,7 +294,7 @@ export class App {
     let unlock: SweetId | undefined;
     let unlock2: SweetId | undefined;
     let unlockPower = false;
-    let powerKind: 'granulado' | 'tamandua' = 'granulado';
+    let powerKind: 'granulado' | 'tamandua' | 'colher' = 'granulado';
     if (r.win) {
       const first = !prev || prev.stars === 0;
       coins = Math.round(lv.coins * (first ? COINS.firstClear : COINS.replay)) + Math.max(0, r.stars - prevStars) * COINS.star;
@@ -295,6 +305,7 @@ export class App {
       if (lv.unlock2 && !s.unlocked.includes(lv.unlock2)) { s.unlocked.push(lv.unlock2); unlock2 = lv.unlock2; }
       if (lv.unlockPower && !s.power) { s.power = true; unlockPower = true; }
       if (lv.unlockTamandua && !s.tamandua) { s.tamandua = true; unlockPower = true; powerKind = 'tamandua'; }
+      if (lv.unlockColher && !s.colher) { s.colher = true; unlockPower = true; powerKind = 'colher'; }
       const next = LEVELS[LEVELS.findIndex((l) => l.id === id) + 1];
       if (next) s.current = next.id;
     }
@@ -314,7 +325,7 @@ export class App {
     void (async () => {
       if (unlock) await this.screens.newSweet(unlock);
       if (unlock2) await this.screens.newSweet(unlock2);
-      if (unlockPower && powerKind === 'tamandua' && sc.newPower) await sc.newPower('tamandua');
+      if (unlockPower && powerKind !== 'granulado' && sc.newPower) await sc.newPower(powerKind);
       showResult();
     })();
     if (r.win && lv.boss) audio.stinger('world_clear');

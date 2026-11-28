@@ -44,6 +44,7 @@ export function animSweet2(a: SweetActor, dt: number, c: Ctx, mood: Mood): [numb
       const pk = m.face.mouth; if (pk) pk.scale.set(dodge < 1.4 ? 1.5 : 1 + Math.sin(t * 2) * 0.12, dodge < 1.4 ? 0.55 : 0.8, 1);
       return [(1 + shiv) / Math.sqrt(sq), sq * (1 - shiv)];
     }
+    case 'pipocaCaramelada':
     case 'pipoqueira': {
       // panelinha feliz: balança, solta vapor; antes de atirar a tampa chacoalha; no tiro a tampa pula
       const pot = p.pot, lid = p.lid;

@@ -3,9 +3,9 @@
  * Unidades: posição em casas (coluna 0..8, linha 0..4), tempo em segundos, velocidade em casas/s.
  */
 
-export type SweetId = 'cupcake' | 'algodao' | 'paoDeMel' | 'brigadeiro' | 'beijinho' | 'casadinho' | 'limao' | 'pipoqueira' | 'jujuba' | 'pacoca' | 'brigPacoca';
-export type AntKind = 'operaria' | 'tampinha' | 'mineira' | 'sargento' | 'batedora' | 'sauva' | 'soldado' | 'grilo' | 'lagarta';
-export type PowerKind = 'granulado' | 'tamandua';
+export type SweetId = 'cupcake' | 'algodao' | 'paoDeMel' | 'brigadeiro' | 'beijinho' | 'casadinho' | 'limao' | 'pipoqueira' | 'jujuba' | 'pacoca' | 'brigPacoca' | 'rosquinha' | 'churros' | 'doceDeLeite' | 'bombom' | 'churrosChoc' | 'pipocaCaramelada' | 'bemCasado';
+export type AntKind = 'operaria' | 'tampinha' | 'mineira' | 'sargento' | 'batedora' | 'sauva' | 'soldado' | 'grilo' | 'lagarta' | 'vespa' | 'correicao' | 'besouro' | 'besourao';
+export type PowerKind = 'granulado' | 'tamandua' | 'colher';
 export type Tier = 0 | 1 | 2 | 3; // 0 = sem treino, 1 bronze, 2 prata, 3 ouro
 
 export interface SweetDef {
@@ -89,12 +89,57 @@ export const SWEETS: Record<SweetId, SweetDef> = {
     how: 'Nasce de um casamento: ponha uma Paçoca em cima de um Brigadeiro (ou o contrário).',
     tiers: ['', '', ''],
   },
+  rosquinha: {
+    id: 'rosquinha', name: 'Rosquinha Boia', role: 'especial', cost: 25, bake: 5, weight: 1, card: true,
+    desc: 'Uma rosquinha que boia na calda de chocolate. Na calda, todo doce precisa de uma boia embaixo.',
+    how: 'Ponha nas faixas de calda e depois um doce em cima dela.',
+    tiers: ['Fica pronta mais rápido', 'Formigas demoram mais para levar uma boia vazia', 'Ouro: o doce em cima da boia fica 10% mais forte'],
+  },
+  churros: {
+    id: 'churros', name: 'Churros', role: 'ataque', cost: 175, bake: 9, weight: 2, card: true,
+    desc: 'Arremessa um churros que atravessa a fila inteira. Como voa alto, acerta até as Vespas.',
+    how: 'Acerta todo mundo da faixa, inclusive bichos voando.',
+    tiers: ['+25% de força', 'Arremessa 20% mais rápido', 'Ouro: o churros sai com açúcar e canela e queima por um tempo'],
+  },
+  doceDeLeite: {
+    id: 'doceDeLeite', name: 'Doce de Leite', role: 'controle', cost: 75, bake: 12, weight: 2, card: true,
+    desc: 'Um potinho que derrama doce de leite na faixa à frente: as formigas grudam e andam bem devagar.',
+    how: 'A poça fica nas duas casas da frente. Casa com Churros, Pipoqueira e Pão de Mel.',
+    tiers: ['Poça mais comprida', 'Gruda ainda mais', 'Ouro: quem passa na poça também toma dano'],
+  },
+  bombom: {
+    id: 'bombom', name: 'Bombom Surpresa', role: 'especial', cost: 100, bake: 20, weight: 2, card: true,
+    desc: 'Parece um bombom inocente. Quando as formigas tentam levá-lo, ele explode.',
+    how: 'Armadilha: deixe as formigas pegarem e veja o recheio voar.',
+    tiers: ['Explosão maior', 'Mais dano', 'Ouro: deixa uma poça de licor que gruda'],
+  },
+  churrosChoc: {
+    id: 'churrosChoc', name: 'Churros de Chocolate', role: 'especial', cost: 0, bake: 0, weight: 3,
+    desc: 'Churros + Brigadeiro, casados. O churros atravessa a fila e explode na última formiga.',
+    how: 'Nasce de um casamento: ponha um Brigadeiro em cima de um Churros (ou o contrário).',
+    tiers: ['', '', ''],
+  },
+  pipocaCaramelada: {
+    id: 'pipocaCaramelada', name: 'Pipoca Caramelada', role: 'especial', cost: 0, bake: 0, weight: 3,
+    desc: 'Pipoqueira + Doce de Leite, casados. A pipoca acerta três faixas e gruda as formigas no chão.',
+    how: 'Nasce de um casamento: ponha um Doce de Leite em cima de uma Pipoqueira.',
+    tiers: ['', '', ''],
+  },
+  bemCasado: {
+    id: 'bemCasado', name: 'Bem-Casado', role: 'especial', cost: 0, bake: 0, weight: 5,
+    desc: 'Pão de Mel + Doce de Leite, casados. A muralha perfeita: quem tenta carregá-lo fica grudado.',
+    how: 'Nasce de um casamento: ponha um Doce de Leite em cima de um Pão de Mel.',
+    tiers: ['', '', ''],
+  },
 };
-export const CARD_ORDER: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca'];
+export const CARD_ORDER: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'];
 /** casamentos: [a, b] em qualquer ordem → resultado */
 export const WEDDINGS: { a: SweetId; b: SweetId; out: SweetId; id: string }[] = [
   { a: 'brigadeiro', b: 'beijinho', out: 'casadinho', id: 'casadinho' },
   { a: 'brigadeiro', b: 'pacoca', out: 'brigPacoca', id: 'brigPacoca' },
+  { a: 'churros', b: 'brigadeiro', out: 'churrosChoc', id: 'churrosChoc' },
+  { a: 'pipoqueira', b: 'doceDeLeite', out: 'pipocaCaramelada', id: 'pipocaCaramelada' },
+  { a: 'paoDeMel', b: 'doceDeLeite', out: 'bemCasado', id: 'bemCasado' },
 ];
 
 /** números de combate (com o treino aplicado em sim/battle.ts) */
@@ -118,6 +163,11 @@ export const STATS = {
   pacoca: { dmg: 5, stun: 2.2, rebuild: 11 },
   brigPacoca: { trail: 5, stun: 1.6 },
   spatula: 16,
+  churros: { rate: 2.6, dmg: 3, speed: 4.2 },
+  doceDeLeite: { len: 2, slow: 0.62, tick: 0.9 },
+  bombom: { dmg: 16, r: 1.3 },
+  colher: { kills: 18, stun: 3, dmg: 8 },
+  swim: 0.75, // velocidade das formigas na calda
 };
 
 export interface AntDef {
@@ -139,13 +189,17 @@ export const ANTS: Record<AntKind, AntDef> = {
   sauva: { id: 'sauva', name: 'Saúva', hp: 8, cap: 14, speed: 0.27, desc: 'Carrega uma folha enorme na frente, que segura os tiros retos.', counter: 'A pipoca da Pipoqueira cai por cima da folha. O Brigadeiro arranca a folha de uma vez.' },
   soldado: { id: 'soldado', name: 'Formiga Soldado', hp: 16, speed: 0.25, desc: 'Fortona: em vez de carregar, empurra o doce da frente uma casa para trás.', counter: 'Deixe espaço ocupado atrás dos seus doces para ela não conseguir empurrar, e acerte-a com força.' },
   grilo: { id: 'grilo', name: 'Grilo', hp: 6, speed: 0.42, desc: 'Pula por cima do primeiro doce que encontra.', counter: 'Tenha atiradores mais atrás ou uma Paçoca esperando onde ele cai.' },
+  vespa: { id: 'vespa', name: 'Vespa', hp: 6, speed: 0.55, desc: 'Voa por cima de todos os doces, vai direto no bolo e leva uma fatia voando.', counter: 'Tiros baixos passam por baixo dela. Use Churros, Pipoqueira e os poderes.' },
+  correicao: { id: 'correicao', name: 'Formiga-de-Correição', hp: 3, speed: 0.5, desc: 'Vêm em enxame de formiguinhas. Juntas carregam rápido: cada uma vale meia formiga.', counter: 'Ataques em área (Pipoqueira, Brigadeiro, Casadinho, poderes) limpam o enxame.' },
+  besouro: { id: 'besouro', name: 'Besouro Rola-Bola', hp: 14, cap: 22, speed: 0.22, desc: 'Empurra uma bola de açúcar gigante que derruba os doces da frente como pinos de boliche.', counter: 'Quebre a bola antes que ela chegue (a pipoca cai por cima e acerta o besouro). Doces pesados seguram a bola.' },
+  besourao: { id: 'besourao', name: 'Capitão Besourão', hp: 175, speed: 0.14, boss: true, desc: 'Navega na calda num barco de biscoito, atirando balas de açúcar nos seus doces. Quando o barco afunda, vem a pé.', counter: 'A casca segura tiro reto enquanto ele navega: use pipoca, churros e Brigadeiro. Sem o barco ele fica mais rápido, mas sem proteção.' },
   lagarta: { id: 'lagarta', name: 'Dona Lagarta', hp: 265, speed: 0.12, boss: true, desc: 'Gulosa e enfeitiçada: come os doces da faixa, vira casulo e sai como Borboleta-Rainha.', counter: 'Enquanto rasteja, segure-a com muralhas e Brigadeiros. Como borboleta, ela voa trocando de faixa: espalhe atiradores e Pipoqueiras.' },
 };
 
 // ───────────────────────── fases ─────────────────────────
 export interface Spawn { t: number; kind: AntKind; row?: number; n?: number }
 export interface Step { name: string; delay: number; spawns: Spawn[]; final?: boolean }
-export interface Objective { id: 'noTheft' | 'algodoes3' | 'noLoss' | 'roll3' | 'weddings2' | 'brigBoss3' | 'dodge8' | 'leaves6' | 'boing10' | 'pacoca2' | 'tamandua2'; text: string }
+export interface Objective { id: 'noTheft' | 'algodoes3' | 'noLoss' | 'roll3' | 'weddings2' | 'brigBoss3' | 'dodge8' | 'leaves6' | 'boing10' | 'pacoca2' | 'tamandua2' | 'vespas6' | 'boias8' | 'bombom3' | 'weddings3' | 'colher2'; text: string }
 export interface Turn { row: number; col: number; to: number }
 export interface LevelDef {
   id: string; // '1-1'
@@ -164,7 +218,10 @@ export interface LevelDef {
   spatula?: boolean;
   power?: PowerKind;
   unlockTamandua?: boolean;
+  unlockColher?: boolean;
   cine?: string; // cutscene antes da primeira fase do mundo
+  liquid?: number[]; // faixas de calda (precisam de Rosquinha Boia)
+  grant?: SweetId[]; // receitas dadas ao entrar na fase
   unlockPower?: boolean;
   boss?: AntKind;
   tutorial?: string;
@@ -311,6 +368,74 @@ export const LEVELS: LevelDef[] = [
       { name: 'Chega a Dona Lagarta', delay: 10, final: true, spawns: [S(0, 'lagarta', 2), S(12, 'operaria', undefined, 3), S(26, 'sauva', undefined, 2), S(40, 'grilo', undefined, 2), S(52, 'soldado', undefined, 2), S(64, 'batedora', undefined, 2)] },
     ],
   },
+  // ─────────── Mundo 3 · Lago de Chocolate ───────────
+  {
+    id: '3-1', world: 3, index: 1, name: 'Margens de Calda', rows: [0, 1, 2, 3, 4], liquid: [1, 3], grant: ['rosquinha'], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha'], startSugar: 100, sky: true,
+    tutorial: 'calda', newAnts: ['correicao'], unlock: 'churros', spatula: true, power: 'tamandua', coins: 330, cine: 'world3',
+    objective: { id: 'boias8', text: 'Ponha 8 Rosquinhas Boia na calda' },
+    steps: [
+      { name: 'Derreter', delay: 26, spawns: [S(0, 'operaria', 1), S(8, 'correicao', 3, 5), S(16, 'operaria', undefined, 2), S(22, 'sauva', 2), S(28, 'correicao', 1, 5)] },
+      { name: 'Mexer', delay: 6, spawns: [S(0, 'soldado', 0), S(4, 'correicao', 2, 6), S(10, 'batedora', 4), S(11, 'operaria', 4, 3), S(16, 'tampinha', 1, 2), S(20, 'correicao', 3, 6), S(26, 'grilo', undefined, 2), S(30, 'mineira')] },
+      { name: 'Temperar', delay: 6, spawns: [S(0, 'correicao', 1, 6), S(0, 'correicao', 3, 6), S(6, 'sauva', undefined, 2), S(10, 'soldado', 2), S(14, 'batedora', 0), S(15, 'operaria', 0, 3), S(20, 'mineira'), S(22, 'tampinha', undefined, 3), S(28, 'correicao', undefined, 6)] },
+      { name: 'Banhar', delay: 8, final: true, spawns: [S(0, 'correicao', 0, 6), S(0, 'correicao', 4, 6), S(4, 'soldado', 2, 2), S(8, 'sauva', 1, 2), S(8, 'sauva', 3, 2), S(12, 'mineira'), S(14, 'grilo', undefined, 3), S(18, 'batedora', 2), S(19, 'operaria', 2, 3), S(24, 'correicao', undefined, 6), S(26, 'tampinha', undefined, 3), S(30, 'mineira'), S(32, 'correicao', undefined, 6)] },
+    ],
+  },
+  {
+    id: '3-2', world: 3, index: 2, name: 'Zum-Zum no Lago', rows: [0, 1, 2, 3, 4], liquid: [2], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros'], startSugar: 100, sky: true,
+    tutorial: 'vespa', newAnts: ['vespa'], unlock: 'doceDeLeite', unlockColher: true, spatula: true, power: 'tamandua', coins: 350,
+    turns: [{ row: 0, col: 6, to: 1 }, { row: 4, col: 6, to: 3 }],
+    objective: { id: 'vespas6', text: 'Derrube 6 Vespas' },
+    steps: [
+      { name: 'Derreter', delay: 26, spawns: [S(0, 'operaria', undefined, 2), S(10, 'vespa', 2), S(16, 'correicao', 1, 5), S(22, 'vespa', 3), S(28, 'sauva', undefined, 2)] },
+      { name: 'Mexer', delay: 6, spawns: [S(0, 'vespa', 1), S(2, 'vespa', 3), S(6, 'soldado', 2), S(10, 'correicao', 0, 6), S(16, 'grilo', undefined, 2), S(20, 'vespa', undefined, 2), S(24, 'tampinha', undefined, 3), S(30, 'mineira')] },
+      { name: 'Temperar', delay: 6, spawns: [S(0, 'correicao', 4, 6), S(4, 'vespa', undefined, 2), S(8, 'sauva', undefined, 2), S(12, 'batedora', 2), S(13, 'operaria', 2, 3), S(18, 'vespa', undefined, 3), S(22, 'soldado', undefined, 2), S(28, 'mineira'), S(30, 'correicao', undefined, 6)] },
+      { name: 'Banhar', delay: 8, final: true, spawns: [S(0, 'vespa', 0), S(0, 'vespa', 4), S(2, 'correicao', 1, 6), S(2, 'correicao', 3, 6), S(8, 'soldado', 2, 2), S(12, 'vespa', undefined, 3), S(16, 'sauva', undefined, 3), S(20, 'mineira'), S(22, 'grilo', undefined, 3), S(26, 'vespa', undefined, 3), S(30, 'tampinha', undefined, 3), S(32, 'correicao', undefined, 6)] },
+    ],
+  },
+  {
+    id: '3-3', world: 3, index: 3, name: 'Doce de Leite Grudento', rows: [0, 1, 2, 3, 4], liquid: [1, 3], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite'], startSugar: 100, sky: true,
+    tutorial: 'doceDeLeite', newAnts: ['besouro'], unlock: 'bombom', spatula: true, power: 'colher', coins: 370,
+    objective: { id: 'weddings3', text: 'Faça 3 casamentos com Doce de Leite' },
+    steps: [
+      { name: 'Derreter', delay: 26, spawns: [S(0, 'operaria', undefined, 2), S(8, 'besouro', 2), S(16, 'vespa', 1), S(20, 'correicao', 3, 6), S(28, 'sauva', undefined, 2)] },
+      { name: 'Mexer', delay: 6, spawns: [S(0, 'besouro', 0), S(4, 'correicao', 4, 6), S(8, 'vespa', undefined, 2), S(12, 'soldado', 2), S(16, 'grilo', undefined, 2), S(20, 'besouro', 4), S(24, 'tampinha', undefined, 3), S(30, 'mineira')] },
+      { name: 'Temperar', delay: 6, spawns: [S(0, 'besouro', 1), S(0, 'besouro', 3), S(6, 'vespa', undefined, 2), S(10, 'correicao', 2, 6), S(14, 'sauva', undefined, 3), S(18, 'soldado', undefined, 2), S(22, 'mineira'), S(24, 'batedora', 0), S(25, 'operaria', 0, 3), S(30, 'vespa', undefined, 2)] },
+      { name: 'Banhar', delay: 8, final: true, spawns: [S(0, 'besouro', 2), S(2, 'correicao', 0, 6), S(2, 'correicao', 4, 6), S(6, 'vespa', undefined, 3), S(10, 'besouro', undefined, 2), S(14, 'soldado', undefined, 2), S(18, 'mineira'), S(20, 'sauva', undefined, 3), S(24, 'vespa', undefined, 3), S(28, 'grilo', undefined, 3), S(30, 'besouro'), S(32, 'correicao', undefined, 6)] },
+    ],
+  },
+  {
+    id: '3-4', world: 3, index: 4, name: 'Bombom Surpresa', rows: [0, 1, 2, 3, 4], liquid: [0, 4], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'], startSugar: 125, sky: true,
+    tutorial: 'bombom', newAnts: [], spatula: true, power: 'colher', coins: 390,
+    turns: [{ row: 2, col: 6, to: 1 }, { row: 2, col: 3, to: 3 }],
+    objective: { id: 'bombom3', text: 'Exploda 3 Bombons Surpresa nas formigas' },
+    steps: [
+      { name: 'Derreter', delay: 26, spawns: [S(0, 'correicao', 2, 6), S(8, 'operaria', undefined, 3), S(14, 'vespa', undefined, 2), S(20, 'besouro'), S(26, 'soldado', undefined, 2)] },
+      { name: 'Mexer', delay: 6, spawns: [S(0, 'correicao', 1, 6), S(0, 'correicao', 3, 6), S(6, 'sauva', undefined, 3), S(10, 'vespa', undefined, 2), S(14, 'besouro', undefined, 2), S(20, 'mineira'), S(22, 'tampinha', undefined, 3), S(28, 'grilo', undefined, 3)] },
+      { name: 'Temperar', delay: 6, spawns: [S(0, 'soldado', undefined, 3), S(4, 'correicao', undefined, 6), S(8, 'vespa', undefined, 3), S(12, 'besouro', undefined, 2), S(16, 'batedora', 2), S(17, 'operaria', 2, 3), S(22, 'mineira'), S(24, 'sauva', undefined, 3), S(30, 'correicao', undefined, 6)] },
+      { name: 'Banhar', delay: 8, final: true, spawns: [S(0, 'correicao', 0, 6), S(0, 'correicao', 2, 6), S(0, 'correicao', 4, 6), S(6, 'besouro', undefined, 2), S(8, 'vespa', undefined, 3), S(12, 'soldado', undefined, 3), S(16, 'mineira'), S(18, 'sauva', undefined, 3), S(22, 'vespa', undefined, 3), S(26, 'besouro', undefined, 2), S(28, 'mineira'), S(30, 'correicao', undefined, 6), S(32, 'tampinha', undefined, 3)] },
+    ],
+  },
+  {
+    id: '3-5', world: 3, index: 5, name: 'Casamento no Lago', rows: [0, 1, 2, 3, 4], liquid: [0, 2, 4], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'], startSugar: 200, sky: true,
+    tutorial: 'boias', newAnts: [], spatula: true, power: 'colher', coins: 410,
+    objective: { id: 'colher2', text: 'Use a Colher de Pau 2 vezes' },
+    steps: [
+      { name: 'Derreter', delay: 28, spawns: [S(0, 'operaria', undefined, 3), S(8, 'correicao', undefined, 5), S(16, 'vespa'), S(20, 'besouro', undefined, 2), S(26, 'sauva', undefined, 2), S(30, 'soldado')] },
+      { name: 'Mexer', delay: 8, spawns: [S(0, 'vespa', undefined, 2), S(4, 'correicao', 1, 5), S(10, 'correicao', 3, 5), S(10, 'besouro', undefined, 2), S(14, 'soldado', undefined, 2), S(18, 'mineira'), S(20, 'grilo', undefined, 3), S(26, 'tampinha', undefined, 3), S(30, 'mineira')] },
+      { name: 'Temperar', delay: 6, spawns: [S(0, 'besouro', undefined, 3), S(4, 'vespa', undefined, 3), S(8, 'correicao', undefined, 6), S(12, 'sauva', undefined, 3), S(16, 'soldado', undefined, 3), S(20, 'mineira'), S(22, 'batedora', 4), S(23, 'operaria', 4, 3), S(28, 'vespa', undefined, 3), S(30, 'correicao', undefined, 6)] },
+      { name: 'Banhar', delay: 8, final: true, spawns: [S(0, 'vespa', undefined, 3), S(2, 'correicao', 0, 6), S(2, 'correicao', 4, 6), S(8, 'besouro', undefined, 2), S(12, 'soldado', undefined, 3), S(16, 'mineira'), S(18, 'sauva', undefined, 3), S(22, 'vespa', undefined, 3), S(26, 'mineira'), S(28, 'besouro'), S(30, 'grilo', undefined, 3), S(32, 'correicao', undefined, 6)] },
+    ],
+  },
+  {
+    id: '3-6', world: 3, index: 6, name: 'O Capitão Besourão', rows: [0, 1, 2, 3, 4], liquid: [1, 2, 3], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'], startSugar: 200, sky: true,
+    newAnts: ['besourao'], boss: 'besourao', spatula: true, power: 'colher', coins: 560,
+    objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou derrubado' },
+    steps: [
+      { name: 'Derreter', delay: 28, spawns: [S(0, 'operaria', undefined, 3), S(8, 'correicao', undefined, 6), S(14, 'vespa'), S(20, 'besouro'), S(26, 'sauva', undefined, 2)] },
+      { name: 'Mexer', delay: 6, spawns: [S(0, 'soldado', undefined, 2), S(4, 'vespa', undefined, 2), S(8, 'correicao', undefined, 6), S(14, 'besouro', undefined, 2), S(20, 'mineira'), S(22, 'grilo', undefined, 3), S(28, 'tampinha', undefined, 3)] },
+      { name: 'Chega o Capitão', delay: 10, final: true, spawns: [S(0, 'besourao', 2), S(14, 'correicao', undefined, 6), S(28, 'vespa', undefined, 2), S(42, 'besouro', undefined, 2), S(54, 'sauva', undefined, 3), S(66, 'vespa', undefined, 3)] },
+    ],
+  },
 ];
 export const LEVEL_BY_ID = new Map(LEVELS.map((l) => [l.id, l]));
 
@@ -319,7 +444,7 @@ export const WORLDS: WorldDef[] = [
   { n: 1, name: 'Confeitaria da Vovó', board: 'Waffle no balcão', open: true, color: ['#ffb8d0', '#c07a34'] },
   { n: 2, name: 'Pomar Cristalizado', board: 'Tábua de frutas', open: true, color: ['#ffd36b', '#e8613a'] },
   { n: 21, name: 'Fábrica de Chiclete', board: 'Esteira', open: false, secret: true, color: ['#ff9ad8', '#9a4ad8'] },
-  { n: 3, name: 'Lago de Chocolate', board: 'Barra de chocolate', open: false, color: ['#c88a5a', '#4a2414'] },
+  { n: 3, name: 'Lago de Chocolate', board: 'Barra de chocolate', open: true, color: ['#c88a5a', '#4a2414'] },
   { n: 4, name: 'Bosque de Algodão-Doce', board: 'Nuvem à noite', open: false, color: ['#c8a8ff', '#4a3a8a'] },
   { n: 5, name: 'Picos de Sorvete', board: 'Degraus de sorvete', open: false, color: ['#a8f0ff', '#4a9ac8'] },
   { n: 51, name: 'Caverna de Rapadura', board: 'Bolo no meio', open: false, secret: true, color: ['#d8a85a', '#6a4a1a'] },

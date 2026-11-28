@@ -19,8 +19,9 @@ export interface SweetE {
   blast: number; // casadinho: tempo para a neve depois da explosão
   scared: number; born: number;
   trail0: number; // brigadeiro de paçoca: onde o rastro começou
+  boia: boolean; // está em cima de uma rosquinha (faixa de calda)
 }
-export type AntState = 'walk' | 'grab' | 'carry' | 'dig' | 'emerge' | 'steal' | 'carrySlice' | 'launched' | 'dead' | 'gone' | 'boss' | 'hop';
+export type AntState = 'walk' | 'grab' | 'carry' | 'dig' | 'emerge' | 'steal' | 'carrySlice' | 'launched' | 'dead' | 'gone' | 'boss' | 'hop' | 'fly';
 export interface AntE {
   id: number; kind: AntKind; row: number; x: number; z: number; y: number; hp: number; maxHp: number; cap: number;
   state: AntState; t: number; slow: number; stun: number; grab: SweetE | null; slice: SliceE | null; slot: number;
@@ -28,11 +29,15 @@ export interface AntE {
   turned: Set<number>; jumped: boolean; hopT: number; hopFrom: number; pushCd: number; crumbed: Set<number>; dodgeCd: number;
   // Dona Lagarta
   lagPhase: 'crawl' | 'munch' | 'cocoon' | 'fly'; lagT: number; flyCd: number; pollenCd: number;
-  // chefe
+  // Capitão Besourão
+  capPhase: 'sail' | 'sink' | 'charge'; capT: number; cannonCd: number; summonCd: number;
+  sticky: number; // na poça de doce de leite
+  ballHits: number;
   back?: boolean; // voltou depois de levar um doce
+  // chefe
   bossPhase: 'walk' | 'raise' | 'slam' | 'flick' | 'whistle' | 'stunned'; bossT: number; slamCd: number; whistleCd: number; angry: boolean; flickT: number; shield: boolean;
 }
-export interface ShotE { id: number; kind: 'sprinkle' | 'coco' | 'pop'; row: number; x: number; dmg: number; pierce: number; slow: number; hit: Set<number>; from: number; x0?: number; tx?: number; t?: number; dur?: number }
+export interface ShotE { id: number; kind: 'sprinkle' | 'coco' | 'pop' | 'churro'; row: number; x: number; dmg: number; pierce: number; slow: number; hit: Set<number>; from: number; x0?: number; tx?: number; t?: number; dur?: number }
 export interface Crumb { id: number; row: number; x0: number; x1: number; until: number }
 export interface CubeE { id: number; x: number; z: number; y: number; value: number; t: number; state: 'fall' | 'rest' | 'fly' | 'done'; fromY: number; golden: boolean; src: 'sky' | 'sweet' | 'ant' }
 export interface SliceE { i: number; state: 'home' | 'carried' | 'return' | 'lost'; x: number; z: number; y: number; t: number; carrier: AntE | null }
@@ -54,6 +59,7 @@ export type BattleEvent =
   | { e: 'turn'; a: AntE; from: number } | { e: 'dodge'; a: AntE; from: number; s: SweetE } | { e: 'trail'; row: number } | { e: 'boing'; s: SweetE; a: AntE }
   | { e: 'crumble'; s: SweetE; a: AntE } | { e: 'rebuilt'; s: SweetE } | { e: 'crumbStuck'; a: AntE } | { e: 'leafDrop'; a: AntE } | { e: 'shove'; a: AntE; s: SweetE }
   | { e: 'hop'; a: AntE } | { e: 'moved'; s: SweetE; fromRow: number; fromCol: number } | { e: 'popLand'; x: number; row: number } | { e: 'tamandua'; row: number }
+  | { e: 'bombomBoom'; s: SweetE } | { e: 'colher' } | { e: 'cannon'; a: AntE; s: SweetE } | { e: 'sink'; a: AntE } | { e: 'ballHit'; a: AntE; s: SweetE } | { e: 'ballBreak'; a: AntE } | { e: 'churroBoom'; x: number; row: number } | { e: 'onBoia'; s: SweetE } | { e: 'nibble'; a: AntE } | { e: 'ram'; a: AntE; s: SweetE } | { e: 'surface'; a: AntE }
   | { e: 'munch'; a: AntE; s: SweetE } | { e: 'munchStart'; a: AntE; s: SweetE } | { e: 'cocoon'; a: AntE } | { e: 'hatch'; a: AntE } | { e: 'pollen'; a: AntE; row: number } | { e: 'flyTurn'; a: AntE; from: number }
   | { e: 'won' } | { e: 'lost' };
 
@@ -71,7 +77,7 @@ export interface BattleOpts {
 }
 export interface Checkpoint { step: number; sugar: number; sweets: { type: SweetId; row: number; col: number }[]; slices: number; cards: number[]; kills: number }
 
-export interface Stats { thefts: number; lostSweets: number; maxAlgodao: number; bestRoll: number; weddings: number; brigBoss: number; kills: number; placed: number; time: number; dodges: number; leaves: number; boings: number; pacocaWeds: number; moves: number }
+export interface Stats { thefts: number; lostSweets: number; maxAlgodao: number; bestRoll: number; weddings: number; brigBoss: number; kills: number; placed: number; time: number; dodges: number; leaves: number; boings: number; pacocaWeds: number; moves: number; vespas: number; boias: number; bombs: number; powers: number }
 
 export class Battle {
   level: LevelDef;
@@ -95,7 +101,7 @@ export class Battle {
   power: number;
   powerCharge = 0;
   powerNeed: number;
-  stats: Stats = { thefts: 0, lostSweets: 0, maxAlgodao: 0, bestRoll: 0, weddings: 0, brigBoss: 0, kills: 0, placed: 0, time: 0, dodges: 0, leaves: 0, boings: 0, pacocaWeds: 0, moves: 0 };
+  stats: Stats = { thefts: 0, lostSweets: 0, maxAlgodao: 0, bestRoll: 0, weddings: 0, brigBoss: 0, kills: 0, placed: 0, time: 0, dodges: 0, leaves: 0, boings: 0, pacocaWeds: 0, moves: 0, vespas: 0, boias: 0, bombs: 0, powers: 0 };
   powerKind: PowerKind = 'granulado';
   trailUntil = [0, 0, 0, 0, 0];
   crumbs: Crumb[] = [];
@@ -115,7 +121,7 @@ export class Battle {
     this.auto = !!o.auto;
     this.power = o.power ?? 0;
     this.powerKind = o.powerKind ?? 'granulado';
-    this.powerNeed = Math.round((this.powerKind === 'tamandua' ? STATS.tamandua.kills : STATS.power.kills) * (this.power >= 2 ? 0.75 : 1));
+    this.powerNeed = Math.round((this.powerKind === 'tamandua' ? STATS.tamandua.kills : this.powerKind === 'colher' ? STATS.colher.kills : STATS.power.kills) * (this.power >= 2 ? 0.75 : 1));
     this.seen = new Set(o.seenAnts ?? []);
     for (let r = 0; r < ROWS; r++) this.grid.push(new Array(COLS).fill(null));
     for (let i = 0; i < STATS.sliceCount; i++) this.slices.push({ i, state: 'home', x: -1.5, z: 0, y: 0, t: 0, carrier: null });
@@ -154,11 +160,22 @@ export class Battle {
   /** formigas que levaram um doce e vão voltar */
   comeback: { kind: AntKind; row: number; at: number }[] = [];
   // ───────────── jogador ─────────────
-  canPlace(id: SweetId, row: number, col: number): 'ok' | 'wed' | 'sugar' | 'oven' | 'row' | 'busy' {
+  nibbles = 0;
+  isLiquid(row: number) { return !!this.level.liquid?.includes(row); }
+  canPlace(id: SweetId, row: number, col: number): 'ok' | 'wed' | 'sugar' | 'oven' | 'row' | 'busy' | 'water' | 'boia' {
     const card = this.cards.find((c) => c.id === id);
     if (!card) return 'row';
     if (!this.level.rows.includes(row) || col < 0 || col >= COLS) return 'row';
     const there = this.grid[row][col];
+    const liquid = this.isLiquid(row);
+    if (id === 'rosquinha' && !liquid) return 'row';
+    if (there && there.type === 'rosquinha' && id !== 'rosquinha') {
+      if (there.state !== 'idle') return 'busy';
+      if (card.cd > 0) return 'oven';
+      if (this.sugar < card.cost) return 'sugar';
+      return 'boia';
+    }
+    if (!there && liquid && id !== 'rosquinha') return 'water';
     if (there) {
       if (!weddingOf(there.type, id) || there.state !== 'idle') return 'busy';
     }
@@ -169,13 +186,22 @@ export class Battle {
 
   place(id: SweetId, row: number, col: number): boolean {
     const ok = this.canPlace(id, row, col);
-    if (ok !== 'ok' && ok !== 'wed') {
+    if (ok !== 'ok' && ok !== 'wed' && ok !== 'boia') {
       this.events.push({ e: 'cant', why: ok, row, col });
       return false;
     }
     const card = this.cards.find((c) => c.id === id)!;
     this.sugar -= card.cost;
     card.cd = card.bake;
+    if (ok === 'boia') {
+      this.removeSweet(this.grid[row][col]!);
+      const s = this.addSweet(id, row, col, true);
+      s.boia = true;
+      this.stats.placed++;
+      this.events.push({ e: 'onBoia', s });
+      return true;
+    }
+    if (id === 'rosquinha') this.stats.boias++;
     if (ok === 'wed') {
       this.marry(this.grid[row][col]!, id);
       return true;
@@ -188,8 +214,10 @@ export class Battle {
   private marry(old: SweetE, id: SweetId) {
     const w = weddingOf(old.type, id)!;
     const { row, col } = old;
+    const boia = old.boia;
     this.removeSweet(old);
     const s = this.addSweet(w.out, row, col, true);
+    s.boia = boia;
     this.stats.weddings++;
     if (w.out === 'brigPacoca') this.stats.pacocaWeds++;
     this.events.push({ e: 'wedding', s, a: old.type, b: id });
@@ -203,7 +231,10 @@ export class Battle {
     if (!s || s.state !== 'idle' || s.grabbers.length || s.dizzy > 0) return 'no';
     if (!this.level.rows.includes(tr) || tc < 0 || tc >= COLS || (tr === fr && tc === fc)) return 'no';
     const there = this.grid[tr][tc];
+    if (there && there.type === 'rosquinha' && s.type !== 'rosquinha') return there.state === 'idle' ? 'ok' : 'no';
     if (there) return there.state === 'idle' && weddingOf(there.type, s.type) ? 'wed' : 'no';
+    if (this.isLiquid(tr) && !s.boia && s.type !== 'rosquinha') return 'no';
+    if (!this.isLiquid(tr) && s.type === 'rosquinha') return 'no';
     return 'ok';
   }
   moveSweet(fr: number, fc: number, tr: number, tc: number): boolean {
@@ -213,6 +244,9 @@ export class Battle {
     this.spatulaCd = STATS.spatula;
     this.stats.moves++;
     if (ok === 'wed') { this.removeSweet(s); this.marry(this.grid[tr][tc]!, s.type); return true; }
+    const dest = this.grid[tr][tc];
+    if (dest && dest.type === 'rosquinha') { this.removeSweet(dest); s.boia = true; }
+    else if (!this.isLiquid(tr) && s.boia) s.boia = false;
     this.grid[fr][fc] = null;
     s.row = tr; s.col = tc; s.z = tr; s.x = tc;
     this.grid[tr][tc] = s;
@@ -232,6 +266,20 @@ export class Battle {
   usePower(row: number, col: number): boolean {
     if (!this.powerReady()) return false;
     this.powerCharge = 0;
+    this.stats.powers++;
+    if (this.powerKind === 'colher') {
+      // a vovó bate a colher na mesa: todo mundo (que não voa) fica tonto
+      const C = STATS.colher;
+      const m = this.power >= 3 ? 1.4 : 1;
+      this.events.push({ e: 'colher' });
+      for (const a of this.ants) {
+        if (!this.targetable(a) || a.state === 'fly') continue;
+        const boss = ANTS[a.kind].boss;
+        this.damage(a, C.dmg * m * (boss ? 2 : 1), true);
+        if (a.state !== 'dead') a.stun = Math.max(a.stun, boss ? 1.6 : C.stun);
+      }
+      return true;
+    }
     if (this.powerKind === 'tamandua') {
       // a língua do tamanduá varre a faixa inteira
       const T = STATS.tamandua;
@@ -263,8 +311,8 @@ export class Battle {
     const d = STATS as unknown as Record<string, { first?: number }>;
     const s: SweetE = {
       id: this.nid++, type, row, col, x: col, y: 0, z: row, state: 'idle', t: 0, grabbers: [], liftT: 0, dizzy: 0, hits: 0, hitIds: new Set(),
-      fromX: col, fromY: 0, retT: 0, vx: 0, blast: 0, scared: 0, born: this.time, trail0: col,
-      cd: type === 'algodao' ? (this.tier('algodao') >= 1 ? 2.5 : (d.algodao.first ?? 6)) : type === 'cupcake' ? 0.6 : type === 'beijinho' ? 0.8 : type === 'casadinho' ? 1.2 : 0,
+      fromX: col, fromY: 0, retT: 0, vx: 0, blast: 0, scared: 0, born: this.time, trail0: col, boia: false,
+      cd: type === 'algodao' ? (this.tier('algodao') >= 1 ? 2.5 : (d.algodao.first ?? 6)) : type === 'cupcake' ? 0.6 : type === 'beijinho' ? 0.8 : type === 'casadinho' ? 1.2 : type === 'churros' || type === 'churrosChoc' ? 0.8 : 0,
     };
     this.sweets.push(s);
     this.grid[row][col] = s;
@@ -280,7 +328,7 @@ export class Battle {
   }
   private weight(s: SweetE) { return SWEETS[s.type].weight + (s.type === 'paoDeMel' && this.tier('paoDeMel') >= 2 ? 1 : 0); }
   /** força de quem está puxando (a soldado vale por duas) */
-  private pull(s: SweetE) { return s.grabbers.reduce((m, g) => m + (g.kind === 'soldado' ? 2 : 1), 0); }
+  private pull(s: SweetE) { return s.grabbers.reduce((m, g) => m + (g.kind === 'soldado' || (g.kind === 'besouro' && g.cap <= 0) ? 2 : g.kind === 'correicao' ? 0.5 : 1), 0); }
   /** a cada mundo os bichos ficam 10% mais resistentes (os chefes já são ajustados à mão) */
   private toughness(boss?: boolean) { return boss ? 1 : this.level.world === 1 ? 1.45 : 1 + 0.1 * (this.level.world - 1); }
   private grabbable(s: SweetE) { return SWEETS[s.type].weight > 0; }
@@ -288,9 +336,10 @@ export class Battle {
   private spawnAnt(kind: AntKind, row: number, x: number): AntE {
     const d = ANTS[kind];
     const a: AntE = {
-      id: this.nid++, kind, row, x, z: row, y: 0, hp: d.hp * this.toughness(d.boss), maxHp: d.hp * this.toughness(d.boss), cap: (d.cap ?? 0) * this.toughness(d.boss), state: kind === 'mineira' ? 'dig' : ANTS[kind].boss ? 'boss' : 'walk',
+      id: this.nid++, kind, row, x, z: row, y: 0, hp: d.hp * this.toughness(d.boss), maxHp: d.hp * this.toughness(d.boss), cap: (d.cap ?? 0) * this.toughness(d.boss), state: kind === 'mineira' ? 'dig' : ANTS[kind].boss ? 'boss' : kind === 'vespa' ? 'fly' : 'walk',
       t: this.rng.next() * 10, slow: 0, stun: 0, grab: null, slice: null, slot: 0, deadT: 0, vy: 0, vx: 0, spin: 0, wait: 0, lastHit: 0, skip: 0,
       bossPhase: 'walk', bossT: 0, slamCd: 7, whistleCd: 11, angry: false, flickT: 0, shield: true,
+      capPhase: 'sail', capT: 0, cannonCd: 6, summonCd: 12, sticky: 0, ballHits: 0,
       turned: new Set(), jumped: false, hopT: 0, hopFrom: 0, pushCd: 0, crumbed: new Set(), dodgeCd: 0, lagPhase: 'crawl', lagT: 0, flyCd: 4.5, pollenCd: 6,
     };
     this.ants.push(a);
@@ -308,11 +357,13 @@ export class Battle {
     if (a.kind === 'sargento' && a.shield && !area) dmg *= 0.35;
     if (a.kind === 'lagarta' && a.lagPhase === 'cocoon') return;
     if (a.kind === 'lagarta' && a.lagPhase === 'fly') dmg *= 2.1; // asas delicadas
-    if (a.cap > 0 && !(a.kind === 'sauva' && area)) {
+    if (a.kind === 'besourao' && a.capPhase === 'sink') return;
+    if (a.kind === 'besourao' && a.capPhase === 'sail' && !area) dmg *= 0.5;
+    if (a.cap > 0 && !((a.kind === 'sauva' || a.kind === 'besouro') && area)) {
       a.cap -= dmg;
       if (a.cap <= 0) {
         dmg = -a.cap; a.cap = 0;
-        if (a.kind === 'sauva') { this.stats.leaves++; this.events.push({ e: 'leafDrop', a }); } else this.events.push({ e: 'capPop', a });
+        if (a.kind === 'sauva') { this.stats.leaves++; this.events.push({ e: 'leafDrop', a }); } else if (a.kind === 'besouro') this.events.push({ e: 'ballBreak', a }); else this.events.push({ e: 'capPop', a });
       } else dmg = 0;
     }
     a.hp -= dmg;
@@ -326,6 +377,7 @@ export class Battle {
     a.state = 'dead';
     a.deadT = 0;
     this.stats.kills++;
+    if (a.kind === 'vespa') this.stats.vespas++;
     if (this.power > 0) { const was = this.powerReady(); this.powerCharge = Math.min(this.powerNeed, this.powerCharge + 1); if (!was && this.powerReady()) this.events.push({ e: 'powerReady' }); }
     this.events.push({ e: 'die', a });
     if (ANTS[a.kind].boss) this.events.push({ e: 'bossDown', a });
@@ -445,10 +497,11 @@ export class Battle {
     if (this.slicesLeft() <= 0) this.lose();
   }
 
-  private antAhead(s: SweetE, range = 9.6, from = -0.15): AntE | null {
+  private antAhead(s: SweetE, range = 9.6, from = -0.15, air = false): AntE | null {
     let best: AntE | null = null;
     for (const a of this.ants) {
       if (a.row !== s.row || !this.targetable(a)) continue;
+      if (a.state === 'fly' && !air) continue;
       if (a.x < s.x + from || a.x > Math.min(EXIT_X + 0.2, s.x + range)) continue;
       if (!best || a.x < best.x) best = a;
     }
@@ -463,8 +516,9 @@ export class Battle {
       if (s.dizzy > 0) { s.dizzy -= dt; continue; }
       switch (s.state) {
         case 'lifting': {
+          if (s.type === 'bombom') { this.bombomBoom(s); continue; }
           s.liftT += dt;
-          const need = STATS.liftTime * (s.type === 'paoDeMel' && this.tier('paoDeMel') >= 1 ? 2 : 1);
+          const need = STATS.liftTime * (s.type === 'paoDeMel' && this.tier('paoDeMel') >= 1 ? 2 : s.type === 'bemCasado' ? 2.5 : 1);
           s.scared = 1;
           if (s.liftT >= need) {
             s.state = 'carried';
@@ -548,6 +602,13 @@ export class Battle {
             s.hits++;
             this.events.push({ e: 'bowl', s, a });
             if (a.kind === 'sauva' && a.cap > 0) { a.cap = 0; this.stats.leaves++; this.events.push({ e: 'leafDrop', a }); }
+            if (a.kind === 'besourao') {
+              this.stats.brigBoss++;
+              this.damage(a, B.bossDmg, true);
+              if (a.state !== 'dead' && a.capPhase !== 'sink') { a.stun = 2.4; this.events.push({ e: 'bossStun', a }); }
+              s.hits = 99;
+              break;
+            }
             if (a.kind === 'lagarta') {
               this.stats.brigBoss++;
               this.damage(a, B.bossDmg, true);
@@ -625,14 +686,25 @@ export class Battle {
         }
       } else if (s.type === 'pacoca') {
         if (s.cd > 0) { s.cd -= dt; if (s.cd <= 0) this.events.push({ e: 'rebuilt', s }); }
-      } else if (s.type === 'pipoqueira') {
+      } else if (s.type === 'churros' || s.type === 'churrosChoc') {
         s.cd -= dt;
-        const tgt = this.antAhead(s);
+        const tgt = this.antAhead(s, 9.6, -0.15, true);
+        if (tgt && s.cd <= 0) {
+          const C = STATS.churros;
+          s.cd = C.rate * (this.tier('churros') >= 2 ? 0.8 : 1);
+          const shot: ShotE = { id: this.nid++, kind: 'churro', row: s.row, x: s.x + 0.3, dmg: C.dmg * (this.tier('churros') >= 1 ? 1.25 : 1) * (this.tier('churros') >= 3 ? 1.3 : 1) * (s.boia && this.tier('rosquinha') >= 3 ? 1.1 : 1), pierce: 99, slow: 0, hit: new Set(), from: s.id };
+          (shot as ShotE & { boom?: boolean }).boom = s.type === 'churrosChoc';
+          this.shots.push(shot);
+          this.events.push({ e: 'shoot', s, shot });
+        } else if (s.cd < 0) s.cd = 0;
+      } else if (s.type === 'pipoqueira' || s.type === 'pipocaCaramelada') {
+        s.cd -= dt;
+        const tgt = this.antAhead(s, 9.6, -0.15, true);
         if (tgt && s.cd <= 0) {
           const P = STATS.pipoqueira;
           s.cd = P.rate * (T >= 2 ? 0.8 : 1);
-          const lead = tgt.state === 'walk' ? ANTS[tgt.kind].speed * P.flight * 0.8 : 0;
-          const shot: ShotE = { id: this.nid++, kind: 'pop', row: s.row, x: s.x + 0.2, x0: s.x + 0.2, tx: Math.max(s.x + 0.5, tgt.x - lead), t: 0, dur: P.flight, dmg: P.dmg * (T >= 1 ? 1.25 : 1), pierce: 1, slow: T >= 3 ? 0.45 : 0, hit: new Set(), from: s.id };
+          const lead = tgt.state === 'walk' || tgt.state === 'fly' ? ANTS[tgt.kind].speed * P.flight * 0.8 : 0;
+          const shot: ShotE = { id: this.nid++, kind: 'pop', row: s.row, x: s.x + 0.2, x0: s.x + 0.2, tx: Math.max(s.x + 0.5, tgt.x - lead), t: 0, dur: P.flight, dmg: P.dmg * (T >= 1 ? 1.25 : 1) * (s.type === 'pipocaCaramelada' ? 1.2 : 1), pierce: s.type === 'pipocaCaramelada' ? 2 : 1, slow: T >= 3 || s.type === 'pipocaCaramelada' ? 0.45 : 0, hit: new Set(), from: s.id };
           this.shots.push(shot);
           this.events.push({ e: 'shoot', s, shot });
         } else if (s.cd < 0) s.cd = 0;
@@ -689,6 +761,7 @@ export class Battle {
       a.t += dt;
       if (a.state === 'gone') { this.ants.splice(this.ants.indexOf(a), 1); continue; }
       if (a.state === 'dead') {
+        if (a.kind === 'vespa' && a.y > 0) { a.y = Math.max(0, a.y - dt * 3); }
         a.deadT += dt;
         if (a.vy || a.vx) { a.vy -= 9 * dt; a.x += a.vx * dt; a.y = Math.max(0, a.y + a.vy * dt); if (a.y <= 0 && a.vy < 0) { a.vy = 0; a.vx = 0; } }
         if (a.deadT > 1.1) a.state = 'gone';
@@ -703,6 +776,7 @@ export class Battle {
       if (a.slow > 0) a.slow -= dt;
       if (a.pushCd > 0) a.pushCd -= dt;
       if (a.dodgeCd > 0) a.dodgeCd -= dt;
+      if (a.sticky > 0) a.sticky -= dt;
       if (a.stun > 0) { a.stun -= dt; continue; }
       const base = ANTS[a.kind].speed * (a.angry ? 1.35 : 1);
       switch (a.state) {
@@ -732,6 +806,18 @@ export class Battle {
             this.events.push({ e: 'shove', a, s: target });
             break;
           }
+          if (target && a.kind === 'besouro' && a.cap > 0 && a.pushCd <= 0 && target.state === 'idle') {
+            a.pushCd = 1.3;
+            if (this.weight(target) >= 3) { a.cap = 0; this.events.push({ e: 'ballBreak', a }); target.scared = 1.5; break; }
+            this.events.push({ e: 'ballHit', a, s: target });
+            if (target.type === 'bombom') { this.bombomBoom(target); a.cap = 0; break; }
+            const back = [2, 1].find((k) => target.col - k >= 0 && !this.grid[target.row][target.col - k] && (!this.isLiquid(target.row) || target.boia));
+            if (back) { this.grid[target.row][target.col] = null; target.fromX = target.x; target.col -= back; target.state = 'return'; target.retT = 0; }
+            else { target.dizzy = 2.5; this.events.push({ e: 'dizzy', s: target }); }
+            a.cap -= 9; a.ballHits++;
+            if (a.cap <= 0) { a.cap = 0; this.events.push({ e: 'ballBreak', a }); }
+            break;
+          }
           if (target) {
             if (target.state === 'idle' && this.pull(target) < this.weight(target)) {
               a.state = 'grab';
@@ -743,7 +829,9 @@ export class Battle {
             }
           } else if (!front) {
             const scent = this.trailUntil[a.row] > this.time && a.kind !== 'batedora' ? 1.35 : 1;
-            a.x -= base * slowMul * scent * dt;
+            const swim = this.isLiquid(a.row) ? STATS.swim : 1;
+            const stick = a.sticky > 0 ? 1 - STATS.doceDeLeite.slow * (this.tier('doceDeLeite') >= 2 ? 1.2 : 1) : 1;
+            a.x -= base * slowMul * scent * swim * Math.max(0.15, stick) * dt;
             if (a.kind === 'batedora') { if (this.trailUntil[a.row] <= this.time) this.events.push({ e: 'trail', row: a.row }); this.trailUntil[a.row] = this.time + 10; }
           }
           if (a.x <= CAKE_X) { a.state = 'steal'; a.t = 0; }
@@ -770,7 +858,7 @@ export class Battle {
         case 'carry': {
           const s = a.grab;
           if (!s) { a.state = 'walk'; break; }
-          const sticky = s.type === 'paoDeMel' && this.tier('paoDeMel') >= 3 ? 0.55 : 1;
+          const sticky = (s.type === 'paoDeMel' && this.tier('paoDeMel') >= 3) || s.type === 'bemCasado' ? 0.5 : 1;
           a.x += STATS.carrySpeed * slowMul * sticky * dt;
           break;
         }
@@ -778,6 +866,8 @@ export class Battle {
           if (a.t > 0.6) {
             const sl = this.slices.find((x) => x.state === 'home');
             if (!sl) { a.state = 'walk'; a.x = CAKE_X + 0.01; break; }
+            // formiguinhas de correição: cada uma leva só um farelo; três farelos fazem uma fatia
+            if (a.kind === 'correicao' && ++this.nibbles % 3 !== 0) { a.state = 'carrySlice'; a.slice = null; this.events.push({ e: 'nibble', a }); break; }
             sl.state = 'carried';
             sl.carrier = a;
             a.slice = sl;
@@ -787,11 +877,23 @@ export class Battle {
           }
           break;
         }
+        case 'fly': {
+          a.x -= ANTS.vespa.speed * slowMul * dt;
+          a.y = 1.0;
+          a.z += (a.row - a.z) * Math.min(1, dt * 3);
+          if (a.x <= CAKE_X) {
+            const sl = this.slices.find((x) => x.state === 'home');
+            if (sl) { sl.state = 'carried'; sl.carrier = a; a.slice = sl; a.state = 'carrySlice'; this.stats.thefts++; this.events.push({ e: 'sliceStolen', slice: sl, a }); }
+            else a.x = CAKE_X + 0.01;
+          }
+          break;
+        }
         case 'carrySlice': {
-          a.x += STATS.carrySpeed * 1.15 * slowMul * dt;
+          a.x += STATS.carrySpeed * (a.kind === 'vespa' ? 1.2 : 1.15) * slowMul * dt;
           a.z += (a.row + 0.42 - a.z) * Math.min(1, dt * 2);
-          const sl = a.slice!;
-          sl.x = a.x; sl.z = a.z; sl.y = 0.5;
+          const sl = a.slice;
+          if (!sl) { if (a.x > EXIT_X) a.state = 'gone'; break; }
+          sl.x = a.x; sl.z = a.z; sl.y = a.kind === 'vespa' ? 0.75 : 0.5;
           if (a.x > EXIT_X) {
             sl.state = 'lost'; sl.carrier = null; a.slice = null; a.state = 'gone';
             this.events.push({ e: 'sliceLost', slice: sl });
@@ -807,7 +909,7 @@ export class Battle {
           break;
         }
         case 'boss':
-          if (a.kind === 'lagarta') this.updateLagarta(a, dt); else this.updateBoss(a, dt);
+          if (a.kind === 'lagarta') this.updateLagarta(a, dt); else if (a.kind === 'besourao') this.updateBesourao(a, dt); else this.updateBoss(a, dt);
           break;
       }
       if (a.state === 'walk' || a.state === 'dig') a.z += (a.row - a.z) * Math.min(1, dt * 3);
@@ -823,6 +925,10 @@ export class Battle {
     }
     for (const s of this.sweets) {
       if (s.row !== a.row || s.state !== 'idle') continue;
+      if (s.type === 'doceDeLeite') {
+        const len = STATS.doceDeLeite.len + (this.tier('doceDeLeite') >= 1 ? 1 : 0);
+        if (a.x > s.x + 0.4 && a.x < s.x + 0.5 + len) { a.sticky = 0.25; if (this.tier('doceDeLeite') >= 3 && this.rng.next() < dt) this.damage(a, 1, true); }
+      }
       if (s.type === 'limao' && a.dodgeCd <= 0 && a.x > s.x && a.x - s.x < STATS.limao.range * (this.tier('limao') >= 1 ? 1.3 : 1)) {
         const opts = [a.row - 1, a.row + 1].filter((r) => this.level.rows.includes(r) && !this.sweets.some((x) => x.row === r && x.type === 'limao' && Math.abs(x.x - s.x) < 1.5));
         if (opts.length) {
@@ -847,6 +953,85 @@ export class Battle {
     for (const c of this.crumbs) if (c.row === a.row && !a.crumbed.has(c.id) && a.x >= c.x0 && a.x <= c.x1) { a.crumbed.add(c.id); a.stun = STATS.brigPacoca.stun; this.events.push({ e: 'crumbStuck', a }); return true; }
     void dt;
     return false;
+  }
+
+  /** o Bombom Surpresa explode quando tentam levá-lo (ou quando a bala do Capitão acerta) */
+  private bombomBoom(s: SweetE) {
+    const B = STATS.bombom;
+    const T = this.tier('bombom');
+    const r = B.r * (T >= 1 ? 1.3 : 1), dmg = B.dmg * (T >= 2 ? 1.35 : 1);
+    this.events.push({ e: 'bombomBoom', s });
+    this.stats.bombs++;
+    for (const a of this.ants) {
+      if (!this.targetable(a)) continue;
+      const dr = Math.abs(a.row - s.row);
+      if (dr <= 1 && Math.abs(a.x - s.x) < r) { this.damage(a, dmg * (dr ? 0.5 : 1), true); if (T >= 3) a.slow = Math.max(a.slow, 3); }
+    }
+    this.removeSweet(s);
+  }
+
+  /** Capitão Besourão: navega na calda atirando balas de açúcar; quando o barco afunda, vem a pé */
+  private updateBesourao(a: AntE, dt: number) {
+    a.capT += dt;
+    const rows = this.level.rows;
+    if (a.stun > 0) return;
+    switch (a.capPhase) {
+      case 'sail': {
+        if (a.hp < a.maxHp * 0.5) { a.capPhase = 'sink'; a.capT = 0; this.events.push({ e: 'sink', a }); return; }
+        a.cannonCd -= dt; a.summonCd -= dt;
+        if (a.cannonCd <= 0) {
+          a.cannonCd = a.hp < a.maxHp * 0.75 ? 5 : 6.5;
+          let best: SweetE | null = null;
+          for (const s of this.sweets) if (s.state === 'idle' && Math.abs(s.row - a.row) <= 1 && s.x < a.x && s.type !== 'rosquinha' && (!best || s.x > best.x)) best = s;
+          if (best) {
+            this.events.push({ e: 'cannon', a, s: best });
+            if (best.type === 'bombom') this.bombomBoom(best);
+            else {
+              best.dizzy = 3;
+              this.events.push({ e: 'dizzy', s: best });
+              if (SWEETS[best.type].weight < 3 && best.col > 0 && !this.grid[best.row][best.col - 1] && (!this.isLiquid(best.row) || best.boia)) { this.grid[best.row][best.col] = null; best.fromX = best.x; best.col -= 1; best.state = 'return'; best.retT = 0; }
+            }
+          }
+        }
+        if (a.summonCd <= 0) { a.summonCd = 16; for (let i = 0; i < 4; i++) this.spawnAnt('correicao', rows[this.rng.int(rows.length)], SPAWN_X + i * 0.25); }
+        // o barco não atravessa doces: encosta e dá trombadas até tirar o doce do caminho
+        let block: SweetE | null = null;
+        for (const s of this.sweets) if (s.row === a.row && (s.state === 'idle' || s.state === 'return') && s.x < a.x && a.x - s.x < 0.8) { if (!block || s.x > block.x) block = s; }
+        if (block) {
+          a.pushCd -= dt;
+          if (a.pushCd <= 0) {
+            a.pushCd = 3.4;
+            const heavy = SWEETS[block.type].weight >= 3;
+            this.events.push({ e: 'ram', a, s: block });
+            if (block.type === 'bombom') this.bombomBoom(block);
+            else if (heavy) {
+              a.ballHits++;
+              block.dizzy = Math.max(block.dizzy, 1);
+              if (a.ballHits >= 3) { a.ballHits = 0; this.events.push({ e: 'bossFlick', a, s: block }); this.stats.lostSweets++; this.removeSweet(block); }
+            } else if (block.col > 0 && !this.grid[block.row][block.col - 1]) { this.grid[block.row][block.col] = null; this.grid[block.row][block.col - 1] = block; block.fromX = block.x; block.col -= 1; block.state = 'return'; block.retT = 0; block.dizzy = 1.5; }
+            else { this.events.push({ e: 'bossFlick', a, s: block }); this.stats.lostSweets++; this.removeSweet(block); }
+          }
+        } else { a.pushCd = Math.min(a.pushCd, 0.8); a.x -= ANTS.besourao.speed * (a.slow > 0 ? 0.6 : 1) * dt; }
+        break;
+      }
+      case 'sink':
+        // afunda, nada por baixo da calda e reaparece mais atrás, a pé
+        if (a.capT > 2.2) { a.capPhase = 'charge'; a.capT = 0; a.x = Math.min(8.6, a.x + 3.2); this.events.push({ e: 'surface', a }); }
+        return;
+      case 'charge': {
+        if (a.grab) {
+          const s = a.grab;
+          if (s.state !== 'idle') { a.grab = null; break; }
+          s.scared = 2;
+          if (a.capT > 1.6) { this.events.push({ e: 'bossFlick', a, s }); this.stats.lostSweets++; if (s.type === 'bombom') this.bombomBoom(s); else this.removeSweet(s); a.grab = null; }
+          return;
+        }
+        for (const s of this.sweets) if (s.row === a.row && s.state === 'idle' && a.x > s.x && a.x - s.x < 0.8 && s.type !== 'rosquinha') { a.grab = s; a.capT = 0; return; }
+        a.x -= ANTS.besourao.speed * 1.5 * (a.slow > 0 ? 0.6 : 1) * (a.sticky > 0 ? 0.5 : 1) * dt;
+        break;
+      }
+    }
+    if (a.x <= CAKE_X + 0.3) { for (const sl of this.slices) sl.state = 'lost'; this.lose(); }
   }
 
   private layCrumbs(s: SweetE) {
@@ -984,21 +1169,31 @@ export class Battle {
           for (const a of this.ants) {
             if (!this.targetable(a)) continue;
             const dr = Math.abs(a.row - sh.row);
-            if (dr <= 1 && Math.abs(a.x - sh.tx!) < 0.6) { this.damage(a, sh.dmg * (dr ? P.splash / 2.6 : 1), true); if (sh.slow) a.slow = Math.max(a.slow, 2); }
+            if (dr <= 1 && Math.abs(a.x - sh.tx!) < 0.6) { this.damage(a, sh.dmg * (dr ? P.splash / 2.6 : 1), true); if (sh.slow) a.slow = Math.max(a.slow, 2); if (sh.pierce === 2 && a.state !== 'dead' && !ANTS[a.kind].boss) a.stun = Math.max(a.stun, 0.7); }
           }
           this.shots.splice(i, 1);
         }
         continue;
       }
-      sh.x += (sh.kind === 'coco' ? STATS.beijinho.shotSpeed : STATS.cupcake.shotSpeed) * dt;
+      sh.x += (sh.kind === 'coco' ? STATS.beijinho.shotSpeed : sh.kind === 'churro' ? STATS.churros.speed : STATS.cupcake.shotSpeed) * dt;
       let gone = sh.x > EXIT_X + 0.4;
+      if (gone && sh.kind === 'churro') {
+        const lx = (sh as ShotE & { lastX?: number; boom?: boolean }).lastX;
+        if ((sh as ShotE & { boom?: boolean }).boom && lx != null) {
+          this.events.push({ e: 'churroBoom', x: lx, row: sh.row });
+          for (const a of this.ants) if (this.targetable(a) && Math.abs(a.row - sh.row) <= 0 && Math.abs(a.x - lx) < 1.1) this.damage(a, 8, true);
+        }
+      }
       for (const a of this.ants) {
         if (gone) break;
         if (a.row !== sh.row || !this.targetable(a) || sh.hit.has(a.id) || Math.abs(a.x - sh.x) > 0.3) continue;
+        if (a.state === 'fly' && sh.kind !== 'churro') continue;
         if (a.kind === 'sargento') { sh.hit.add(a.id); sh.pierce = 0; }
+        if (sh.kind === 'churro') (sh as ShotE & { lastX?: number }).lastX = a.x;
         sh.hit.add(a.id);
         this.events.push({ e: 'shotHit', shot: sh, a });
-        this.damage(a, sh.dmg);
+        // o churros fura a casca do barco melhor que os tiros comuns
+        this.damage(a, sh.kind === 'churro' && a.kind === 'besourao' && a.capPhase === 'sail' ? sh.dmg * 1.6 : sh.dmg);
         if (sh.slow) a.slow = Math.max(a.slow, STATS.beijinho.slowTime);
         sh.pierce--;
         if (sh.pierce <= 0) gone = true;
@@ -1062,7 +1257,12 @@ export class Battle {
       o === 'dodge8' ? st.dodges >= 8 :
       o === 'leaves6' ? st.leaves >= 6 :
       o === 'boing10' ? st.boings >= 10 :
-      o === 'pacoca2' ? st.pacocaWeds >= 2 : false;
+      o === 'pacoca2' ? st.pacocaWeds >= 2 :
+      o === 'vespas6' ? st.vespas >= 6 :
+      o === 'boias8' ? st.boias >= 8 :
+      o === 'bombom3' ? st.bombs >= 3 :
+      o === 'weddings3' ? st.weddings >= 3 :
+      o === 'colher2' ? st.powers >= 2 : false;
     const stars = this.state === 'won' ? 1 + (whole ? 1 : 0) + (obj ? 1 : 0) : 0;
     return { stars, whole, obj };
   }
