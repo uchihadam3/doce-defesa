@@ -3,8 +3,8 @@
  * Unidades: posição em casas (coluna 0..8, linha 0..4), tempo em segundos, velocidade em casas/s.
  */
 
-export type SweetId = 'cupcake' | 'algodao' | 'paoDeMel' | 'brigadeiro' | 'beijinho' | 'casadinho' | 'limao' | 'pipoqueira' | 'jujuba' | 'pacoca' | 'brigPacoca' | 'rosquinha' | 'churros' | 'doceDeLeite' | 'bombom' | 'churrosChoc' | 'pipocaCaramelada' | 'bemCasado' | 'vela' | 'estrela' | 'pirulito' | 'suspiro' | 'cupcakeVela' | 'tortaLimao' | 'algodaoEstrela' | 'chocolateQuente' | 'picole' | 'casquinha' | 'napolitano' | 'chocMarsh' | 'picoleCoco' | 'casquinhaTrufada' | 'guardaChuva' | 'balaPicante' | 'peDeMoleque' | 'quindim' | 'cupcakePimenta' | 'quindimCoco' | 'peMel' | 'gengibre' | 'wafer' | 'biscoitoSorte' | 'macaron' | 'gengibreGlace' | 'macaronCoco' | 'waferChoc' | 'cajuzinho' | 'olhoSogra' | 'camafeu' | 'paoDeLo' | 'cajuCoco' | 'camafeuGlace' | 'boloNoivos';
-export type AntKind = 'operaria' | 'tampinha' | 'mineira' | 'sargento' | 'batedora' | 'sauva' | 'soldado' | 'grilo' | 'lagarta' | 'vespa' | 'correicao' | 'besouro' | 'besourao' | 'sombra' | 'mariposa' | 'aranhinha' | 'aranha' | 'patinadora' | 'pulga' | 'ieti' | 'barao' | 'brasinha' | 'tatu' | 'cupim' | 'escorpiao' | 'joaninha' | 'caracol' | 'pedreira' | 'centopeia' | 'guarda' | 'cavadora' | 'alada' | 'rainha';
+export type SweetId = 'cupcake' | 'algodao' | 'paoDeMel' | 'brigadeiro' | 'beijinho' | 'casadinho' | 'limao' | 'pipoqueira' | 'jujuba' | 'pacoca' | 'brigPacoca' | 'rosquinha' | 'churros' | 'doceDeLeite' | 'bombom' | 'churrosChoc' | 'pipocaCaramelada' | 'bemCasado' | 'vela' | 'estrela' | 'pirulito' | 'suspiro' | 'cupcakeVela' | 'tortaLimao' | 'algodaoEstrela' | 'chocolateQuente' | 'picole' | 'casquinha' | 'napolitano' | 'chocMarsh' | 'picoleCoco' | 'casquinhaTrufada' | 'guardaChuva' | 'balaPicante' | 'peDeMoleque' | 'quindim' | 'cupcakePimenta' | 'quindimCoco' | 'peMel' | 'gengibre' | 'wafer' | 'biscoitoSorte' | 'macaron' | 'gengibreGlace' | 'macaronCoco' | 'waferChoc' | 'cajuzinho' | 'olhoSogra' | 'camafeu' | 'paoDeLo' | 'cajuCoco' | 'camafeuGlace' | 'boloNoivos' | 'chiclete' | 'confete' | 'mariaMole' | 'pudim';
+export type AntKind = 'operaria' | 'tampinha' | 'mineira' | 'sargento' | 'batedora' | 'sauva' | 'soldado' | 'grilo' | 'lagarta' | 'vespa' | 'correicao' | 'besouro' | 'besourao' | 'sombra' | 'mariposa' | 'aranhinha' | 'aranha' | 'patinadora' | 'pulga' | 'ieti' | 'barao' | 'brasinha' | 'tatu' | 'cupim' | 'escorpiao' | 'joaninha' | 'caracol' | 'pedreira' | 'centopeia' | 'guarda' | 'cavadora' | 'alada' | 'rainha' | 'robo' | 'chicleteira' | 'empilhadeira' | 'gafanhoto';
 export type PowerKind = 'granulado' | 'tamandua' | 'colher' | 'lua' | 'sol' | 'chuva' | 'trem' | 'arroz';
 export type Tier = 0 | 1 | 2 | 3; // 0 = sem treino, 1 bronze, 2 prata, 3 ouro
 
@@ -346,8 +346,33 @@ export const SWEETS: Record<SweetId, SweetDef> = {
     how: 'Nasce de um casamento: ponha um Brigadeiro em cima de um Pão de Ló.',
     tiers: ['', '', ''],
   },
+  // ── Mundo Secreto I · Fábrica de Chiclete (esteiras) ──
+  chiclete: {
+    id: 'chiclete', name: 'Chiclete de Bola', role: 'controle', cost: 125, bake: 10, weight: 2, card: true,
+    desc: 'Mastiga, mastiga… e sopra uma bola de chiclete que prende a formiga da frente lá dentro, flutuando.',
+    how: 'De tempos em tempos prende uma formiga numa bolha.',
+    tiers: ['A bolha dura mais', 'Sopra mais vezes', 'Ouro: a bolha estoura e machuca quem está perto'],
+  },
+  confete: {
+    id: 'confete', name: 'Confete de Chocolate', role: 'ataque', cost: 150, bake: 8, weight: 2, card: true,
+    desc: 'Um tubinho de confetes coloridos que dispara rajadas de três confetes de chocolate.',
+    how: 'Atirador rápido: rajadas de confete.',
+    tiers: ['+25% de força', 'Rajadas mais rápidas', 'Ouro: quatro confetes por rajada'],
+  },
+  mariaMole: {
+    id: 'mariaMole', name: 'Maria-Mole', role: 'defesa', cost: 75, bake: 18, weight: 3, card: true,
+    desc: 'Fofa e borrachuda: quem tenta levar leva um BOING e sai voando para trás.',
+    how: 'Muralha que empurra para trás quem agarra.',
+    tiers: ['Empurra mais longe', 'Empurra mais vezes', 'Ouro: quem é empurrado fica tonto'],
+  },
+  pudim: {
+    id: 'pudim', name: 'Pudim de Leite', role: 'ataque', cost: 175, bake: 9, weight: 2, card: true,
+    desc: 'Arremessa colheradas de pudim com calda: caem por cima de tudo, espirram e deixam as formigas grudentas e lentas.',
+    how: 'Arremessador: passa por cima de escudos e muros.',
+    tiers: ['+25% de força', 'Arremessa mais rápido', 'Ouro: espirro maior'],
+  },
 };
-export const CARD_ORDER: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'cajuzinho', 'olhoSogra', 'camafeu', 'paoDeLo'];
+export const CARD_ORDER: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'cajuzinho', 'olhoSogra', 'camafeu', 'paoDeLo', 'confete', 'chiclete', 'mariaMole', 'pudim'];
 /** casamentos: [a, b] em qualquer ordem → resultado */
 export const WEDDINGS: { a: SweetId; b: SweetId; out: SweetId; id: string }[] = [
   { a: 'brigadeiro', b: 'beijinho', out: 'casadinho', id: 'casadinho' },
@@ -440,6 +465,15 @@ export const STATS = {
   cavadora: { dive: 1.0, back: 1.4 },
   alada: { land: 4.5 },
   arroz: { kills: 28, dmg: 12, boss: 24, push: 1.5, stun: 0.8 },
+  // Mundo Secreto I
+  belt: { every: 8, speed: 1.3, carry: 0.75 },
+  chiclete: { every: 8, r: 5, stun: 2.2, boss: 0.5, dmg: 1.2, speed: 3.6, pop: 4 },
+  confete: { rate: 2.0, n: 3, gap: 0.13, dmg: 1.0, speed: 6.5 },
+  mariaMole: { every: 3.4, push: 0.9, react: 1.2 },
+  pudim: { rate: 3.4, dmg: 3.2, splash: 0.75, slow: 2.2, flight: 0.9 },
+  robo: { go: 2.0, wind: 1.3 },
+  chicleteira: { r: 2.4, cd: 6, stick: 3.5 },
+  gafanhoto: { hop: 8, lever: 11 },
 };
 
 export interface AntDef {
@@ -484,6 +518,10 @@ export const ANTS: Record<AntKind, AntDef> = {
   guarda: { id: 'guarda', name: 'Formiga-Guarda', hp: 9, cap: 9, speed: 0.22, desc: 'Da guarda real: escudo de casca de noz na frente e lança de palito. O escudo segura os tiros retos.', counter: 'Explosões, a pipoca e o espirro do Camafeu passam pelo escudo. O Brigadeiro derruba o escudo.' },
   cavadora: { id: 'cavadora', name: 'Formiga-Cavadora', hp: 8, speed: 0.3, desc: 'Quando chega num doce, cava por baixo dele e sai do outro lado.', counter: 'Tenha atiradores atrás dos seus doces da frente. O Olho de Sogra paralisa quem sai do buraco.' },
   alada: { id: 'alada', name: 'Formiga Alada', hp: 7, speed: 0.48, desc: 'Da família real: voa por cima dos doces da frente e pousa no meio do tabuleiro.', counter: 'Churros e pipoca pegam ela no ar; depois que pousa, é uma formiga comum.' },
+  robo: { id: 'robo', name: 'Formiga de Corda', hp: 11, speed: 0.42, desc: 'Uma formiga de lata com chave nas costas: dispara correndo, para, dá corda e dispara de novo.', counter: 'Acerte quando ela para para dar corda. O Chiclete de Bola prende ela parada.' },
+  chicleteira: { id: 'chicleteira', name: 'Formiga Chicleteira', hp: 9, speed: 0.24, desc: 'Masca chiclete sem parar e cospe uma bola grudenta no doce da frente: ele fica colado, sem fazer nada.', counter: 'Derrube antes que chegue perto. O Pudim acerta por cima de tudo.' },
+  empilhadeira: { id: 'empilhadeira', name: 'Formiga Empilhadeira', hp: 15, speed: 0.2, desc: 'Tem um garfo de empilhadeira: levanta sozinha qualquer doce, até os mais pesados.', counter: 'A Maria-Mole dá um BOING nela. Concentre os tiros: ela é forte.' },
+  gafanhoto: { id: 'gafanhoto', name: 'Doutor Gafanhoto', hp: 560, speed: 0.12, boss: true, desc: 'O dono da fábrica, de jaleco e óculos de proteção. Pula de faixa em faixa e puxa a alavanca que acelera todas as esteiras.', counter: 'Espalhe defesas por todas as faixas. Chiclete de Bola segura um pouco; Brigadeiro derruba o Doutor.' },
   rainha: { id: 'rainha', name: 'Rainha Formiga', hp: 320, speed: 0.11, boss: true, desc: 'A dona do formigueiro, de coroa e manto. Chama a guarda real, dá ordens que apressam as formigas e foge pelos túneis.', counter: 'Use tudo o que aprendeu! Brigadeiro derruba a Rainha; a Chuva de Arroz empurra a corte para trás.' },
   lagarta: { id: 'lagarta', name: 'Dona Lagarta', hp: 250, speed: 0.12, boss: true, desc: 'Gulosa e enfeitiçada: come os doces da faixa, vira casulo e sai como Borboleta-Rainha.', counter: 'Enquanto rasteja, segure-a com muralhas e Brigadeiros. Como borboleta, ela voa trocando de faixa: espalhe atiradores e Pipoqueiras.' },
 };
@@ -491,7 +529,7 @@ export const ANTS: Record<AntKind, AntDef> = {
 // ───────────────────────── fases ─────────────────────────
 export interface Spawn { t: number; kind: AntKind; row?: number; n?: number }
 export interface Step { name: string; delay: number; spawns: Spawn[]; final?: boolean }
-export interface Objective { id: 'noTheft' | 'algodoes3' | 'noLoss' | 'roll3' | 'weddings2' | 'brigBoss3' | 'dodge8' | 'leaves6' | 'boing10' | 'pacoca2' | 'tamandua2' | 'vespas6' | 'boias8' | 'bombom3' | 'weddings3' | 'colher2' | 'velas6' | 'mariposas5' | 'hypno8' | 'sleep10' | 'quentes4' | 'freeze8' | 'scoops8' | 'blocked5' | 'fire25' | 'pricks15' | 'quindim3' | 'sealed3' | 'discs30' | 'fortunes6' | 'chomps10' | 'glares8' | 'splits20' | 'cajus4'; text: string }
+export interface Objective { id: 'noTheft' | 'algodoes3' | 'noLoss' | 'roll3' | 'weddings2' | 'brigBoss3' | 'dodge8' | 'leaves6' | 'boing10' | 'pacoca2' | 'tamandua2' | 'vespas6' | 'boias8' | 'bombom3' | 'weddings3' | 'colher2' | 'velas6' | 'mariposas5' | 'hypno8' | 'sleep10' | 'quentes4' | 'freeze8' | 'scoops8' | 'blocked5' | 'fire25' | 'pricks15' | 'quindim3' | 'sealed3' | 'discs30' | 'fortunes6' | 'chomps10' | 'glares8' | 'splits20' | 'cajus4' | 'bubbles6' | 'boings8' | 'pudins30'; text: string }
 export interface Turn { row: number; col: number; to: number }
 export interface LevelDef {
   id: string; // '1-1'
@@ -524,6 +562,8 @@ export interface LevelDef {
   tunnels?: [number, number, number, number][]; // Mundo 8: túneis [faixa, coluna de entrada, faixa de saída, coluna de saída]
   unlockArroz?: boolean;
   outro?: string; // cutscene depois de vencer (o final da história)
+  belts?: number[]; // Mundo Secreto I: faixas de esteira (levam os doces para trás e apressam as formigas)
+  beltEvery?: number;
   unlockLua?: boolean;
   grant?: SweetId[]; // receitas dadas ao entrar na fase
   unlockPower?: boolean;
@@ -535,6 +575,7 @@ export interface LevelDef {
 
 const S = (t: number, kind: AntKind, row?: number, n?: number): Spawn => ({ t, kind, row, n });
 
+const C8: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'olhoSogra', 'camafeu', 'cajuzinho', 'paoDeLo'];
 export const LEVELS: LevelDef[] = [
   {
     id: '1-1', world: 1, index: 1, name: 'A Primeira Fornada', rows: [2], cards: ['cupcake'], startSugar: 100, sky: true,
@@ -1067,6 +1108,72 @@ export const LEVELS: LevelDef[] = [
       { name: 'A Rainha Formiga', delay: 10, final: true, spawns: [S(0, 'rainha', 2), S(18, 'alada', undefined, 2), S(32, 'cavadora', undefined, 2), S(46, 'correicao', undefined, 5), S(58, 'guarda', undefined, 2), S(72, 'alada', undefined, 2)] },
     ],
   },
+  // ═══════════════ Mundo Secreto I · Fábrica de Chiclete (esteiras) ═══════════════
+  {
+    id: '21-1', world: 21, index: 1, name: 'Linha de Montagem', rows: [0, 1, 2, 3, 4], belts: [1, 3], cards: [...C8, 'confete'], startSugar: 250, sky: true,
+    tutorial: 'belts', newAnts: ['robo'], grant: ['confete'], unlock: 'chiclete', spatula: true, power: 'arroz', coins: 1100, cine: 'world21',
+    objective: { id: 'noTheft', text: 'Não deixe nenhuma formiga chegar no bolo' },
+    steps: [
+      { name: 'Ligar as máquinas', delay: 26, spawns: [S(0, 'robo', 1, 2), S(8, 'soldado', undefined, 3), S(14, 'robo', 3, 2), S(20, 'guarda', undefined, 2), S(28, 'joaninha', undefined, 2)] },
+      { name: 'Esteira', delay: 6, spawns: [S(0, 'robo', undefined, 3), S(6, 'soldado', undefined, 2), S(10, 'correicao', undefined, 4), S(16, 'cavadora', undefined, 2), S(22, 'robo', undefined, 3), S(28, 'tatu', undefined, 2), S(32, 'ieti')] },
+      { name: 'Embalagem', delay: 6, spawns: [S(0, 'robo', 1, 2), S(0, 'robo', 3, 2), S(6, 'alada', undefined, 2), S(12, 'guarda', undefined, 3), S(18, 'besouro', undefined, 2), S(24, 'mineira', undefined, 2), S(30, 'ieti')] },
+      { name: 'Expedição', delay: 8, final: true, spawns: [S(0, 'robo', undefined, 4), S(4, 'soldado', undefined, 3), S(10, 'correicao', undefined, 5), S(14, 'caracol', undefined, 2), S(20, 'robo', undefined, 4), S(26, 'vespa', undefined, 2), S(30, 'ieti'), S(34, 'cupim', undefined, 2), S(38, 'guarda', undefined, 3), S(42, 'robo', undefined, 4)] },
+    ],
+  },
+  {
+    id: '21-2', world: 21, index: 2, name: 'Sala das Bolhas', rows: [0, 1, 2, 3, 4], belts: [0, 2, 4], cards: [...C8, 'confete', 'chiclete'], startSugar: 250, sky: true,
+    tutorial: 'chiclete', newAnts: ['chicleteira'], unlock: 'mariaMole', spatula: true, power: 'arroz', coins: 1120,
+    objective: { id: 'bubbles6', text: 'Prenda 6 formigas em bolhas de chiclete' },
+    steps: [
+      { name: 'Mascar', delay: 26, spawns: [S(0, 'chicleteira', 2), S(8, 'robo', undefined, 3), S(14, 'chicleteira', undefined, 2), S(20, 'soldado', undefined, 2), S(26, 'operaria', undefined, 4)] },
+      { name: 'Soprar', delay: 6, spawns: [S(0, 'chicleteira', undefined, 2), S(6, 'guarda', undefined, 3), S(10, 'robo', undefined, 3), S(16, 'besouro', undefined, 2), S(22, 'alada', undefined, 3), S(28, 'chicleteira', undefined, 2)] },
+      { name: 'Estourar', delay: 6, spawns: [S(0, 'sauva', undefined, 3), S(4, 'chicleteira', undefined, 3), S(10, 'robo', undefined, 4), S(16, 'mineira', undefined, 2), S(20, 'pedreira', undefined, 2), S(26, 'ieti'), S(32, 'cupim', undefined, 2)] },
+      { name: 'Grudar', delay: 8, final: true, spawns: [S(0, 'chicleteira', undefined, 4), S(4, 'robo', undefined, 4), S(10, 'correicao', undefined, 6), S(14, 'soldado', undefined, 3), S(20, 'cavadora', undefined, 3), S(26, 'tatu', undefined, 2), S(30, 'ieti'), S(34, 'vespa', undefined, 3)] },
+    ],
+  },
+  {
+    id: '21-3', world: 21, index: 3, name: 'O Depósito', rows: [0, 1, 2, 3, 4], belts: [1, 2, 3], cards: [...C8, 'confete', 'chiclete', 'mariaMole'], startSugar: 250, sky: true,
+    tutorial: 'mariaMole', newAnts: ['empilhadeira'], unlock: 'pudim', spatula: true, power: 'arroz', coins: 1140,
+    objective: { id: 'boings8', text: 'A Maria-Mole tem que dar 8 BOINGs' },
+    steps: [
+      { name: 'Caixas', delay: 26, spawns: [S(0, 'empilhadeira', 2), S(8, 'robo', undefined, 3), S(14, 'chicleteira', undefined, 2), S(20, 'empilhadeira', undefined, 2), S(28, 'operaria', undefined, 4)] },
+      { name: 'Prateleiras', delay: 6, spawns: [S(0, 'empilhadeira', undefined, 2), S(6, 'guarda', undefined, 3), S(10, 'robo', undefined, 4), S(16, 'chicleteira', undefined, 2), S(22, 'besouro', undefined, 2), S(28, 'ieti')] },
+      { name: 'Empilhar', delay: 6, spawns: [S(0, 'empilhadeira', 1, 2), S(0, 'empilhadeira', 3, 2), S(6, 'alada', undefined, 3), S(12, 'soldado', undefined, 3), S(18, 'caracol', undefined, 2), S(24, 'robo', undefined, 4), S(30, 'cupim', undefined, 2)] },
+      { name: 'Carregar', delay: 8, final: true, spawns: [S(0, 'empilhadeira', undefined, 3), S(4, 'chicleteira', undefined, 3), S(10, 'robo', undefined, 5), S(14, 'correicao', undefined, 6), S(20, 'mineira', undefined, 3), S(26, 'ieti', undefined, 2), S(32, 'empilhadeira', undefined, 2)] },
+    ],
+  },
+  {
+    id: '21-4', world: 21, index: 4, name: 'Caldeirão de Goma', rows: [0, 1, 2, 3, 4], belts: [0, 1, 3, 4], cards: [...C8, 'confete', 'chiclete', 'mariaMole', 'pudim'], startSugar: 250, sky: true,
+    tutorial: 'pudim', newAnts: [], spatula: true, power: 'arroz', coins: 1160,
+    objective: { id: 'pudins30', text: 'Acerte 30 formigas com o Pudim' },
+    steps: [
+      { name: 'Aquecer', delay: 26, spawns: [S(0, 'guarda', undefined, 3), S(8, 'robo', undefined, 3), S(14, 'chicleteira', undefined, 2), S(20, 'empilhadeira', undefined, 2), S(26, 'alada', undefined, 2)] },
+      { name: 'Misturar', delay: 6, spawns: [S(0, 'robo', undefined, 4), S(6, 'pedreira', undefined, 2), S(10, 'guarda', undefined, 3), S(16, 'chicleteira', undefined, 3), S(22, 'tatu', undefined, 2), S(28, 'ieti')] },
+      { name: 'Ferver', delay: 6, spawns: [S(0, 'empilhadeira', undefined, 3), S(4, 'correicao', undefined, 6), S(10, 'soldado', undefined, 3), S(16, 'robo', undefined, 4), S(22, 'besouro', undefined, 2), S(28, 'cupim', undefined, 2), S(32, 'vespa', undefined, 3)] },
+      { name: 'Moldar', delay: 8, final: true, spawns: [S(0, 'guarda', undefined, 4), S(4, 'chicleteira', undefined, 3), S(10, 'robo', undefined, 5), S(14, 'empilhadeira', undefined, 3), S(20, 'cavadora', undefined, 3), S(26, 'ieti', undefined, 2), S(32, 'alada', undefined, 3)] },
+    ],
+  },
+  {
+    id: '21-5', world: 21, index: 5, name: 'Esteira Expressa', rows: [0, 1, 2, 3, 4], belts: [0, 1, 2, 3, 4], beltEvery: 6.5, cards: [...C8, 'confete', 'chiclete', 'mariaMole', 'pudim'], startSugar: 275, sky: true,
+    tutorial: 'belts5', newAnts: [], spatula: true, power: 'arroz', coins: 1180,
+    objective: { id: 'weddings3', text: 'Faça 3 casamentos' },
+    steps: [
+      { name: 'Turno da manhã', delay: 28, spawns: [S(0, 'robo', undefined, 4), S(8, 'chicleteira', undefined, 2), S(14, 'empilhadeira', undefined, 2), S(20, 'correicao', undefined, 5), S(26, 'alada', undefined, 2)] },
+      { name: 'Turno da tarde', delay: 6, spawns: [S(0, 'robo', undefined, 4), S(6, 'guarda', undefined, 3), S(10, 'empilhadeira', undefined, 2), S(16, 'soldado', undefined, 3), S(22, 'chicleteira', undefined, 3), S(28, 'ieti'), S(32, 'mineira', undefined, 2)] },
+      { name: 'Hora extra', delay: 6, spawns: [S(0, 'sauva', undefined, 3), S(4, 'robo', undefined, 5), S(10, 'besouro', undefined, 2), S(16, 'empilhadeira', undefined, 3), S(22, 'tatu', undefined, 2), S(26, 'vespa', undefined, 3), S(32, 'cupim', undefined, 2)] },
+      { name: 'Fechar a fábrica', delay: 8, final: true, spawns: [S(0, 'robo', undefined, 5), S(4, 'chicleteira', undefined, 4), S(10, 'guarda', undefined, 4), S(14, 'empilhadeira', undefined, 3), S(20, 'correicao', undefined, 6), S(26, 'ieti', undefined, 2), S(32, 'alada', undefined, 3)] },
+    ],
+  },
+  {
+    id: '21-6', world: 21, index: 6, name: 'Doutor Gafanhoto', rows: [0, 1, 2, 3, 4], belts: [0, 2, 4], cards: [...C8, 'confete', 'chiclete', 'mariaMole', 'pudim'], startSugar: 275, sky: true,
+    newAnts: ['gafanhoto'], boss: 'gafanhoto', spatula: true, power: 'arroz', coins: 1300,
+    objective: { id: 'noTheft', text: 'Não deixe nenhuma formiga chegar no bolo' },
+    steps: [
+      { name: 'Portaria', delay: 28, spawns: [S(0, 'robo', undefined, 4), S(8, 'chicleteira', undefined, 2), S(14, 'empilhadeira', undefined, 2), S(20, 'guarda', undefined, 3), S(26, 'alada', undefined, 2)] },
+      { name: 'Laboratório', delay: 6, spawns: [S(0, 'empilhadeira', undefined, 2), S(4, 'robo', undefined, 4), S(8, 'ieti'), S(14, 'besouro', undefined, 2), S(20, 'chicleteira', undefined, 2), S(24, 'correicao', undefined, 5)] },
+      { name: 'Doutor Gafanhoto', delay: 10, final: true, spawns: [S(0, 'gafanhoto', 2), S(16, 'robo', undefined, 3), S(30, 'chicleteira', undefined, 2), S(44, 'empilhadeira', undefined, 2), S(56, 'robo', undefined, 4), S(70, 'alada', undefined, 2)] },
+    ],
+  },
 ];
 export const LEVEL_BY_ID = new Map(LEVELS.map((l) => [l.id, l]));
 
@@ -1080,7 +1187,7 @@ export const WORLDS: WorldDef[] = [
   { n: 6, name: 'Vulcão de Caramelo', board: 'Caramelo quente', open: true, color: ['#ffb84a', '#c8401a'] },
   { n: 7, name: 'Vila dos Biscoitos', board: 'Biscoitos', open: true, color: ['#f0c890', '#a8703a'] },
   { n: 8, name: 'Formigueiro Real', board: 'Túneis', open: true, color: ['#d86a5a', '#5a1a1a'] },
-  { n: 21, name: 'Fábrica de Chiclete', board: 'Esteira', open: false, secret: true, color: ['#ff9ad8', '#9a4ad8'] },
+  { n: 21, name: 'Fábrica de Chiclete', board: 'Esteira', open: true, secret: true, color: ['#ff9ad8', '#9a4ad8'] },
   { n: 51, name: 'Caverna de Rapadura', board: 'Bolo no meio', open: false, secret: true, color: ['#d8a85a', '#6a4a1a'] },
   { n: 81, name: 'O Banquete Proibido', board: 'Mesa giratória', open: false, secret: true, color: ['#ffd36b', '#8a1a4a'] },
 ];

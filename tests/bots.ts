@@ -126,6 +126,13 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
     const list = P.smart ? exits : exits.slice(0, 1);
     for (const [row, col] of list) if (b.level.rows.includes(row) && !b.sweets.some((x) => x.type === 'olhoSogra' && x.state !== 'gone' && Math.abs(x.row - row) <= 1 && col - x.col >= 0 && col - x.col <= 3)) for (const c of [col - 1, col - 2, col - 3]) if (c >= 0 && can('olhoSogra', row, c) === 'ok') { b.place('olhoSogra', row, c); return; }
   }
+  if (b.level.world === 21 && P.smart) {
+    if (has('cajuzinho') && count('cajuzinho') < 4 && b.time < 150) for (const row of order) for (const col of [0, 1]) if (can('cajuzinho', row, col) === 'ok') { b.place('cajuzinho', row, col); return; }
+    if (has('confete')) for (const row of order) if (count('confete', row) === 0 && (threat(row) || b.time > 40)) for (const col of [2, 1, 3]) if (can('confete', row, col) === 'ok') { b.place('confete', row, col); return; }
+    if (has('pudim')) for (const row of order) if (count('pudim', row) === 0 && threat(row) >= 2 && count('pudim') < 3) for (const col of [1, 2, 0]) if (can('pudim', row, col) === 'ok') { b.place('pudim', row, col); return; }
+    if (has('chiclete')) for (const row of order) if (count('chiclete', row) === 0 && threat(row) >= 2) for (const col of [3, 4]) if (can('chiclete', row, col) === 'ok') { b.place('chiclete', row, col); return; }
+    if (has('mariaMole')) for (const row of order) if (count('mariaMole', row) === 0 && threat(row) >= 2) for (const col of [6, 5]) if (can('mariaMole', row, col) === 'ok') { b.place('mariaMole', row, col); return; }
+  }
   if (b.level.world === 8 && P.smart) {
     if (has('cajuzinho') && count('cajuzinho') < 4 && b.time < 150) for (const row of order) for (const col of [0, 1]) if (can('cajuzinho', row, col) === 'ok') { b.place('cajuzinho', row, col); return; }
     if (has('camafeu')) for (const row of order) if (count('camafeu', row) + count('camafeuGlace', row) === 0 && (threat(row) || b.time > 40)) for (const col of [2, 1, 3]) { const c = can('camafeu', row, col); if (c === 'ok') { b.place('camafeu', row, col); return; } }
@@ -187,6 +194,10 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
 }
 
 function pickLoadout(level: LevelDef): SweetId[] {
+  if (level.world === 21) {
+    const p21: SweetId[] = ['cupcake', 'algodao', 'confete', 'chiclete', 'pudim', 'mariaMole', 'brigadeiro', 'cajuzinho', 'paoDeLo', 'camafeu', 'pipoqueira', 'paoDeMel'];
+    return p21.filter((x) => level.cards.includes(x)).slice(0, 8);
+  }
   if (level.world >= 8) {
     const p8: SweetId[] = ['cupcake', 'algodao', 'olhoSogra', 'camafeu', 'brigadeiro', 'cajuzinho', 'paoDeLo', 'pipoqueira', 'paoDeMel'];
     return p8.filter((x) => level.cards.includes(x)).slice(0, 8);
