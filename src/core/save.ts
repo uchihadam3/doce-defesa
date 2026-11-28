@@ -24,6 +24,7 @@ export interface SaveData {
   power: boolean;
   tamandua?: boolean; // poder do Mundo 2
   colher?: boolean; // poder do Mundo 3
+  lua?: boolean; // poder do Mundo 4
   flags: Record<string, boolean>; // cenas vistas, dicas etc.
   loadout: SweetId[];
 }

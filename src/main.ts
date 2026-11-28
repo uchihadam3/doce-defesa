@@ -44,9 +44,10 @@ async function boot() {
     const { LEVELS } = await import('./data/defs');
     const s = newSave(2);
     s.flags.intro = true;
-    s.unlocked = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'];
+    s.unlocked = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro'];
     s.tamandua = true;
     s.colher = true;
+    s.lua = true;
     s.power = true;
     s.coins = Number(p.get('coins') ?? 0);
     for (const l of LEVELS) if (p.get('done')?.split(',').includes(l.id)) s.levels[l.id] = { stars: 3, best: 3, obj: true, whole: true };
@@ -55,12 +56,12 @@ async function boot() {
     const { audio } = await import('./audio');
     await audio.unlock();
     const { renderThumbs } = await import('./view/thumbs');
-    await renderThumbs(['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'casadinho', 'brigPacoca', 'operaria', 'tampinha', 'mineira', 'sargento', 'batedora', 'sauva', 'soldado', 'grilo', 'lagarta', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vespa', 'correicao', 'besouro', 'besourao']);
+    await renderThumbs(['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'casadinho', 'brigPacoca', 'operaria', 'tampinha', 'mineira', 'sargento', 'batedora', 'sauva', 'soldado', 'grilo', 'lagarta', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vespa', 'correicao', 'besouro', 'besourao', 'vela', 'estrela', 'pirulito', 'suspiro', 'sombra', 'mariposa', 'aranhinha', 'aranha']);
     if (p.has('play')) { const id = p.get('play') || '1-1'; app.play(id, LEVELS.find((l) => l.id === id)!.cards); }
     else app.map();
     return;
   }
-  if (p.has('cine')) { await app.screens.gate(); const { audio } = await import('./audio'); await audio.unlock(); const cn = p.get('cine'); if (cn === 'world2' || cn === 'world3') await app.playWorldCine(cn); else await app.playIntro(); app.menu(); return; }
+  if (p.has('cine')) { await app.screens.gate(); const { audio } = await import('./audio'); await audio.unlock(); const cn = p.get('cine'); if (cn === 'world2' || cn === 'world3' || cn === 'world4') await app.playWorldCine(cn); else await app.playIntro(); app.menu(); return; }
   await app.boot(p.has('skip'));
 }
 

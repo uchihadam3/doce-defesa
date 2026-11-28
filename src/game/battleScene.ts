@@ -52,8 +52,8 @@ export class BattleScene {
     const save = h.save;
     const tiers: Partial<Record<SweetId, Tier>> = {};
     for (const id of Object.keys(SWEETS) as SweetId[]) tiers[id] = (save.shop[`tier:${id}`] ?? 0) as Tier;
-    const powerKind = level.power === 'tamandua' && save.tamandua ? 'tamandua' : level.power === 'colher' && save.colher ? 'colher' : 'granulado';
-    const hasPower = powerKind === 'tamandua' ? !!save.tamandua : powerKind === 'colher' ? !!save.colher : save.power;
+    const powerKind = level.power === 'tamandua' && save.tamandua ? 'tamandua' : level.power === 'colher' && save.colher ? 'colher' : level.power === 'lua' && save.lua ? 'lua' : 'granulado';
+    const hasPower = powerKind === 'tamandua' ? !!save.tamandua : powerKind === 'colher' ? !!save.colher : powerKind === 'lua' ? !!save.lua : save.power;
     const power = !hasPower ? 0 : save.shop.power2 ? 3 : save.shop.power1 ? 2 : 1;
     this.b = new Battle({
       level, loadout, tiers, auto: !!save.shop.auto, startBonus: (save.shop.sugar1 ? 25 : 0) + (save.shop.sugar2 ? 25 : 0), power: power as 0 | 1 | 2 | 3, powerKind,
@@ -72,7 +72,7 @@ export class BattleScene {
     this.hud.onPower = () => {
       if (!this.b.powerReady()) { audio.sfx('ui_deny'); return; }
       // a Colher de Pau não precisa de mira: bate no meio da barra e atordoa todo mundo
-      if (this.b.powerKind === 'colher') { this.hud.select(null); this.setSpatula(false); this.b.usePower(2, 4); return; }
+      if (this.b.powerKind === 'colher' || this.b.powerKind === 'lua') { this.hud.select(null); this.setSpatula(false); this.b.usePower(2, 4); return; }
       this.aiming = !this.aiming; this.hud.powerEl.classList.toggle('aim', this.aiming); this.hud.select(null); this.setSpatula(false); audio.sfx('ui_click'); if (this.aiming) this.hud.toast(this.b.powerKind === 'tamandua' ? 'Toque na <b>faixa</b> que o Tamanduá deve lamber.' : 'Toque no tabuleiro onde a <b>Chuva de Granulado</b> deve cair.', '#ffd36b', 3);
     };
     this.hud.onSpatula = () => { if (this.paused || this.ended) return; if (this.b.spatulaCd > 0) { audio.sfx('ui_deny'); this.hud.toast('A Espátula ainda está esfriando.', '#ffd36b', 1.6); return; } this.setSpatula(!this.spat); audio.sfx('ui_click'); };
@@ -82,7 +82,7 @@ export class BattleScene {
     this.bindInput();
     this.tut = h.settings.hints ? new Tutor(this) : null;
     stage.camMode = 'battle';
-    audio.music((level.world >= 3 ? (level.boss ? 'boss3' : 'battle3') : level.world >= 2 ? (level.boss ? 'boss2' : 'battle2') : level.boss ? 'boss1' : 'battle1') as never);
+    audio.music((level.world >= 4 ? (level.boss ? 'boss4' : 'battle4') : level.world >= 3 ? (level.boss ? 'boss3' : 'battle3') : level.world >= 2 ? (level.boss ? 'boss2' : 'battle2') : level.boss ? 'boss1' : 'battle1') as never);
     audio.intensity(0);
     if (cp) this.hud.banner('De volta!', `Voltando do passo ${level.steps[cp.step]?.name ?? ''}`);
     else this.hud.banner(`${level.world}-${level.index}`, level.name);
@@ -307,6 +307,7 @@ export class BattleScene {
     if (b.level.boss === 'lagarta') v = b.boss?.lagPhase === 'fly' ? 1 : Math.min(0.7, v);
     // no Capitão Besourão o máximo é quando ele vem a pé
     if (b.level.boss === 'besourao' && b.boss) v = b.boss.capPhase === 'charge' ? 1 : Math.min(0.7, v);
+    if (b.level.boss === 'aranha' && b.boss) v = b.boss.flickT ? 1 : Math.min(0.7, v);
     audio.intensity(v);
   }
 
@@ -339,8 +340,15 @@ export class BattleScene {
         case 'sliceStolen': this.hud.toast('<b>Roubaram uma fatia do bolo!</b> Pegue de volta antes que saia da mesa.', '#ff8fb3', 3.5); break;
         case 'sliceRescued': this.hud.toast('<b>Fatia resgatada!</b>', '#8fe3b0', 2); break;
         case 'sliceLost': this.hud.toast(`Uma fatia foi embora… Restam ${b.slicesLeft()}.`, '#ff8fb3', 3); break;
-        case 'powerReady': this.hud.toast(b.powerKind === 'tamandua' ? 'O <b>Tamanduá</b> está com fome! Toque no botão redondo.' : b.powerKind === 'colher' ? 'A <b>Colher de Pau</b> da vovó está pronta! Toque no botão redondo.' : '<b>Chuva de Granulado</b> pronta! Toque no botão redondo.', '#ffd36b', 3); break;
+        case 'powerReady': this.hud.toast(b.powerKind === 'tamandua' ? 'O <b>Tamanduá</b> está com fome! Toque no botão redondo.' : b.powerKind === 'colher' ? 'A <b>Colher de Pau</b> da vovó está pronta! Toque no botão redondo.' : b.powerKind === 'lua' ? 'A <b>Lua Cheia</b> está pronta! Toque no botão redondo.' : '<b>Chuva de Granulado</b> pronta! Toque no botão redondo.', '#ffd36b', 3); break;
         // ── Mundo 3 ──
+        case 'snuff': this.first('snuff', 'A <b>Mariposa</b> apagou uma vela! Derrube-as antes que cheguem na luz.', '#ff8fb3'); break;
+        case 'webbed': this.first('webbed', 'A <b>Aranhinha</b> enrolou um doce na teia: ele fica parado um tempinho.', '#ff8fb3'); break;
+        case 'webWall': this.first('webw', 'A <b>Dona Aranha</b> teceu uma teia: ela segura os tiros retos. A Bala Estrela passa por cima!', '#ffd36b'); break;
+        case 'moonOff': this.hud.toast('<b>A Dona Aranha apagou a lua!</b> Agora só as velas iluminam.', '#c8a8ff', 3.5); break;
+        case 'moon': if (ev.on) this.first('moon', 'A <b>lua</b> saiu de trás das nuvens: dá para ver tudo por um tempinho!', '#c8d8ff'); break;
+        case 'yawn': this.first('yawn', 'O <b>Suspiro</b> bocejou e as formigas em volta cochilaram.', '#c8b8ff'); break;
+        case 'hypno': this.first('hypno', 'Hipnotizadas pelo <b>Pirulito</b>: elas andam para trás!', '#ff9ad8'); break;
         case 'spawn': if (ev.a.kind === 'vespa') this.first('vespa', 'A <b>Vespa</b> voa por cima dos doces! Só o <b>Churros</b> e a pipoca alcançam.', '#ffd36b'); break;
         case 'ballHit': this.first('ball', 'O <b>Besouro</b> empurra os doces com a bola de açúcar. Quebre a bola!', '#ff8fb3'); break;
         case 'ballBreak': this.first('ballb', 'A <b>bola de açúcar</b> quebrou! Agora ele é só um besouro forte.', '#8fe3b0'); break;
@@ -433,6 +441,17 @@ class Tutor {
     if (lv === '2-3') this.once('pop', () => hud.toast('A <b>Pipoqueira</b> joga pipoca por cima das folhas das Saúvas.', '#ffd36b', 5));
     if (lv === '2-4') this.once('juj', () => hud.toast('A <b>Jujuba</b> é um trampolim: ponha na frente e veja as formigas voarem!', '#ffd36b', 5));
     if (lv === '2-5') this.once('pac', () => hud.toast('A <b>Paçoca</b> fica no chão e prende as formigas. Em cima de um Brigadeiro, eles se casam!', '#ffd36b', 6));
+    if (lv === '4-1') {
+      const card = b.cards.find((c) => c.id === 'vela');
+      if (card && b.stats.velas === 0 && b.sugar >= card.cost && card.cd <= 0) {
+        if (hud.selected !== 'vela') { const p = this.card('vela'); if (p) hint = ['A Vela ilumina o escuro', p.x, p.y]; }
+        else { const p = this.at(4, 2); hint = ['Acenda aqui no meio', p.x, p.y]; }
+      }
+      this.once('night', () => hud.toast('É noite no bosque: <b>no escuro os atiradores não enxergam</b> as formigas. Acenda <b>Velas</b>!', '#c8b8ff', 6));
+    }
+    if (lv === '4-2') this.once('estrela', () => hud.toast('A <b>Bala Estrela</b> enxerga no escuro e acende uma luzinha onde a estrela cai.', '#ffd36b', 5));
+    if (lv === '4-3') this.once('pirulito', () => hud.toast('O <b>Pirulito Hipnótico</b> faz as formigas da frente andarem para trás (se tiver luz para elas verem).', '#ff9ad8', 6));
+    if (lv === '4-4') this.once('suspiro', () => hud.toast('O <b>Suspiro</b> boceja e faz dormir quem está perto, até no escuro. E a <b>Lua Cheia</b> ilumina tudo!', '#c8b8ff', 6));
     if (lv === '3-1') {
       const liq = b.level.liquid ?? [];
       const card = b.cards.find((c) => c.id === 'rosquinha');

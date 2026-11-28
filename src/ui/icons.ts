@@ -187,6 +187,11 @@ export const I = {
     '<path d="M12 2.6c2.2 2.4 2.6 4.4 0 6.4-2.6-2-2.2-4 0-6.4z" fill="#ffb84a" stroke="#d8641a" stroke-width="1"/><path d="M12 5.4c.9 1 .9 1.8 0 2.6-.9-.8-.9-1.6 0-2.6z" fill="#fff4c8"/>' +
       '<rect x="9.4" y="10" width="5.2" height="11" rx="1.6" fill="#ff8ab8" stroke="#c23a7a" stroke-width="1.1"/><path d="M9.6 13l4.8-2M9.6 17l4.8-2" stroke="#fff" stroke-width="1.3" opacity=".8"/>',
   ),
+  spiderIc: S(
+    '<path d="M12 2v6" stroke="#e8e8ff" stroke-width="1"/><path d="M8 11L3 7M8 13H2.4M8.4 15l-5 4M16 11l5-4M16 13h5.6M15.6 15l5 4M9 16.6l-3 5M15 16.6l3 5" stroke="#2a1a4a" stroke-width="1.5" stroke-linecap="round"/>' +
+      '<ellipse cx="12" cy="15" rx="5.4" ry="5.6" fill="#5a3a8a" stroke="#2a1a4a" stroke-width="1.2"/><circle cx="12" cy="9.6" r="3.4" fill="#5a3a8a" stroke="#2a1a4a" stroke-width="1.1"/>' +
+      '<path d="M12 13.6c-1.4-1.2-3 .2-1.6 1.6L12 16.6l1.6-1.4c1.4-1.4-.2-2.8-1.6-1.6z" fill="#ff8ab8"/><circle cx="10.8" cy="9.4" r=".9" fill="#fff"/><circle cx="13.2" cy="9.4" r=".9" fill="#fff"/>',
+  ),
   woodSpoon: S(
     '<g transform="rotate(-35 12 12)"><rect x="10.8" y="9" width="2.4" height="14" rx="1.2" fill="#c8884a" stroke="#7a4a22" stroke-width="1"/><ellipse cx="12" cy="6" rx="4.4" ry="5.4" fill="#e0a868" stroke="#7a4a22" stroke-width="1.1"/><ellipse cx="11" cy="4.6" rx="1.4" ry="2" fill="#fff" opacity=".55"/></g>' +
       '<path d="M3 19l2-1M3.6 15.6l2.2.4M19 4l1.6-1.6M20.6 7.6l2-.6" stroke="#ffd36b" stroke-width="1.4" stroke-linecap="round"/>',

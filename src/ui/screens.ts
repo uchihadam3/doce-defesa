@@ -95,6 +95,7 @@ const SHOP_ART: Partial<Record<ShopId, IconName>> = { auto: 'tongs', sugar1: 'ja
 const SAY_HI = ['Olá, querida! Tudo fresquinho hoje.', 'Entra, entra! Tem novidade no balcão.', 'Moedinha bem gasta é doce garantido!', 'Hoje eu caprichei, viu?'];
 const SAY_ORCHARD = ['Chegou fruta cristalizada do Pomar, fresquinha!', 'Lá no pomar até as laranjas brilham de açúcar, viu?', 'Cuidado com a Dona Lagarta: ela é gulosa que só!', 'Paçoca com Brigadeiro? Casamento de festa junina!'];
 const SAY_LAKE = ['Rosquinha boia na calda, viu? Doce não sabe nadar!', 'Dizem que tem um besouro capitão naquele lago...', 'Doce de leite grudento segura qualquer formiga!', 'Bombom surpresa: cuidado ao pegar, hein!'];
+const SAY_NIGHT = ['De noite, vela acesa é melhor que lanterna!', 'Suspiro bem feito dá até sono, né?', 'Dizem que a Dona Aranha tricota de madrugada...', 'Estrela de açúcar enxerga no escuro, viu?'];
 const SAY_BUY = ['Ótima escolha!', 'Vai ficar uma delícia!', 'Hum, que capricho!', 'Leva com carinho, viu?', 'Essa receita é de família!'];
 const SAY_NO = ['Ih, faltam moedinhas...', 'Junta mais um pouquinho, tá?', 'Ainda não dá, meu bem.'];
 
@@ -821,7 +822,7 @@ export class Screens {
     // poder e ferramenta da fase
     const pk: PowerKind | undefined = level.power;
     const perks = [
-      pk && (pk === 'tamandua' ? hasTamandua(save) : pk === 'colher' ? !!save.colher : save.power) ? `<span class="perk power">${icon(POWER_INFO[pk].ic)}<span>Poder: ${POWER_INFO[pk].name}</span></span>` : '',
+      pk && (pk === 'tamandua' ? hasTamandua(save) : pk === 'colher' ? !!save.colher : pk === 'lua' ? !!save.lua : save.power) ? `<span class="perk power">${icon(POWER_INFO[pk].ic)}<span>Poder: ${POWER_INFO[pk].name}</span></span>` : '',
       level.spatula ? `<span class="perk tool">${icon('spatula')}<span>Espátula liberada</span></span>` : '',
     ].join('');
     const pips = Array.from({ length: MAX }, () => '<i></i>').join('');
@@ -901,10 +902,11 @@ export class Screens {
     // já chegou ao Pomar? (1-6 vencida ou alguma receita do mundo 2)
     const orchard = (save.levels['1-6']?.stars ?? 0) > 0 || LEVELS.some((l) => l.world === 2 && l.unlock && save.unlocked.includes(l.unlock));
     const lake = (save.levels['2-6']?.stars ?? 0) > 0;
+    const night = (save.levels['3-6']?.stars ?? 0) > 0;
     const s = this.mount(
       'shop',
       `<div class="topbar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<div class="ttl"><span class="eyebrow">Armazém da</span><h1>Dona Cocada</h1></div><span class="spacer"></span><span class="pill coins-big">${icon('coin')}<b class="cn">${fmt(save.coins)}</b></span></div>
-      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(lake ? SAY_HI.concat(SAY_LAKE, SAY_LAKE) : orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
+      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(night ? SAY_HI.concat(SAY_NIGHT, SAY_NIGHT) : lake ? SAY_HI.concat(SAY_LAKE, SAY_LAKE) : orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
       <div class="tabs" role="tablist">${TABS.map(([k, l, ic]) => `<button type="button" role="tab" class="tab${k === tab ? ' on' : ''}" data-a="tab" data-k="${k}" data-s="ui_tab">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
       <div class="items"></div>
       <div class="pg"></div>`,
@@ -1335,9 +1337,9 @@ export class Screens {
     return this.reveal(
       `power ${kind}`,
       `<div class="ribbon gold">Novo poder!</div>
-      <div class="hero art">${kind === 'tamandua' ? tamanduaSVG() : `<span class="big-ic">${icon(kind === 'colher' ? 'woodSpoon' : 'sprinkles')}</span>`}</div>
+      <div class="hero art">${kind === 'tamandua' ? tamanduaSVG() : `<span class="big-ic">${icon(kind === 'colher' ? 'woodSpoon' : kind === 'lua' ? 'moon' : 'sprinkles')}</span>`}</div>
       <h2>${esc(p.name)}!</h2>
-      <p class="desc">${kind === 'tamandua' ? 'Um amigo comilão de formigas veio ajudar a proteger o bolo.' : kind === 'colher' ? 'A colher de pau da vovó! Uma batida na mesa e todos os bichos do chão ficam tontos.' : 'Uma nuvem de granulado que cai em cima das formigas.'}</p>
+      <p class="desc">${kind === 'tamandua' ? 'Um amigo comilão de formigas veio ajudar a proteger o bolo.' : kind === 'colher' ? 'A colher de pau da vovó! Uma batida na mesa e todos os bichos do chão ficam tontos.' : kind === 'lua' ? 'A Lua Cheia aparece, clareia o bosque inteiro e ofusca todos os bichos.' : 'Uma nuvem de granulado que cai em cima das formigas.'}</p>
       <div class="tip">${icon('bulb')}<p><b>Como usar</b>${esc(p.how)}</p></div>
       ${B('ok', 'Oba!', { cls: 'pink', attrs: 'data-focus' })}`,
       { sfx: 'unlock', party: true },
@@ -1549,6 +1551,37 @@ const DECOR3_PT =
   reed(560, 520, 0.9) + reed(30, 230, 0.9) + lolly3(300, 980, 0.9, '#ff8ab8') + lolly3(560, 180, 0.8, '#ffd34d') + lolly3(70, 560, 0.75, '#8fd8ff') +
   cookieBoat(470, 70, 0.9) + bubbles([[300, 700, 6], [90, 860, 5], [330, 400, 5], [540, 760, 4], [250, 230, 5]]);
 
+// ───────── Mundo 4 · Bosque de Algodão-Doce: uma trilha de nuvem no céu estrelado ─────────
+const MAP4_LS: [number, number][] = [[100, 380], [255, 250], [420, 330], [590, 205], [745, 300], [900, 170]];
+const MAP4_PT: [number, number][] = [[420, 900], [170, 760], [400, 610], [180, 460], [410, 320], [210, 165]];
+function cloudSVG(cls: string, w: number, h: number, nodes: [number, number][], decor: string): string {
+  const d = smooth([ext(nodes[0], nodes[1], 0.55), ...nodes, ext(nodes[nodes.length - 1], nodes[nodes.length - 2], 0.45)]);
+  const P = (stroke: string, width: number, extra = '', cap = 'round') => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="${cap}" stroke-linejoin="round" ${extra}/>`;
+  return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    ${decor}
+    ${P('rgba(10,6,30,.4)', 100, 'transform="translate(0 12)"')}
+    ${P('#cfc4f4', 98, 'stroke-dasharray="1 24"')}
+    ${P('#d8d0f8', 86)}
+    ${P('#eae4ff', 70)}
+    ${P('#fff', 16, 'stroke-dasharray="0 34" opacity=".8"')}
+    ${P('#ffe27a', 7, 'stroke-dasharray="0 68" stroke-dashoffset="-34"')}
+  </svg>`;
+}
+const starP = (x: number, y: number, r: number, c = '#ffe27a') => { const pts = Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + (i / 10) * Math.PI * 2, rr = i % 2 ? r * 0.45 : r; return `${(x + Math.cos(a) * rr).toFixed(1)},${(y + Math.sin(a) * rr).toFixed(1)}`; }).join(' '); return `<polygon points="${pts}" fill="${c}" stroke="#c9840f" stroke-width="1.2" stroke-linejoin="round"/>`; };
+const twinkles = (pts: [number, number, number][]) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff6d8" opacity=".85"/>`).join('');
+const moonSVG = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><circle r="46" fill="#fff6c8" opacity=".25"/><circle r="34" fill="#fff4c8" stroke="#d8c07a" stroke-width="2"/><circle cx="-10" cy="-8" r="6" fill="#f0dc98"/><circle cx="12" cy="10" r="8" fill="#f0dc98"/><path d="M-14 4a6 6 0 0 0 10 0M6 4a6 6 0 0 0 10 0" stroke="#a8884a" stroke-width="2.4" fill="none" stroke-linecap="round"/></g>`;
+const ccTree = (x: number, y: number, s: number, c: string) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-4" y="-10" width="8" height="54" rx="4" fill="#fff6f0" stroke="#e8508a" stroke-width="2"/>${[[-20, -24, 22], [16, -28, 22], [0, -46, 26], [-8, -10, 18], [12, -8, 18]].map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}" stroke="rgba(60,30,90,.35)" stroke-width="2"/>`).join('')}<circle cx="-6" cy="-52" r="7" fill="#fff" opacity=".45"/></g>`;
+const mush = (x: number, y: number, s: number, c: string) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-6" y="-4" width="12" height="18" rx="5" fill="#fff6f0"/><path d="M-20 -2a20 16 0 0 1 40 0z" fill="${c}" stroke="rgba(60,20,60,.4)" stroke-width="2"/><circle cx="-8" cy="-10" r="3" fill="#fff"/><circle cx="6" cy="-12" r="2.4" fill="#fff"/></g>`;
+const candleSVG = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><circle cy="-34" r="18" fill="#ffd36b" opacity=".25"/><path d="M0 -44c6 7 6 12 0 16-6-4-6-9 0-16z" fill="#ffb84a" stroke="#d8641a" stroke-width="1.5"/><rect x="-7" y="-26" width="14" height="34" rx="4" fill="#ff9ac8" stroke="#c23a7a" stroke-width="1.6"/><path d="M-7 -16l14-6M-7 -4l14-6" stroke="#fff" stroke-width="2.4"/></g>`;
+const DECOR4_LS =
+  moonSVG(880, 70, 1.1) + ccTree(60, 200, 1, '#ff9ac8') + ccTree(330, 450, 0.9, '#c8a0ff') + ccTree(700, 450, 1, '#9ad0ff') + ccTree(980, 380, 0.85, '#ffb8e0') +
+  mush(180, 470, 1, '#ff8ab8') + mush(520, 120, 0.9, '#9ad0ff') + mush(820, 420, 0.8, '#c8a0ff') + candleSVG(380, 150, 1) + candleSVG(640, 440, 0.9) +
+  starP(150, 90, 14) + starP(480, 60, 10) + starP(700, 110, 12) + starP(30, 420, 9) + twinkles([[260, 70, 2.4], [420, 40, 2], [560, 90, 2.6], [760, 40, 2], [960, 230, 2.4], [300, 120, 1.8], [620, 60, 1.8]]);
+const DECOR4_PT =
+  moonSVG(500, 90, 1) + ccTree(530, 560, 0.95, '#ff9ac8') + ccTree(60, 620, 0.9, '#c8a0ff') + ccTree(560, 260, 0.85, '#9ad0ff') + ccTree(70, 300, 0.9, '#ffb8e0') +
+  mush(300, 990, 0.9, '#ff8ab8') + mush(540, 780, 0.85, '#9ad0ff') + mush(60, 880, 0.8, '#c8a0ff') + candleSVG(300, 470, 0.9) + candleSVG(540, 420, 0.8) +
+  starP(90, 120, 13) + starP(330, 60, 10) + starP(560, 960, 11) + twinkles([[200, 60, 2.4], [420, 200, 2], [120, 420, 2.6], [560, 650, 2], [320, 840, 2.4], [80, 1000, 1.8]]);
+
 interface WorldArt {
   ls: [number, number][];
   pt: [number, number][];
@@ -1569,6 +1602,11 @@ const WORLD_ART: Record<number, WorldArt> = {
     ls: MAP3_LS, pt: MAP3_PT, decorLs: DECOR3_LS, decorPt: DECOR3_PT, path: riverSVG,
     boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug">${icon('beetle')}</span><span class="fly boat">${icon('boat')}</span>`,
     sky: '<div class="sun dusk" aria-hidden="true"></div>',
+  },
+  4: {
+    ls: MAP4_LS, pt: MAP4_PT, decorLs: DECOR4_LS, decorPt: DECOR4_PT, path: cloudSVG,
+    boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug spider">${icon('spiderIc')}</span><span class="fly">${icon('moon')}</span>`,
+    sky: '',
   },
 };
 
