@@ -5,7 +5,8 @@ let fail = 0;
 const ok = (cond: boolean, msg: string) => { if (!cond) { fail++; console.log('  ✗ ' + msg); } };
 const verbose = process.argv.includes('-v');
 
-for (const lv of LEVELS) {
+const only = process.argv.find((a) => a.startsWith('--w='))?.slice(4);
+for (const lv of LEVELS.filter((l) => !only || String(l.world) === only)) {
   const res: Record<Skill, { win: number; stars: number; slices: number }> = { otimo: { win: 0, stars: 0, slices: 0 }, bom: { win: 0, stars: 0, slices: 0 }, medio: { win: 0, stars: 0, slices: 0 }, ruim: { win: 0, stars: 0, slices: 0 } };
   const N = 6;
   for (const sk of ['otimo', 'bom', 'medio', 'ruim'] as Skill[]) {

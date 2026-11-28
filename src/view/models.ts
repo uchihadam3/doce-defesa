@@ -334,9 +334,23 @@ class RoundedBox extends THREE.BufferGeometry {
 }
 export { RoundedBox };
 
-export function buildShot(kind: 'sprinkle' | 'coco' | 'pop') {
+/** o churros voador: estrela canelada dourada, açúcar e canela */
+const churroGeo = () => cached('churroG', () => {
+  const sh = new THREE.Shape();
+  for (let i = 0; i <= 16; i++) { const a = (i / 16) * Math.PI * 2, r = i % 2 ? 0.032 : 0.05; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i) sh.lineTo(x, y); else sh.moveTo(x, y); }
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.42, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.02, bevelSegments: 2 });
+  g.translate(0, 0, -0.21); g.rotateY(Math.PI / 2);
+  return g;
+});
+export const CHURRO_MAT = glossy(0xc8843a, 0.45, 0.4);
+export function buildShot(kind: 'sprinkle' | 'coco' | 'pop' | 'churro') {
   if (kind === 'pop') return buildPopShot();
   const g = new THREE.Group();
+  if (kind === 'churro') {
+    add(g, churroGeo(), CHURRO_MAT);
+    for (let i = 0; i < 14; i++) add(g, cached('cinS', () => new THREE.BoxGeometry(0.012, 0.012, 0.012)), i % 3 ? MAT.sugar : MAT.chocMilk, [R(-0.2, 0.2), R(-0.05, 0.05), R(-0.05, 0.05)], { cast: false });
+    return g;
+  }
   if (kind === 'sprinkle') for (let i = 0; i < 6; i++) add(g, cached('shotS', () => new THREE.CapsuleGeometry(0.02, 0.06, 2, 6)), sprMat(SPRINKLE_COLORS[i % 5]), [R(-0.06, 0.06), R(-0.05, 0.05), R(-0.05, 0.05)], { r: [R(0, 3), R(0, 3), 0] });
   else for (let i = 0; i < 7; i++) add(g, cached('shotC', () => new THREE.BoxGeometry(0.05, 0.01, 0.025)), MAT.coco, [R(-0.07, 0.07), R(-0.05, 0.05), R(-0.05, 0.05)], { r: [R(0, 3), R(0, 3), 0] });
   return g;

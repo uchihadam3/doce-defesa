@@ -167,6 +167,10 @@ export const I = {
     '<g transform="rotate(40 12 12)"><rect x="10.5" y="13.4" width="3" height="10" rx="1.5" fill="#d88a4a" stroke="#8a4a22" stroke-width="1.1"/><rect x="10.8" y="11.6" width="2.4" height="2.6" rx=".6" fill="#c4ccd8" stroke="#7a8698" stroke-width=".8"/>' +
       '<rect x="7.2" y=".8" width="9.6" height="11.6" rx="3" fill="#ff8fb3" stroke="#c23a66" stroke-width="1.2"/><path d="M10 3.6v5.6M14 3.6v5.6" stroke="#c23a66" stroke-width="1.2" stroke-linecap="round" opacity=".7"/><path d="M8.8 3.4c0-.9.5-1.4 1.2-1.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none" opacity=".85"/></g>',
   ),
+  woodSpoon: S(
+    '<g transform="rotate(-35 12 12)"><rect x="10.8" y="9" width="2.4" height="14" rx="1.2" fill="#c8884a" stroke="#7a4a22" stroke-width="1"/><ellipse cx="12" cy="6" rx="4.4" ry="5.4" fill="#e0a868" stroke="#7a4a22" stroke-width="1.1"/><ellipse cx="11" cy="4.6" rx="1.4" ry="2" fill="#fff" opacity=".55"/></g>' +
+      '<path d="M3 19l2-1M3.6 15.6l2.2.4M19 4l1.6-1.6M20.6 7.6l2-.6" stroke="#ffd36b" stroke-width="1.4" stroke-linecap="round"/>',
+  ),
   anteater: S(
     '<path d="M15.6 12.4c2.6-.4 5-2.8 5.8-6.4.3-1.4 1.6-1.6 2.2-.4.8 2.2-.4 6.4-3.4 8.6z" fill="#8a6a5a" stroke="#4a2e24" stroke-width="1" stroke-linejoin="round"/>' +
       '<path d="M7.6 17.4l-.4 3.2M10.4 18l.2 2.8M15.6 17.6l.4 3M18 16.8l.6 3" stroke="#4a2e24" stroke-width="2" stroke-linecap="round"/>' +

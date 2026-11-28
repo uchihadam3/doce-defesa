@@ -33,7 +33,10 @@ export function play(level: LevelDef, skill: Skill, seed = 1, tiers = {}) {
       think = P.think;
       decide(b, P, rows, r);
     }
-    if (b.powerReady() && P.smart && b.powerKind === 'tamandua') {
+    if (b.powerReady() && P.smart && b.powerKind === 'colher') {
+      const n = b.ants.filter((a) => a.state !== 'dead' && a.state !== 'gone' && a.state !== 'fly' && a.x < 6).length;
+      if (n >= 6 || (b.boss && b.boss.state !== 'dead' && b.boss.x < 5)) b.usePower(0, 0);
+    } else if (b.powerReady() && P.smart && b.powerKind === 'tamandua') {
       let best = -1, br = 0;
       for (const rr of rows) { const n = b.ants.filter((a) => a.row === rr && a.state !== 'dead' && a.state !== 'gone').length + (b.boss && b.boss.row === rr && b.boss.state !== 'dead' ? 4 : 0); if (n > best) { best = n; br = rr; } }
       if (best >= 3) b.usePower(br, 4);
@@ -52,7 +55,17 @@ export function play(level: LevelDef, skill: Skill, seed = 1, tiers = {}) {
 
 function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[], r: () => number) {
   const has = (id: SweetId) => b.cards.some((c) => c.id === id);
-  const can = (id: SweetId, row: number, col: number) => b.canPlace(id, row, col);
+  // na calda: primeiro a boia, depois o doce em cima dela
+  const raw = (id: SweetId, row: number, col: number) => b.canPlace(id, row, col);
+  const cost = (id: SweetId) => b.cards.find((c) => c.id === id)?.cost ?? 999;
+  const can = (id: SweetId, row: number, col: number) => {
+    const c = raw(id, row, col);
+    if (c === 'boia') return 'ok';
+    if (c === 'water' && raw('rosquinha', row, col) === 'ok' && b.sugar >= cost('rosquinha') + (P.smart ? cost(id) : 0)) return 'ok';
+    return c;
+  };
+  const place0 = b.place.bind(b);
+  b.place = (id: SweetId, row: number, col: number) => (raw(id, row, col) === 'water' ? place0('rosquinha', row, col) : place0(id, row, col));
   const threat = (row: number) => b.ants.filter((a) => a.row === row && a.state !== 'dead' && a.state !== 'gone').length;
   const count = (id: SweetId, row?: number) => b.sweets.filter((s) => s.type === id && s.state !== 'gone' && (row == null || s.row === row)).length;
   const order = [...rows].sort((x, y) => threat(y) - threat(x));
@@ -63,6 +76,21 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
   // 2) emergência: faixa ameaçada sem atirador
   for (const row of order) {
     if (threat(row) && count('cupcake', row) === 0) for (const col of [1, 2, 0, 3]) if (can('cupcake', row, col) === 'ok') { b.place('cupcake', row, col); return; }
+  }
+  // 2b) vespa no ar: churros (ou pipoqueira) na faixa dela — guarda açúcar se precisar
+  if (P.smart) for (const a of b.ants) if (a.state === 'fly' && count('churros', a.row) + count('churrosChoc', a.row) + count('pipoqueira', a.row) === 0) {
+    const id: SweetId = has('churros') ? 'churros' : 'pipoqueira';
+    if (!has(id)) break;
+    for (const col of [1, 2, 0, 3]) { const c = can(id, a.row, col); if (c === 'ok') { b.place(id, a.row, col); return; } if (c === 'sugar') return; }
+  }
+  // 2c) chefe: concentra fogo na faixa dele (e nas vizinhas, para a pipoca)
+  const boss = b.boss && b.boss.state !== 'dead' ? b.boss : null;
+  const bossRow = boss?.row ?? (b.level.boss && b.level.world >= 3 && b.stepIndex >= b.level.steps.length - 2 ? b.level.steps.at(-1)!.spawns.find((x) => x.kind === b.level.boss)?.row : undefined);
+  if (bossRow != null && P.smart) {
+    if (boss && has('brigadeiro') && count('brigadeiro', bossRow) === 0) for (const col of [3, 4, 2]) { const c = can('brigadeiro', bossRow, col); if (c === 'ok') { b.place('brigadeiro', bossRow, col); return; } if (c === 'sugar') return; }
+    if (has('churros') && count('churros', bossRow) + count('churrosChoc', bossRow) < 2) for (const col of [0, 1, 2]) { const c = can('churros', bossRow, col); if (c === 'ok') { b.place('churros', bossRow, col); return; } if (c === 'sugar') return; }
+    for (const rr of [bossRow, bossRow - 1, bossRow + 1]) if (rows.includes(rr) && has('pipoqueira') && count('pipoqueira', rr) < (rr === bossRow ? 2 : 1)) for (const col of [1, 2, 3, 0]) if (can('pipoqueira', rr, col) === 'ok') { b.place('pipoqueira', rr, col); return; }
+    if (has('paoDeMel') && count('paoDeMel', bossRow) === 0) for (const col of [6, 5]) if (can('paoDeMel', bossRow, col) === 'ok') { b.place('paoDeMel', bossRow, col); return; }
   }
   // 3) brigadeiro na faixa mais cheia
   if (has('brigadeiro') && P.smart) {
@@ -82,6 +110,12 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
     for (const row of order) if (count('pacoca', row) === 0 && threat(row)) for (const col of [4, 3]) if (can('pacoca', row, col) === 'ok') { b.place('pacoca', row, col); return; }
   }
   if (has('limao') && P.smart && b.level.turns) for (const row of order) if (count('limao', row) === 0 && threat(row) >= 2 && rows.length > 1) for (const col of [7]) if (can('limao', row, col) === 'ok' && row !== 2) { b.place('limao', row, col); return; }
+  // 4c) mundo 3: churros contra vespas, doce de leite na frente, bombom onde aperta
+  const air = b.ants.filter((a) => a.state === 'fly').length;
+  if (has('churros') && (air || b.level.newAnts.includes('vespa') || b.time > 60)) for (const row of order) if (count('churros', row) === 0 && (threat(row) || air) && (P.smart || count('churros') < 2)) for (const col of [1, 2, 0]) if (can('churros', row, col) === 'ok') { b.place('churros', row, col); return; }
+  if (has('doceDeLeite') && P.smart) for (const row of order) if (count('doceDeLeite', row) === 0 && threat(row) >= 2) for (const col of [5, 4]) if (can('doceDeLeite', row, col) === 'ok') { b.place('doceDeLeite', row, col); return; }
+  if (has('bombom') && P.smart) for (const row of order) if (threat(row) >= 3 && count('bombom', row) === 0) for (const col of [6, 5]) if (can('bombom', row, col) === 'ok') { b.place('bombom', row, col); return; }
+  if (has('churros') && P.smart) for (const s of b.sweets) if (s.type === 'brigadeiro' && s.state === 'idle' && can('churros', s.row, s.col) === 'wed' && b.sugar >= 225) { b.place('churros', s.row, s.col); return; }
   // 5) mais atiradores
   const want = rows.length === 1 ? 4 : 3;
   for (const row of order) if (count('cupcake', row) < want) for (const col of [1, 2, 3, 4]) if (can('cupcake', row, col) === 'ok') { b.place('cupcake', row, col); return; }
@@ -90,7 +124,9 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
 }
 
 function pickLoadout(level: LevelDef): SweetId[] {
-  const pref: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'pipoqueira', 'pacoca', 'jujuba', 'beijinho', 'limao'];
-  return pref.filter((x) => level.cards.includes(x)).slice(0, 6);
+  const pref: SweetId[] = level.world >= 3
+    ? (level.boss ? ['cupcake', 'algodao', 'rosquinha', 'churros', 'pipoqueira', 'brigadeiro', 'paoDeMel', 'doceDeLeite'] : ['cupcake', 'algodao', 'rosquinha', 'paoDeMel', 'churros', 'brigadeiro', 'doceDeLeite', 'bombom', 'pipoqueira', 'pacoca'])
+    : ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'pipoqueira', 'pacoca', 'jujuba', 'beijinho', 'limao'];
+  return pref.filter((x) => level.cards.includes(x) && (x !== 'rosquinha' || level.liquid?.length)).slice(0, level.world >= 3 ? 8 : 6);
 }
 export { LEVELS };
