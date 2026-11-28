@@ -2479,7 +2479,7 @@ export const SFX: Record<SfxId, SfxDef> = {
   },
   // ── Mundo Secreto I — Fábrica de Chiclete ──
   belt_move: {
-    gain: 0.32, vary: 0.05, variants: 2, limit: 1, rev: 0.15, lazy: true,
+    gain: 0.32, vary: 0.05, variants: 1, limit: 1, rev: 0.15, lazy: true,
     render: () => {
       const o = buf(0.8);
       // the conveyor clunks one step: motor whirr + a ratchet clack
@@ -2490,7 +2490,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   gum_blow: {
-    gain: 0.34, vary: 0.06, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    gain: 0.34, vary: 0.06, variants: 1, limit: 3, rev: 0.15, lazy: true,
     render: () => {
       const o = buf(0.5);
       // blowing a bubble: a soft "fffuu" and a rising rubbery tone
@@ -2500,7 +2500,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   bubble_trap: {
-    gain: 0.36, vary: 0.06, variants: 2, limit: 3, rev: 0.25, lazy: true,
+    gain: 0.36, vary: 0.06, variants: 1, limit: 3, rev: 0.25, lazy: true,
     render: () => {
       const o = buf(0.6);
       // the ant gets sealed in: a squelchy "bloop" and a wobble
@@ -2510,7 +2510,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   bubble_pop: {
-    gain: 0.36, vary: 0.08, variants: 3, limit: 4, rev: 0.15, lazy: true,
+    gain: 0.36, vary: 0.08, variants: 1, limit: 4, rev: 0.15, lazy: true,
     render: () => {
       const o = buf(0.3);
       // POP!
@@ -2520,7 +2520,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   gum_splat: {
-    gain: 0.34, vary: 0.06, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    gain: 0.34, vary: 0.06, variants: 1, limit: 3, rev: 0.15, lazy: true,
     render: () => {
       const o = buf(0.4);
       // a wet gum splat
@@ -2530,7 +2530,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   confete_shoot: {
-    gain: 0.24, vary: 0.08, variants: 3, limit: 6, rev: 0.1, lazy: true,
+    gain: 0.24, vary: 0.08, variants: 1, limit: 6, rev: 0.1, lazy: true,
     render: () => {
       const o = buf(0.18);
       // a tiny candy "pip"
@@ -2540,7 +2540,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   pudim_throw: {
-    gain: 0.3, vary: 0.06, variants: 2, limit: 4, rev: 0.15, lazy: true,
+    gain: 0.3, vary: 0.06, variants: 1, limit: 4, rev: 0.15, lazy: true,
     render: () => {
       const o = buf(0.4);
       // a spoon flick: whoosh + wobbly flan
@@ -2550,7 +2550,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   pudim_splat: {
-    gain: 0.38, vary: 0.06, variants: 2, limit: 4, rev: 0.15, lazy: true,
+    gain: 0.38, vary: 0.06, variants: 1, limit: 4, rev: 0.15, lazy: true,
     render: () => {
       const o = buf(0.5);
       // SPLAT of pudding + caramel drip
@@ -2561,7 +2561,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   wind_up: {
-    gain: 0.26, vary: 0.06, variants: 2, limit: 2, rev: 0.1, lazy: true,
+    gain: 0.26, vary: 0.06, variants: 1, limit: 2, rev: 0.1, lazy: true,
     render: () => {
       const o = buf(0.9);
       // a clockwork key being wound: click-click-click
@@ -2580,7 +2580,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   gaf_hop: {
-    gain: 0.45, vary: 0.05, variants: 2, limit: 2, rev: 0.25, lazy: true,
+    gain: 0.45, vary: 0.05, variants: 1, limit: 2, rev: 0.25, lazy: true,
     render: () => {
       const o = buf(1.0);
       // a huge spring jump: boing whoosh + landing thud
@@ -2623,7 +2623,7 @@ export const SFX: Record<SfxId, SfxDef> = {
   },
   // ── Mundo Secreto II — Caverna de Rapadura ──
   cave_rumble: {
-    gain: 0.42, vary: 0.05, variants: 2, limit: 1, rev: 0.4, lazy: true,
+    gain: 0.42, vary: 0.05, variants: 1, limit: 1, rev: 0.4, lazy: true,
     render: () => {
       const o = buf(1.6);
       // the cave ceiling groans: a deep rumble and trickling pebbles
@@ -2634,7 +2634,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   rock_fall: {
-    gain: 0.45, vary: 0.06, variants: 3, limit: 4, rev: 0.25, lazy: true,
+    gain: 0.45, vary: 0.06, variants: 1, limit: 4, rev: 0.25, lazy: true,
     render: () => {
       const o = buf(0.6);
       // a chunk of rapadura hits the floor: thud + crumble
@@ -2645,7 +2645,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   twist_shoot: {
-    gain: 0.28, vary: 0.07, variants: 3, limit: 5, rev: 0.1, lazy: true,
+    gain: 0.28, vary: 0.07, variants: 1, limit: 5, rev: 0.1, lazy: true,
     render: () => {
       const o = buf(0.25);
       // a candy wrapper flick: paper rustle + a little "tic"
@@ -2655,7 +2655,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   screech: {
-    gain: 0.3, vary: 0.06, variants: 2, limit: 2, rev: 0.3, lazy: true,
+    gain: 0.3, vary: 0.06, variants: 1, limit: 2, rev: 0.3, lazy: true,
     render: () => {
       const o = buf(0.6);
       // a little bat squeak (kept soft and below 2.5 kHz)
@@ -2665,7 +2665,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   horn_hit: {
-    gain: 0.4, vary: 0.05, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    gain: 0.4, vary: 0.05, variants: 1, limit: 3, rev: 0.15, lazy: true,
     render: () => {
       const o = buf(0.5);
       // the rhino beetle's headbutt: BONK
@@ -2686,7 +2686,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   worm_pop: {
-    gain: 0.34, vary: 0.06, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    gain: 0.34, vary: 0.06, variants: 1, limit: 3, rev: 0.15, lazy: true,
     render: () => {
       const o = buf(0.45);
       // the worm pops out of the ground: dirt burst + a rubbery "bloop"
@@ -2696,7 +2696,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   jaw_bite: {
-    gain: 0.38, vary: 0.06, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    gain: 0.38, vary: 0.06, variants: 1, limit: 3, rev: 0.15, lazy: true,
     render: () => {
       const o = buf(0.6);
       // CHOMP on the hard taffy, then a dizzy "boing-oing"
@@ -2736,7 +2736,7 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   cave_drip: {
-    gain: 0.25, vary: 0.1, variants: 3, limit: 2, rev: 0.6, lazy: true,
+    gain: 0.25, vary: 0.1, variants: 1, limit: 2, rev: 0.6, lazy: true,
     render: () => {
       const o = buf(0.8);
       // a single water drop echoing in the cave

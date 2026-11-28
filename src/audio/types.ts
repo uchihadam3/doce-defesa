@@ -53,7 +53,12 @@ export type MusicId =
   | 'battle21' // bouncy D-major factory polka (tuba, marimba, wood block, clarinet)
   | 'boss21' // the Doctor's mad-scientist D-minor galop
   | 'cine_factory' // cutscene: the polka slow and sweet
-  | 'cine_gafanhoto'; // cutscene: the Doctor's sneaky motif
+  | 'cine_gafanhoto' // cutscene: the Doctor's sneaky motif
+  // Secret World II — "Caverna de Rapadura"
+  | 'battle51' // A-minor baião (zabumba, sanfona, viola)
+  | 'boss51' // Dona Toupeira: stomping E-minor theme
+  | 'cine_cave' // cutscene: the baião slow and echoing
+  | 'cine_toupeira'; // cutscene: the mole's sly motif
 
 export type SfxId =
   // UI
@@ -156,6 +161,7 @@ export const MUSIC_IDS: MusicId[] = [
   'battle7', 'boss7', 'cine_village', 'cine_centopeia',
   'battle8', 'boss8', 'cine_anthill', 'cine_rainha', 'cine_wedding',
   'battle21', 'boss21', 'cine_factory', 'cine_gafanhoto',
+  'battle51', 'boss51', 'cine_cave', 'cine_toupeira',
 ];
 
 export const SFX_IDS: SfxId[] = [
