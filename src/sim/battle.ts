@@ -421,7 +421,7 @@ export class Battle {
     this.stats.kills++;
     if (a.kind === 'vespa') this.stats.vespas++;
     if (a.kind === 'mariposa') this.stats.mariposas++;
-    if (this.power > 0) { const was = this.powerReady(); this.powerCharge = Math.min(this.powerNeed, this.powerCharge + 1); if (!was && this.powerReady()) this.events.push({ e: 'powerReady' }); }
+    if (this.power > 0) { const was = this.powerReady(); this.powerCharge = Math.min(this.powerNeed, this.powerCharge + (a.kind === 'correicao' ? 1 / 3 : 1)); if (!was && this.powerReady()) this.events.push({ e: 'powerReady' }); }
     this.events.push({ e: 'die', a });
     if (ANTS[a.kind].boss) this.events.push({ e: 'bossDown', a });
     if (!ANTS[a.kind].boss && this.rng.next() < 0.22) this.dropCube(a.x, a.row, 10, 'ant');

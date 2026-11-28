@@ -201,8 +201,8 @@ export const STATS = {
   skyEvery: 8.5,
   cubeLife: 9,
   sliceCount: 6,
-  power: { kills: 14, dmg: 16 },
-  tamandua: { kills: 16, dmg: 24, boss: 45 },
+  power: { kills: 18, dmg: 16 },
+  tamandua: { kills: 23, dmg: 24, boss: 45 },
   limao: { range: 1.25 },
   pipoqueira: { rate: 2.3, dmg: 2.6, splash: 1.3, flight: 0.75 },
   jujuba: { cd: 3.2, push: 2.2 },
@@ -212,14 +212,14 @@ export const STATS = {
   churros: { rate: 2.6, dmg: 3, speed: 4.2 },
   doceDeLeite: { len: 2, slow: 0.62, tick: 0.9 },
   bombom: { dmg: 16, r: 1.3 },
-  colher: { kills: 18, stun: 3, dmg: 8 },
+  colher: { kills: 26, stun: 3, dmg: 8 },
   swim: 0.75, // velocidade das formigas na calda
   // Mundo 4 (noite)
   vela: { r: 1.7 },
   estrela: { rate: 3.3, dmg: 2.8, flight: 0.9, light: 3, splash: 0.6 },
   pirulito: { range: 2.6, cd: 7.5, time: 2.4, n: 3 },
   suspiro: { every: 9, r: 1.45, sleep: 2.6 },
-  lua: { kills: 16, time: 8, stun: 2.2, dmg: 6 },
+  lua: { kills: 25, time: 8, stun: 2.2, dmg: 6 },
   night: { cake: 2.4, dark: 15, moon: 6 },
 };
 
@@ -245,12 +245,12 @@ export const ANTS: Record<AntKind, AntDef> = {
   vespa: { id: 'vespa', name: 'Vespa', hp: 6, speed: 0.55, desc: 'Voa por cima de todos os doces, vai direto no bolo e leva uma fatia voando.', counter: 'Tiros baixos passam por baixo dela. Use Churros, Pipoqueira e os poderes.' },
   correicao: { id: 'correicao', name: 'Formiga-de-Correição', hp: 3, speed: 0.5, desc: 'Vêm em enxame de formiguinhas. Juntas carregam rápido: cada uma vale meia formiga.', counter: 'Ataques em área (Pipoqueira, Brigadeiro, Casadinho, poderes) limpam o enxame.' },
   besouro: { id: 'besouro', name: 'Besouro Rola-Bola', hp: 14, cap: 22, speed: 0.22, desc: 'Empurra uma bola de açúcar gigante que derruba os doces da frente como pinos de boliche.', counter: 'Quebre a bola antes que ela chegue (a pipoca cai por cima e acerta o besouro). Doces pesados seguram a bola.' },
-  besourao: { id: 'besourao', name: 'Capitão Besourão', hp: 175, speed: 0.14, boss: true, desc: 'Navega na calda num barco de biscoito, atirando balas de açúcar nos seus doces. Quando o barco afunda, vem a pé.', counter: 'A casca segura tiro reto enquanto ele navega: use pipoca, churros e Brigadeiro. Sem o barco ele fica mais rápido, mas sem proteção.' },
+  besourao: { id: 'besourao', name: 'Capitão Besourão', hp: 145, speed: 0.14, boss: true, desc: 'Navega na calda num barco de biscoito, atirando balas de açúcar nos seus doces. Quando o barco afunda, vem a pé.', counter: 'A casca segura tiro reto enquanto ele navega: use pipoca, churros e Brigadeiro. Sem o barco ele fica mais rápido, mas sem proteção.' },
   sombra: { id: 'sombra', name: 'Formiga-Sombra', hp: 8, speed: 0.55, desc: 'Escura como a noite: no escuro corre muito. Na luz fica assustada e anda devagarinho.', counter: 'Ilumine a faixa com Velas: com luz ela quase para.' },
   mariposa: { id: 'mariposa', name: 'Mariposa', hp: 5, speed: 0.5, desc: 'Não resiste a uma luz: voa até a vela mais próxima e apaga com as asas. Sem velas, vai no bolo.', counter: 'Ela voa: use Churros, Pipoqueira e Bala Estrela. Proteja as velas com atiradores na faixa.' },
   aranhinha: { id: 'aranhinha', name: 'Aranhinha', hp: 6, speed: 0.3, desc: 'Desce do céu num fio de teia em cima de um doce e o enrola: o doce fica parado um tempinho.', counter: 'Enquanto ela está pendurada, os atiradores da faixa podem acertá-la (se tiver luz!).' },
-  aranha: { id: 'aranha', name: 'Dona Aranha', hp: 235, speed: 0.12, boss: true, desc: 'A tecelã do bosque. Tece teias que seguram os tiros, solta aranhinhas e, ferida, sobe pelo fio e apaga a lua.', counter: 'A Bala Estrela passa por cima das teias. Mantenha velas acesas: quando a lua some, só elas iluminam.' },
-  lagarta: { id: 'lagarta', name: 'Dona Lagarta', hp: 265, speed: 0.12, boss: true, desc: 'Gulosa e enfeitiçada: come os doces da faixa, vira casulo e sai como Borboleta-Rainha.', counter: 'Enquanto rasteja, segure-a com muralhas e Brigadeiros. Como borboleta, ela voa trocando de faixa: espalhe atiradores e Pipoqueiras.' },
+  aranha: { id: 'aranha', name: 'Dona Aranha', hp: 200, speed: 0.12, boss: true, desc: 'A tecelã do bosque. Tece teias que seguram os tiros, solta aranhinhas e, ferida, sobe pelo fio e apaga a lua.', counter: 'A Bala Estrela passa por cima das teias. Mantenha velas acesas: quando a lua some, só elas iluminam.' },
+  lagarta: { id: 'lagarta', name: 'Dona Lagarta', hp: 250, speed: 0.12, boss: true, desc: 'Gulosa e enfeitiçada: come os doces da faixa, vira casulo e sai como Borboleta-Rainha.', counter: 'Enquanto rasteja, segure-a com muralhas e Brigadeiros. Como borboleta, ela voa trocando de faixa: espalhe atiradores e Pipoqueiras.' },
 };
 
 // ───────────────────────── fases ─────────────────────────
@@ -530,7 +530,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '4-4', world: 4, index: 4, name: 'Hora de Dormir', rows: [0, 1, 2, 3, 4], night: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro'], startSugar: 150, sky: true,
+    id: '4-4', world: 4, index: 4, name: 'Hora de Dormir', rows: [0, 1, 2, 3, 4], night: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro'], startSugar: 175, sky: true,
     tutorial: 'suspiro', newAnts: [], spatula: true, power: 'lua', coins: 490,
     objective: { id: 'sleep10', text: 'Faça 10 formigas cochilarem com o Suspiro' },
     steps: [
