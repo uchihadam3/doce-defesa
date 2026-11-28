@@ -44,7 +44,7 @@ export function battle3(): SongData {
   const mar = s.ch('maracas', 'shaker', { vol: 0.22, pan: -0.4, rev: 0.1 });
   const mar2 = s.ch('maracas 2', 'shaker', { vol: 0.14, pan: 0.4, rev: 0.1 });
   // layer 0.5: the clarinet sings
-  const lead = s.ch('clarinet', 'clar', { vol: 0.5, pan: 0.02, rev: 0.22, layer: 0.5 });
+  const lead = s.ch('clarinet', 'clar', { vol: 0.42, pan: 0.02, rev: 0.22, layer: 0.5 });
   // layer 1: flute second voice, marimba offbeats, palmas
   const fl = s.ch('flute', 'flute', { vol: 0.3, pan: -0.15, rev: 0.28, layer: 1 });
   const mrb = s.ch('marimba', 'marimba', { vol: 0.3, pan: 0.2, rev: 0.22, layer: 1 });

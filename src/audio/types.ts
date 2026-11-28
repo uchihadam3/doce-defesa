@@ -22,7 +22,12 @@ export type MusicId =
   | 'battle3' // World 3 battle: swaying carimbó (curimbó drums, maracas, cavaquinho, clarinet/flute)
   | 'boss3' // World 3 boss (Capitão Besourão): D-minor sea-shanty waltz, oompah → brass theme → full crew
   | 'cine_lake' // cutscene: the main theme at dusk on vibraphone and flute
-  | 'cine_captain'; // cutscene: the Captain's pompous-comic theme
+  | 'cine_captain' // cutscene: the Captain's pompous-comic theme
+  // World 4 — "Bosque de Algodão-Doce" (night)
+  | 'battle4' // World 4 battle: dreamy ciranda (surdo, ganzá, harp, guitar, flute lullaby)
+  | 'boss4' // World 4 boss (Dona Aranha): sly A-minor tango (habanera pizz, sanfona, knitting clicks)
+  | 'cine_night' // cutscene: the main theme as a lullaby on music box and celesta
+  | 'cine_aranha'; // cutscene: Dona Aranha's tango, slow and spooky
 
 export type SfxId =
   // UI
@@ -106,6 +111,7 @@ export const MUSIC_IDS: MusicId[] = [
   'menu', 'map', 'shop', 'battle1', 'boss1', 'cine_wonder', 'cine_love', 'cine_danger', 'cine_sad', 'cine_hope', 'credits',
   'battle2', 'boss2', 'cine_orchard', 'cine_friend', 'cine_lagarta',
   'battle3', 'boss3', 'cine_lake', 'cine_captain',
+  'battle4', 'boss4', 'cine_night', 'cine_aranha',
 ];
 
 export const SFX_IDS: SfxId[] = [

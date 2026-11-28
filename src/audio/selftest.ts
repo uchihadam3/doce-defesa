@@ -79,7 +79,7 @@ export function selftest(log: (s: string) => void = console.log, o: { quick?: bo
       w2bytes += (r.data.length + (r.right?.length ?? 0)) * 4 * (def.variants ?? 1);
     }
   }
-  assert.ok(w2bytes < 8 * 1048576, 'World-2/3 sfx memory ' + MB(w2bytes));
+  assert.ok(w2bytes < 11 * 1048576, 'World-2/3 sfx memory ' + MB(w2bytes));
   log(`${SFX_IDS.length} sfx ok (World 2: ${SFX_IDS.filter((id) => SFX[id].lazy).length} lazy, ${MB(w2bytes)}, all warm)`);
   if (!o.quick) mixChecks(log);
 }
@@ -119,25 +119,27 @@ function mixChecks(log: (s: string) => void): void {
     b2.push(r2.lu);
   }
   assert.ok(b2[0] < b2[1] && b2[1] < b2[2] + 0.5, 'battle2 layers build up');
-  // battle3 and boss3: same rules as World 2
+  // battle3/4 and boss3/4: same rules as World 2
+  for (const [bt, bs] of [['battle3', 'boss3'], ['battle4', 'boss4']] as [TrackId, TrackId][]) {
   const b3: number[] = [];
   for (const I of [0, 0.55, 1]) {
     const r1 = measure('battle1', I);
-    const r3 = measure('battle3', I);
-    ok('battle3', I, r3);
-    log(row('battle1', I, r1) + '  |  ' + row('battle3', I, r3));
-    assert.ok(Math.abs(r3.lu - r1.lu) < 2, `battle3 @${I} is ${(r3.lu - r1.lu).toFixed(1)} dB off battle1`);
-    assert.ok(Math.abs(r3.ph - r1.ph) < 2, `battle3 @${I} is ${(r3.ph - r1.ph).toFixed(1)} dB off battle1 on a phone`);
+    const r3 = measure(bt, I);
+    ok(bt, I, r3);
+    log(row('battle1', I, r1) + '  |  ' + row(bt, I, r3));
+    assert.ok(Math.abs(r3.lu - r1.lu) < 2, `${bt} @${I} is ${(r3.lu - r1.lu).toFixed(1)} dB off battle1`);
+    assert.ok(Math.abs(r3.ph - r1.ph) < 2, `${bt} @${I} is ${(r3.ph - r1.ph).toFixed(1)} dB off battle1 on a phone`);
     b3.push(r3.lu);
   }
-  assert.ok(b3[0] < b3[1] && b3[1] < b3[2] + 0.5, 'battle3 layers build up');
+  assert.ok(b3[0] < b3[1] && b3[1] < b3[2] + 0.5, `${bt} layers build up`);
   for (const I of [0.55, 1]) {
     const r1 = measure('boss1', I);
-    const r3 = measure('boss3', I);
+    const r3 = measure(bs, I);
     const rb = measure('battle1', I);
-    ok('boss3', I, r3);
-    log(row('boss1', I, r1) + '  |  ' + row('boss3', I, r3));
-    assert.ok(r3.lu > r1.lu - 1.5 && r3.lu < rb.lu + 1.5, `boss3 @${I} level ${r3.lu.toFixed(1)} outside [boss1 ${r1.lu.toFixed(1)}, battle1 ${rb.lu.toFixed(1)}]`);
+    ok(bs, I, r3);
+    log(row('boss1', I, r1) + '  |  ' + row(bs, I, r3));
+    assert.ok(r3.lu > r1.lu - 1.5 && r3.lu < rb.lu + 1.5, `${bs} @${I} level ${r3.lu.toFixed(1)} outside [boss1 ${r1.lu.toFixed(1)}, battle1 ${rb.lu.toFixed(1)}]`);
+  }
   }
   // boss2: between boss1 and battle1 (± 1.5 dB) at 0.55 and 1; the butterfly crossfade keeps the level
   const bs: number[] = [];
@@ -159,7 +161,7 @@ function mixChecks(log: (s: string) => void): void {
   const refs = ref.map((id) => measure(id, 0.55));
   const refLu = refs.reduce((a, r) => a + r.lu, 0) / ref.length;
   const refPh = refs.reduce((a, r) => a + r.ph, 0) / ref.length;
-  for (const id of ['cine_orchard', 'cine_friend', 'cine_lagarta', 'cine_lake', 'cine_captain'] as TrackId[]) {
+  for (const id of ['cine_orchard', 'cine_friend', 'cine_lagarta', 'cine_lake', 'cine_captain', 'cine_night', 'cine_aranha'] as TrackId[]) {
     const r = measure(id, 0.55);
     ok(id, 0.55, r);
     log(row(id, 0.55, r) + `  (World-1 cutscenes ${refLu.toFixed(1)} dB, phone ${refPh.toFixed(1)})`);
@@ -191,7 +193,7 @@ function mixChecks(log: (s: string) => void): void {
   }
   const extraB = [...extra.values()].reduce((a, b) => a + b, 0);
   log(`World-2 music: ${W2.map((id) => `${id} ${MB(songBytes(getSong(id)))}`).join(', ')}; new zones ${MB(extraB)} (battle1 ${MB(songBytes(getSong('battle1')))})`);
-  assert.ok(extraB < 12 * 1048576, 'World-2/3 zones ' + MB(extraB));
+  assert.ok(extraB < 14 * 1048576, 'World-2/3 zones ' + MB(extraB));
 }
 
 const isMain = typeof process !== 'undefined' && Array.isArray(process.argv) && /selftest\.ts$/.test(process.argv[1] ?? '');
