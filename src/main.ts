@@ -65,7 +65,7 @@ async function boot() {
     else app.map();
     return;
   }
-  if (p.has('cine')) { await app.screens.gate(); const { audio } = await import('./audio'); await audio.unlock(); const cn = p.get('cine'); if (cn === 'world2' || cn === 'world3' || cn === 'world4' || cn === 'world5' || cn === 'world6' || cn === 'world7' || cn === 'world8' || cn === 'final' || cn === 'world21') await app.playWorldCine(cn); else await app.playIntro(); app.menu(); return; }
+  if (p.has('cine')) { await app.screens.gate(); const { audio } = await import('./audio'); await audio.unlock(); const cn = p.get('cine'); if (cn === 'world2' || cn === 'world3' || cn === 'world4' || cn === 'world5' || cn === 'world6' || cn === 'world7' || cn === 'world8' || cn === 'final' || cn === 'world21' || cn === 'world51') await app.playWorldCine(cn); else await app.playIntro(); app.menu(); return; }
   await app.boot(p.has('skip'));
 }
 

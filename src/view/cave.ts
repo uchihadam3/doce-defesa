@@ -58,7 +58,7 @@ export function buildCave(): Cave {
   stal.count = n; stal.castShadow = false; set.add(stal);
   // cristais de açúcar que brilham
   const crystals: THREE.Mesh[] = [];
-  for (const [x, z, c, s] of [[-13, -7, 0xff8ac8, 1.4], [-9, -11, 0x8ac8ff, 1.1], [11, -8, 0xff8ac8, 1.6], [15, -3, 0x8ac8ff, 1.2], [-16, 2, 0xc8a8ff, 1.3], [7, -12, 0xc8a8ff, 1.0], [16, 5, 0xff8ac8, 1.0], [-11, 7, 0x8ac8ff, 1.1]] as const) {
+  for (const [x, z, c, s] of [[-13, -7, 0xff8ac8, 1.4], [-9, -11, 0x8ac8ff, 1.1], [11, -8, 0xff8ac8, 1.6], [15, -3, 0x8ac8ff, 1.2], [-16, 2, 0xc8a8ff, 1.3], [7, -12, 0xc8a8ff, 1.0], [16, 5, 0xff8ac8, 1.0], [-17, 9, 0x8ac8ff, 1.1]] as const) {
     const cg = group(set, [x, GROUND, z]); cg.scale.setScalar(s);
     for (let k = 0; k < 4; k++) {
       const m = add(cg, cached('xtal5', () => new THREE.OctahedronGeometry(0.4, 0)), glossy(c, 0.1, 1, { emissive: new THREE.Color(c), emissiveIntensity: 0.55, transparent: true, opacity: 0.9 }), [RR(-0.3, 0.3), 0.4 + k * 0.15, RR(-0.3, 0.3)], { s: [0.6, 1.6 + k * 0.3, 0.6], r: [RR(-0.3, 0.3), RR(0, 3), RR(-0.3, 0.3)], cast: false });

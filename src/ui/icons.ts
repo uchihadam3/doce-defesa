@@ -205,6 +205,14 @@ export const I = {
       '<circle cx="18" cy="11" r="3.4" fill="#6ac83a" stroke="#2a6a1a" stroke-width="1.1"/><circle cx="19" cy="10.4" r="1.1" fill="#fff"/><circle cx="19.2" cy="10.6" r=".5" fill="#1a1a1a"/>' +
       '<path d="M8 13l3-7 3 8M12 14l-2 6M15 13l1 6" stroke="#2a6a1a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M18 8c0-3 2-5 4-5M17 8c-1-3-1-5 0-6" stroke="#2a6a1a" stroke-width="1" fill="none" stroke-linecap="round"/>',
   ),
+  gem: S(
+    '<path d="M12 3l3 5-3 13-3-13z" fill="#ff8ac8" stroke="#a83a7a" stroke-width="1" stroke-linejoin="round"/><path d="M7 7l2 1 3 13-7-9z" fill="#8ac8ff" stroke="#3a7aa8" stroke-width="1" stroke-linejoin="round"/><path d="M17 7l-2 1-3 13 7-9z" fill="#c8a8ff" stroke="#6a4aa8" stroke-width="1" stroke-linejoin="round"/><path d="M12 5l1 3h-2z" fill="#fff" opacity=".8"/>',
+  ),
+  mole: S(
+    '<ellipse cx="12" cy="15" rx="7.6" ry="6" fill="#7a6a7a" stroke="#3a2a3a" stroke-width="1.2"/><path d="M6.6 9.6a5.4 4 0 0 1 10.8 0z" fill="#ffc820" stroke="#a87a10" stroke-width="1"/>' +
+      '<circle cx="9.6" cy="12.6" r="1.8" fill="#c8e8ff" stroke="#3a2a1a" stroke-width=".9"/><circle cx="14.4" cy="12.6" r="1.8" fill="#c8e8ff" stroke="#3a2a1a" stroke-width=".9"/><circle cx="12" cy="15.6" r="1.3" fill="#ff8ab0"/>' +
+      '<path d="M6 19l-2 2M18 19l2 2M8 20l-1 2.4M16 20l1 2.4" stroke="#3a2a3a" stroke-width="1.2" stroke-linecap="round"/>',
+  ),
   queen: S(
     '<ellipse cx="12" cy="16.6" rx="6.4" ry="4.4" fill="#c84a3a" stroke="#6a1a10" stroke-width="1.2"/><circle cx="12" cy="9.6" r="4" fill="#c84a3a" stroke="#6a1a10" stroke-width="1.2"/>' +
       '<path d="M8.2 6.2l1.2-3 1.6 2.2L12 2.4l1 3 1.6-2.2 1.2 3z" fill="#ffd34d" stroke="#c9840f" stroke-width=".9" stroke-linejoin="round"/><circle cx="10.6" cy="9.4" r=".9" fill="#fff"/><circle cx="13.4" cy="9.4" r=".9" fill="#fff"/>' +

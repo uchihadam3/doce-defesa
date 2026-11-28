@@ -100,6 +100,7 @@ const SAY_HI = ['Olá, querida! Tudo fresquinho hoje.', 'Entra, entra! Tem novid
 const SAY_ORCHARD = ['Chegou fruta cristalizada do Pomar, fresquinha!', 'Lá no pomar até as laranjas brilham de açúcar, viu?', 'Cuidado com a Dona Lagarta: ela é gulosa que só!', 'Paçoca com Brigadeiro? Casamento de festa junina!'];
 const SAY_LAKE = ['Rosquinha boia na calda, viu? Doce não sabe nadar!', 'Dizem que tem um besouro capitão naquele lago...', 'Doce de leite grudento segura qualquer formiga!', 'Bombom surpresa: cuidado ao pegar, hein!'];
 const SAY_VILLAGE = ['Bueiro destampado é porta aberta para formiga!', 'Wafer pesadinho tampa qualquer bueiro, viu?', 'Biscoito da Sorte nunca diz a mesma coisa duas vezes.', 'A Madame Centopeia tem cem tênis... e nenhum par igual!'];
+const SAY_CAVE = ['Rapadura não quebra fácil, viu? Nem com pedra caindo!', 'Pedra que cai em casa vazia vira açúcar: aproveita!', 'Morcego grita fino que só... tapa os ouvidos dos doces!', 'A Dona Toupeira enxerga pouco, mas cava que é uma beleza.'];
 const SAY_FACTORY = ['Chiclete de bola bem soprado prende até formiga!', 'Esteira não para, viu? Planeje de trás para a frente.', 'Maria-Mole é fofa, mas dá cada BOING...', 'Dizem que o Doutor Gafanhoto inventou o chiclete que nunca perde o gosto.'];
 const SAY_ANTHILL = ['Olho de Sogra encara a formiga até ela ficar sem graça!', 'Cuidado com os túneis: formiga some aqui e aparece ali!', 'Arroz de casamento traz sorte... e espanta formiga!', 'Dizem que a Rainha tem um coração mole debaixo da coroa.'];
 const SAY_VOLCANO = ['Guarda-chuva de chocolate não derrete, pode confiar!', 'Quindim gosta de calor, viu? Deixa a bolha cair nele.', 'Cupim é guloso que só: proteja os doces da frente.', 'Dizem que o General Escorpião usa medalha até para dormir.'];
@@ -917,10 +918,11 @@ export class Screens {
     const town = (save.levels['6-6']?.stars ?? 0) > 0;
     const royal = (save.levels['7-6']?.stars ?? 0) > 0;
     const fab = (save.levels['8-6']?.stars ?? 0) > 0 && (save.levels['21-1']?.stars ?? 0) > 0;
+    const cav = (save.levels['51-1']?.stars ?? 0) > 0;
     const s = this.mount(
       'shop',
       `<div class="topbar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<div class="ttl"><span class="eyebrow">Armazém da</span><h1>Dona Cocada</h1></div><span class="spacer"></span><span class="pill coins-big">${icon('coin')}<b class="cn">${fmt(save.coins)}</b></span></div>
-      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(fab ? SAY_HI.concat(SAY_FACTORY, SAY_FACTORY) : royal ? SAY_HI.concat(SAY_ANTHILL, SAY_ANTHILL) : town ? SAY_HI.concat(SAY_VILLAGE, SAY_VILLAGE) : hot ? SAY_HI.concat(SAY_VOLCANO, SAY_VOLCANO) : snow ? SAY_HI.concat(SAY_SNOW, SAY_SNOW) : night ? SAY_HI.concat(SAY_NIGHT, SAY_NIGHT) : lake ? SAY_HI.concat(SAY_LAKE, SAY_LAKE) : orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
+      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(cav ? SAY_HI.concat(SAY_CAVE, SAY_CAVE) : fab ? SAY_HI.concat(SAY_FACTORY, SAY_FACTORY) : royal ? SAY_HI.concat(SAY_ANTHILL, SAY_ANTHILL) : town ? SAY_HI.concat(SAY_VILLAGE, SAY_VILLAGE) : hot ? SAY_HI.concat(SAY_VOLCANO, SAY_VOLCANO) : snow ? SAY_HI.concat(SAY_SNOW, SAY_SNOW) : night ? SAY_HI.concat(SAY_NIGHT, SAY_NIGHT) : lake ? SAY_HI.concat(SAY_LAKE, SAY_LAKE) : orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
       <div class="tabs" role="tablist">${TABS.map(([k, l, ic]) => `<button type="button" role="tab" class="tab${k === tab ? ' on' : ''}" data-a="tab" data-k="${k}" data-s="ui_tab">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
       <div class="items"></div>
       <div class="pg"></div>`,
@@ -1751,6 +1753,35 @@ const DECOR21_PT =
   gumBox(310, 440, 0.9, '#c8e8ff') + gumBox(300, 1040, 0.9, '#fff0b0') +
   bubbles21([[200, 90, 14], [460, 140, 18], [300, 560, 10], [60, 460, 12], [540, 760, 14], [300, 860, 9], [460, 1060, 12]]);
 
+// ── Mundo Secreto II · Caverna de Rapadura ──
+const MAP51_LS: [number, number][] = [[100, 300], [255, 400], [410, 300], [570, 400], [730, 300], [895, 240]];
+const MAP51_PT: [number, number][] = [[400, 960], [190, 820], [400, 670], [190, 520], [400, 370], [300, 190]];
+function mineSVG(cls: string, w: number, h: number, nodes: [number, number][], decor: string): string {
+  const d = smooth([ext(nodes[0], nodes[1], 0.55), ...nodes, ext(nodes[nodes.length - 1], nodes[nodes.length - 2], 0.45)]);
+  const P = (stroke: string, width: number, extra = '', cap = 'round') => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="${cap}" stroke-linejoin="round" ${extra}/>`;
+  return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    ${decor}
+    ${P('rgba(20,8,0,.45)', 104, 'transform="translate(0 12)"')}
+    ${P('#4a2a12', 102)}
+    ${P('#8a5a2a', 88)}
+    ${P('#6a3a18', 66, 'stroke-dasharray="14 18"', 'butt')}
+    ${P('#c8c8d0', 7, 'transform="translate(0 -18)"')}
+    ${P('#c8c8d0', 7, 'transform="translate(0 18)"')}
+  </svg>`;
+}
+const stalactite = (x: number, s: number) => `<path d="M${x - 22 * s} 0L${x} ${120 * s}L${x + 22 * s} 0z" fill="#a8642a" stroke="#6a3a14" stroke-width="3" stroke-linejoin="round"/><path d="M${x - 8 * s} 0L${x} ${70 * s}L${x + 4 * s} 0z" fill="#d8904a" opacity=".6"/>`;
+const crystal = (x: number, y: number, s: number, c: string) => `<g transform="translate(${x} ${y}) scale(${s})"><circle cy="-20" r="36" fill="${c}" opacity=".2"/>${[[-12, 0, -0.3], [0, -6, 0], [12, 0, 0.3]].map(([dx, dy, a]) => `<path d="M${dx} ${dy}l-9 -6 9 -40 9 40z" fill="${c}" stroke="rgba(255,255,255,.7)" stroke-width="2" stroke-linejoin="round" transform="rotate(${(a as number) * 40} ${dx} ${dy})"/>`).join('')}</g>`;
+const mineCart = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-34 -30h68l-8 32h-52z" fill="#6a6a74" stroke="#3a3a44" stroke-width="3" stroke-linejoin="round"/>${[[-20, -36], [0, -40], [18, -35], [-8, -46], [10, -48]].map(([cx, cy]) => `<circle cx="${cx}" cy="${cy}" r="10" fill="#a8642a" stroke="#6a3a14" stroke-width="2"/>`).join('')}<circle cx="-18" cy="6" r="8" fill="#3a3a44"/><circle cx="18" cy="6" r="8" fill="#3a3a44"/></g>`;
+const lantern = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -60V-20" stroke="#5a3a1a" stroke-width="3"/><circle cy="0" r="26" fill="#ffd060" opacity=".25"/><rect x="-10" y="-18" width="20" height="28" rx="5" fill="#ffd36b" stroke="#5a4a3a" stroke-width="3"/><path d="M-12 -18h24M-12 10h24" stroke="#5a4a3a" stroke-width="3"/></g>`;
+const DECOR51_LS =
+  stalactite(60, 1) + stalactite(190, 0.7) + stalactite(330, 1.1) + stalactite(500, 0.8) + stalactite(640, 1.2) + stalactite(800, 0.7) + stalactite(960, 1) +
+  crystal(150, 480, 1.1, '#ff8ac8') + crystal(640, 470, 0.8, '#8ac8ff') + crystal(1000, 400, 1, '#c8a8ff') + crystal(820, 520, 0.8, '#ff8ac8') +
+  mineCart(330, 200, 1) + mineCart(700, 180, 0.9) + lantern(250, 120, 1) + lantern(880, 140, 1);
+const DECOR51_PT =
+  stalactite(60, 1) + stalactite(200, 0.8) + stalactite(360, 1.1) + stalactite(520, 0.8) +
+  crystal(530, 300, 1, '#ff8ac8') + crystal(70, 600, 0.9, '#8ac8ff') + crystal(530, 900, 0.9, '#c8a8ff') + crystal(80, 1040, 0.8, '#ff8ac8') +
+  mineCart(300, 450, 0.9) + mineCart(320, 1050, 0.8) + lantern(100, 280, 1) + lantern(520, 600, 1);
+
 interface WorldArt {
   ls: [number, number][];
   pt: [number, number][];
@@ -1801,6 +1832,11 @@ const WORLD_ART: Record<number, WorldArt> = {
     ls: MAP21_LS, pt: MAP21_PT, decorLs: DECOR21_LS, decorPt: DECOR21_PT, path: beltSVG,
     boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug hopper">${icon('grasshopper')}</span><span class="fly">${icon('gear')}</span>`,
     sky: '<div class="bubbles21" aria-hidden="true"></div>',
+  },
+  51: {
+    ls: MAP51_LS, pt: MAP51_PT, decorLs: DECOR51_LS, decorPt: DECOR51_PT, path: mineSVG,
+    boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug mole">${icon('mole')}</span><span class="fly">${icon('gem')}</span>`,
+    sky: '<div class="glow8" aria-hidden="true"></div>',
   },
 };
 

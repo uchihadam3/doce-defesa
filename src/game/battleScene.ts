@@ -357,6 +357,15 @@ export class BattleScene {
         case 'cannon': this.first('cannon', 'O <b>Capitão</b> atira balas de chocolate: o doce fica tonto e vai para trás.', '#ff8fb3'); break;
         case 'ram': this.first('ram', 'O barco empurra o que estiver na frente. Doces pesados seguram mais!', '#ffd36b'); break;
         case 'sink': this.hud.toast('<b>O barco afundou!</b> Ele vai voltar a pé, mais rápido e sem a casca do barco.', '#c8a8ff', 3.5); break;
+        // ── Mundo Secreto II ──
+        case 'caveWarn': this.first('cave', 'O teto vai <b>desmoronar</b> onde tem o X! Doce atingido fica soterrado um tempinho; em casa vazia a pedra vira açúcar.', '#e8a860'); break;
+        case 'caveIn': if (ev.kind === 'shield') this.first('shield', 'A <b>Rapadura</b> aguentou a pedrada e ainda deu açúcar!', '#ffd36b'); else if (ev.kind === 'sugar') this.first('rocksugar', 'Pedra de rapadura em casa vazia vira <b>açúcar</b>. Pegue o torrão!', '#ffd36b'); break;
+        case 'screech': this.first('screech', 'O <b>Morcego</b> deu um gritinho: os doces perto ficaram tontos.', '#d8a0ff'); break;
+        case 'horn': this.first('horn', 'O <b>Besouro-Rinoceronte</b> deu uma chifrada e jogou o doce para trás!', '#ff8fb3'); break;
+        case 'hornBreak': this.first('hornb', 'O chifre quebrou no doce pesado! Agora ele é só um besouro forte.', '#8fe3b0'); break;
+        case 'wormUp': this.first('worm', 'A <b>Minhoca</b> brotou no meio do tabuleiro! Tenha atiradores olhando para o meio.', '#ff9ab0'); break;
+        case 'jaw': this.first('jaw', '<b>Nhac… ai!</b> O Quebra-Queixo deixou a formiga tonta.', '#fff0f4'); break;
+        case 'toupDig': this.first('toup', 'A <b>Dona Toupeira</b> cavou para baixo da terra: ela vai sair em outra faixa e o teto desmorona em volta!', '#e8a860'); break;
         // ── Mundo Secreto I ──
         case 'belt': if (!ev.turbo) this.first('belt', 'A <b>esteira</b> andou: os doces parados nela vão uma casa para trás, e as formigas correm mais em cima dela!', '#ff9ad8'); else this.first('turbo', '<b>Tranco duplo!</b> O Doutor puxou a alavanca: as esteiras deram dois passos.', '#8fe388'); break;
         case 'bubble': this.first('bubble', 'O <b>Chiclete de Bola</b> prendeu a formiga numa bolha: ela fica flutuando um tempinho.', '#ff9ad8'); break;
@@ -510,6 +519,14 @@ class Tutor {
     if (lv === '7-2') this.once('gengibre', () => hud.toast('O <b>Boneco de Gengibre</b> joga um disco que vai e volta, acertando todo mundo duas vezes.', '#e8b870', 5));
     if (lv === '7-3') this.once('biscoitoSorte', () => hud.toast('O <b>Biscoito da Sorte</b> se abre de vez em quando com uma surpresa: açúcar, estrelinhas ou pressa!', '#ffd36b', 6));
     if (lv === '7-4') this.once('macaron', () => hud.toast('O <b>Macaron</b> morde forte quem chega bem perto. E chegou o <b>Trem de Biscoito</b>!', '#ffb8d0', 6));
+    if (lv === '51-1') {
+      this.once('cave', () => hud.toast('Na caverna o teto <b>desmorona</b>: onde aparecer o X vai cair uma pedra de rapadura. Em casa vazia ela vira açúcar!', '#e8a860', 7));
+      this.once('balaDeCoco', () => hud.toast('Você ganhou a <b>Bala de Coco</b>: o tiro atravessa duas formigas!', '#fff0f4', 5));
+    }
+    if (lv === '51-2') this.once('rapadura', () => hud.toast('A <b>Rapadura</b> é pesadíssima (quatro formigas para levar) e aguenta os desmoronamentos.', '#e8a860', 6));
+    if (lv === '51-3') this.once('pamonha', () => hud.toast('A <b>Pamonha</b> solta dois torrões de açúcar de uma vez.', '#ffd860', 5));
+    if (lv === '51-4') this.once('quebraQueixo', () => hud.toast('O <b>Quebra-Queixo</b> deixa tonta a formiga que tenta mordê-lo.', '#fff0f4', 5));
+    if (lv === '51-5') this.once('cave5', () => hud.toast('Aqui o teto desmorona <b>mais vezes</b>. Rapaduras nos lugares certos salvam a defesa!', '#e8a860', 6));
     if (lv === '21-1') {
       this.once('belts', () => hud.toast('Na fábrica tem <b>esteiras</b>: de tempos em tempos elas andam e levam os doces parados uma casa para trás. Em cima delas as formigas correm mais!', '#ff9ad8', 7));
       this.once('confete', () => hud.toast('Você ganhou o <b>Confete de Chocolate</b>: rajadas de três confetes!', '#ffd84d', 5));
