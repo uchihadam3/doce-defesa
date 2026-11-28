@@ -3,9 +3,9 @@
  * Unidades: posição em casas (coluna 0..8, linha 0..4), tempo em segundos, velocidade em casas/s.
  */
 
-export type SweetId = 'cupcake' | 'algodao' | 'paoDeMel' | 'brigadeiro' | 'beijinho' | 'casadinho' | 'limao' | 'pipoqueira' | 'jujuba' | 'pacoca' | 'brigPacoca' | 'rosquinha' | 'churros' | 'doceDeLeite' | 'bombom' | 'churrosChoc' | 'pipocaCaramelada' | 'bemCasado' | 'vela' | 'estrela' | 'pirulito' | 'suspiro' | 'cupcakeVela' | 'tortaLimao' | 'algodaoEstrela' | 'chocolateQuente' | 'picole' | 'casquinha' | 'napolitano' | 'chocMarsh' | 'picoleCoco' | 'casquinhaTrufada';
-export type AntKind = 'operaria' | 'tampinha' | 'mineira' | 'sargento' | 'batedora' | 'sauva' | 'soldado' | 'grilo' | 'lagarta' | 'vespa' | 'correicao' | 'besouro' | 'besourao' | 'sombra' | 'mariposa' | 'aranhinha' | 'aranha' | 'patinadora' | 'pulga' | 'ieti' | 'barao';
-export type PowerKind = 'granulado' | 'tamandua' | 'colher' | 'lua' | 'sol';
+export type SweetId = 'cupcake' | 'algodao' | 'paoDeMel' | 'brigadeiro' | 'beijinho' | 'casadinho' | 'limao' | 'pipoqueira' | 'jujuba' | 'pacoca' | 'brigPacoca' | 'rosquinha' | 'churros' | 'doceDeLeite' | 'bombom' | 'churrosChoc' | 'pipocaCaramelada' | 'bemCasado' | 'vela' | 'estrela' | 'pirulito' | 'suspiro' | 'cupcakeVela' | 'tortaLimao' | 'algodaoEstrela' | 'chocolateQuente' | 'picole' | 'casquinha' | 'napolitano' | 'chocMarsh' | 'picoleCoco' | 'casquinhaTrufada' | 'guardaChuva' | 'balaPicante' | 'peDeMoleque' | 'quindim' | 'cupcakePimenta' | 'quindimCoco' | 'peMel';
+export type AntKind = 'operaria' | 'tampinha' | 'mineira' | 'sargento' | 'batedora' | 'sauva' | 'soldado' | 'grilo' | 'lagarta' | 'vespa' | 'correicao' | 'besouro' | 'besourao' | 'sombra' | 'mariposa' | 'aranhinha' | 'aranha' | 'patinadora' | 'pulga' | 'ieti' | 'barao' | 'brasinha' | 'tatu' | 'cupim' | 'escorpiao';
+export type PowerKind = 'granulado' | 'tamandua' | 'colher' | 'lua' | 'sol' | 'chuva';
 export type Tier = 0 | 1 | 2 | 3; // 0 = sem treino, 1 bronze, 2 prata, 3 ouro
 
 export interface SweetDef {
@@ -217,8 +217,51 @@ export const SWEETS: Record<SweetId, SweetDef> = {
     how: 'Nasce de um casamento: ponha um Brigadeiro em cima de uma Casquinha.',
     tiers: ['', '', ''],
   },
+  // ── Mundo 6 · Vulcão de Caramelo (erupções) ──
+  guardaChuva: {
+    id: 'guardaChuva', name: 'Guarda-Chuva de Chocolate', role: 'controle', cost: 50, bake: 10, weight: 2, card: true,
+    desc: 'Um guarda-chuva de chocolate com cabo de bengalinha. Segura as bolhas de caramelo do vulcão.',
+    how: 'Protege das erupções a casa dele e as oito casas em volta.',
+    tiers: ['Sai do forno mais rápido', 'Mais pesado de levar', 'Ouro: protege até duas casas para a frente'],
+  },
+  balaPicante: {
+    id: 'balaPicante', name: 'Bala Picante', role: 'ataque', cost: 175, bake: 8, weight: 2, card: true,
+    desc: 'Uma bala de canela ardida que cospe bolinhas de fogo. Quando acerta, a bolinha estoura e queima quem está perto.',
+    how: 'Atirador com explosão: acerta a formiga e as vizinhas na mesma faixa.',
+    tiers: ['+25% de força', 'Atira 20% mais rápido', 'Ouro: explosão maior'],
+  },
+  peDeMoleque: {
+    id: 'peDeMoleque', name: 'Pé de Moleque', role: 'defesa', cost: 100, bake: 14, weight: 3, card: true,
+    desc: 'Um tijolão crocante de amendoim. Pesado, e quem agarra se espeta nos amendoins.',
+    how: 'Muralha: precisa de três formigas para levar, e quem segura vai se machucando.',
+    tiers: ['Espeta mais forte', 'Ainda mais pesado', 'Ouro: o cupim quebra os dentes nele'],
+  },
+  quindim: {
+    id: 'quindim', name: 'Quindim', role: 'açúcar', cost: 50, bake: 8, weight: 2, card: true,
+    desc: 'Douradinho e brilhante. Faz torrões de açúcar, e adora calor: se a bolha de caramelo cair nele, solta açúcar extra!',
+    how: 'Gerador barato. Na erupção, em vez de grudar, ele dá dois torrões.',
+    tiers: ['Primeiro torrão sai mais cedo', 'Faz torrões 15% mais rápido', 'Ouro: na erupção dá três torrões'],
+  },
+  cupcakePimenta: {
+    id: 'cupcakePimenta', name: 'Cupcake Apimentado', role: 'especial', cost: 0, bake: 0, weight: 2,
+    desc: 'Cupcake + Bala Picante, casados. Atira rápido bolinhas de fogo com granulado que estouram.',
+    how: 'Nasce de um casamento: ponha uma Bala Picante em cima de um Cupcake.',
+    tiers: ['', '', ''],
+  },
+  quindimCoco: {
+    id: 'quindimCoco', name: 'Quindim de Coco', role: 'especial', cost: 0, bake: 0, weight: 2,
+    desc: 'Quindim + Beijinho, casados. Faz torrões bem mais rápido.',
+    how: 'Nasce de um casamento: ponha um Beijinho em cima de um Quindim.',
+    tiers: ['', '', ''],
+  },
+  peMel: {
+    id: 'peMel', name: 'Pé de Moleque com Mel', role: 'especial', cost: 0, bake: 0, weight: 4,
+    desc: 'Pé de Moleque + Pão de Mel, casados. Pesadíssimo e espeta muito.',
+    how: 'Nasce de um casamento: ponha um Pão de Mel em cima de um Pé de Moleque.',
+    tiers: ['', '', ''],
+  },
 };
-export const CARD_ORDER: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano'];
+export const CARD_ORDER: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim'];
 /** casamentos: [a, b] em qualquer ordem → resultado */
 export const WEDDINGS: { a: SweetId; b: SweetId; out: SweetId; id: string }[] = [
   { a: 'brigadeiro', b: 'beijinho', out: 'casadinho', id: 'casadinho' },
@@ -232,6 +275,9 @@ export const WEDDINGS: { a: SweetId; b: SweetId; out: SweetId; id: string }[] = 
   { a: 'algodao', b: 'chocolateQuente', out: 'chocMarsh', id: 'chocMarsh' },
   { a: 'picole', b: 'beijinho', out: 'picoleCoco', id: 'picoleCoco' },
   { a: 'casquinha', b: 'brigadeiro', out: 'casquinhaTrufada', id: 'casquinhaTrufada' },
+  { a: 'cupcake', b: 'balaPicante', out: 'cupcakePimenta', id: 'cupcakePimenta' },
+  { a: 'quindim', b: 'beijinho', out: 'quindimCoco', id: 'quindimCoco' },
+  { a: 'peDeMoleque', b: 'paoDeMel', out: 'peMel', id: 'peMel' },
 ];
 
 /** números de combate (com o treino aplicado em sim/battle.ts) */
@@ -275,6 +321,15 @@ export const STATS = {
   casquinha: { scoops: 3, regrow: 12, dmg: 6, stun: 1.6 },
   napolitano: { first: 9, every: 15, value: 25 },
   sol: { kills: 26, time: 7, dmg: 10, slow: 4 },
+  // Mundo 6 (vulcão)
+  erupt: { warn: 2.4, stick: 6, dmg: 6, goo: 8, gooSlow: 0.5 },
+  balaPicante: { rate: 2.4, dmg: 2.2, splash: 0.75, splashDmg: 1.4, speed: 4.4 },
+  peDeMoleque: { prick: 1.3 },
+  quindim: { first: 5, every: 11, value: 25 },
+  brasinha: { r: 0.9, stick: 4 },
+  tatu: { roll: 0.8, armor: 0.4 },
+  cupim: { chew: 7 },
+  chuva: { kills: 26, time: 9, dmg: 9, slow: 3 },
 };
 
 export interface AntDef {
@@ -308,13 +363,17 @@ export const ANTS: Record<AntKind, AntDef> = {
   pulga: { id: 'pulga', name: 'Pulga-da-Neve', hp: 4, speed: 0.22, desc: 'Pequenininha e saltitante: de tempos em tempos dá um pulo enorme para a frente.', counter: 'Ataques em área e atiradores bem perto do bolo pegam a pulga no ar.' },
   ieti: { id: 'ieti', name: 'Formiga-Iéti', hp: 34, speed: 0.19, desc: 'Peluda, enorme e fortíssima: carrega sozinha qualquer doce que não seja muito pesado.', counter: 'Concentre o fogo nela. O Picolé a congela e a Casquinha derruba bolas na cabeça dela.' },
   barao: { id: 'barao', name: 'Barão Gélido', hp: 180, speed: 0.15, boss: true, desc: 'Um louva-a-deus elegante de cartola e patins, com lâminas de gelo. Patina trocando de faixa e congela os doces com um sopro.', counter: 'Chocolate Quente protege do sopro gelado. Brigadeiro derruba o Barão; o Sol de Verão derrete a pose dele.' },
+  brasinha: { id: 'brasinha', name: 'Formiga-Brasa', hp: 9, speed: 0.36, desc: 'Brilha como carvão em brasa. Quando cai, solta faíscas que grudam caramelo nos doces em volta.', counter: 'Derrube-a longe dos seus doces, ou proteja-os com o Guarda-Chuva.' },
+  tatu: { id: 'tatu', name: 'Tatu-Bola', hp: 18, speed: 0.25, desc: 'Vem rolando enrolado como uma bolinha dura: os tiros quase não machucam. Bate no primeiro doce, deixa ele tonto e se desenrola.', counter: 'Doces baratos na frente fazem ele se desenrolar cedo. Explosões e Brigadeiro ajudam.' },
+  cupim: { id: 'cupim', name: 'Cupim', hp: 6, speed: 0.26, desc: 'Não carrega nada: come! Para na frente do doce e vai roendo até sumir com ele.', counter: 'Derrube-o rápido. O Pé de Moleque é duro de roer.' },
+  escorpiao: { id: 'escorpiao', name: 'General Escorpião', hp: 195, speed: 0.13, boss: true, desc: 'O general do vulcão, de quepe e medalhas. Ferroa os doces com a cauda de caramelo e chama erupções.', counter: 'Guarda-Chuvas seguram as erupções. Brigadeiro derruba o General; a Chuva de Groselha esfria tudo.' },
   lagarta: { id: 'lagarta', name: 'Dona Lagarta', hp: 250, speed: 0.12, boss: true, desc: 'Gulosa e enfeitiçada: come os doces da faixa, vira casulo e sai como Borboleta-Rainha.', counter: 'Enquanto rasteja, segure-a com muralhas e Brigadeiros. Como borboleta, ela voa trocando de faixa: espalhe atiradores e Pipoqueiras.' },
 };
 
 // ───────────────────────── fases ─────────────────────────
 export interface Spawn { t: number; kind: AntKind; row?: number; n?: number }
 export interface Step { name: string; delay: number; spawns: Spawn[]; final?: boolean }
-export interface Objective { id: 'noTheft' | 'algodoes3' | 'noLoss' | 'roll3' | 'weddings2' | 'brigBoss3' | 'dodge8' | 'leaves6' | 'boing10' | 'pacoca2' | 'tamandua2' | 'vespas6' | 'boias8' | 'bombom3' | 'weddings3' | 'colher2' | 'velas6' | 'mariposas5' | 'hypno8' | 'sleep10' | 'quentes4' | 'freeze8' | 'scoops8'; text: string }
+export interface Objective { id: 'noTheft' | 'algodoes3' | 'noLoss' | 'roll3' | 'weddings2' | 'brigBoss3' | 'dodge8' | 'leaves6' | 'boing10' | 'pacoca2' | 'tamandua2' | 'vespas6' | 'boias8' | 'bombom3' | 'weddings3' | 'colher2' | 'velas6' | 'mariposas5' | 'hypno8' | 'sleep10' | 'quentes4' | 'freeze8' | 'scoops8' | 'blocked5' | 'fire25' | 'pricks15' | 'quindim3'; text: string }
 export interface Turn { row: number; col: number; to: number }
 export interface LevelDef {
   id: string; // '1-1'
@@ -340,6 +399,8 @@ export interface LevelDef {
   ice?: number[]; // Mundo 5: pistas de gelo
   blizzard?: boolean; // Mundo 5: nevascas que congelam os doces
   unlockSol?: boolean;
+  volcano?: { every: number; n: number }; // Mundo 6: erupções de caramelo
+  unlockChuva?: boolean;
   unlockLua?: boolean;
   grant?: SweetId[]; // receitas dadas ao entrar na fase
   unlockPower?: boolean;
@@ -688,6 +749,71 @@ export const LEVELS: LevelDef[] = [
       { name: 'O Barão Gélido', delay: 10, final: true, spawns: [S(0, 'barao', 2), S(16, 'patinadora', undefined, 2), S(30, 'pulga', undefined, 2), S(44, 'correicao', undefined, 5), S(56, 'ieti'), S(70, 'patinadora', undefined, 2)] },
     ],
   },
+  {
+    id: '6-1', world: 6, index: 1, name: 'Encosta Quentinha', rows: [0, 1, 2, 3, 4], volcano: { every: 22, n: 3 }, grant: ['guardaChuva'], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva'], startSugar: 150, sky: true,
+    tutorial: 'volcano', newAnts: ['brasinha'], unlock: 'balaPicante', spatula: true, power: 'sol', coins: 640, cine: 'world6',
+    objective: { id: 'blocked5', text: 'Segure 5 bolhas de caramelo com o Guarda-Chuva' },
+    steps: [
+      { name: 'Aquecer', delay: 26, spawns: [S(0, 'operaria', 2, 3), S(8, 'brasinha'), S(14, 'patinadora', undefined, 2), S(20, 'brasinha', undefined, 2), S(28, 'tampinha', undefined, 2)] },
+      { name: 'Derreter', delay: 6, spawns: [S(0, 'brasinha', undefined, 2), S(6, 'soldado', undefined, 2), S(10, 'correicao', undefined, 6), S(14, 'ieti'), S(20, 'brasinha', undefined, 3), S(24, 'vespa', undefined, 2), S(30, 'grilo', undefined, 2)] },
+      { name: 'Borbulhar', delay: 6, spawns: [S(0, 'brasinha', 1, 2), S(0, 'brasinha', 3, 2), S(6, 'sauva', undefined, 2), S(10, 'pulga', undefined, 3), S(16, 'mineira'), S(20, 'soldado', undefined, 2), S(24, 'brasinha', undefined, 3), S(30, 'besouro')] },
+      { name: 'Caramelizar', delay: 8, final: true, spawns: [S(0, 'brasinha', 0, 3), S(0, 'brasinha', 4, 3), S(6, 'ieti', 2), S(10, 'correicao', undefined, 6), S(14, 'besouro', undefined, 2), S(18, 'mineira'), S(22, 'brasinha', undefined, 3), S(26, 'tampinha', undefined, 3), S(30, 'vespa', undefined, 2)] },
+    ],
+  },
+  {
+    id: '6-2', world: 6, index: 2, name: 'Rio de Caramelo', rows: [0, 1, 2, 3, 4], volcano: { every: 19, n: 4 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante'], startSugar: 150, sky: true,
+    tutorial: 'balaPicante', newAnts: ['tatu'], unlock: 'peDeMoleque', spatula: true, power: 'sol', coins: 660,
+    objective: { id: 'fire25', text: 'Acerte 25 formigas com as explosões da Bala Picante' },
+    steps: [
+      { name: 'Aquecer', delay: 26, spawns: [S(0, 'brasinha', undefined, 2), S(8, 'tatu', 2), S(16, 'operaria', undefined, 3), S(22, 'tatu'), S(30, 'soldado')] },
+      { name: 'Derreter', delay: 6, spawns: [S(0, 'tatu', undefined, 2), S(6, 'brasinha', undefined, 3), S(12, 'besouro'), S(16, 'correicao', undefined, 6), S(20, 'tatu'), S(26, 'vespa', undefined, 2), S(30, 'mineira')] },
+      { name: 'Borbulhar', delay: 6, spawns: [S(0, 'soldado', undefined, 2), S(4, 'tatu', 1), S(4, 'tatu', 3), S(10, 'brasinha', undefined, 3), S(16, 'sauva', undefined, 2), S(20, 'ieti'), S(24, 'mineira'), S(28, 'brasinha', undefined, 3)] },
+      { name: 'Caramelizar', delay: 8, final: true, spawns: [S(0, 'tatu', undefined, 3), S(4, 'brasinha', 0, 3), S(4, 'brasinha', 4, 3), S(10, 'soldado', undefined, 2), S(14, 'besouro', undefined, 2), S(18, 'correicao', undefined, 6), S(22, 'tatu', undefined, 2), S(26, 'mineira'), S(30, 'ieti')] },
+    ],
+  },
+  {
+    id: '6-3', world: 6, index: 3, name: 'Cupinzeiro', rows: [0, 1, 2, 3, 4], volcano: { every: 19, n: 4 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque'], startSugar: 175, sky: true,
+    tutorial: 'peDeMoleque', newAnts: ['cupim'], unlock: 'quindim', unlockChuva: true, spatula: true, power: 'sol', coins: 680,
+    objective: { id: 'pricks15', text: 'Espete 15 formigas no Pé de Moleque' },
+    steps: [
+      { name: 'Aquecer', delay: 26, spawns: [S(0, 'operaria', undefined, 3), S(8, 'cupim', 2, 2), S(16, 'tatu'), S(22, 'brasinha', undefined, 2), S(30, 'cupim', undefined, 2)] },
+      { name: 'Derreter', delay: 6, spawns: [S(0, 'cupim', undefined, 2), S(6, 'brasinha', undefined, 3), S(10, 'tatu', undefined, 2), S(14, 'correicao', undefined, 6), S(20, 'soldado', undefined, 2), S(24, 'cupim', undefined, 3), S(30, 'vespa', undefined, 2)] },
+      { name: 'Borbulhar', delay: 6, spawns: [S(0, 'cupim', 1, 2), S(0, 'cupim', 3, 2), S(6, 'ieti'), S(10, 'besouro'), S(14, 'brasinha', undefined, 3), S(20, 'mineira'), S(22, 'tatu', undefined, 2), S(28, 'aranhinha', undefined, 2)] },
+      { name: 'Caramelizar', delay: 8, final: true, spawns: [S(0, 'cupim', 0, 3), S(0, 'cupim', 4, 3), S(4, 'tatu', undefined, 3), S(8, 'brasinha', undefined, 4), S(12, 'soldado', undefined, 2), S(16, 'ieti', 2), S(20, 'correicao', undefined, 6), S(24, 'mineira'), S(28, 'cupim', undefined, 3)] },
+    ],
+  },
+  {
+    id: '6-4', world: 6, index: 4, name: 'Chuva de Lava', rows: [0, 1, 2, 3, 4], volcano: { every: 17, n: 4 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim'], startSugar: 175, sky: true,
+    tutorial: 'quindim', newAnts: [], spatula: true, power: 'chuva', coins: 700,
+    objective: { id: 'quindim3', text: 'Deixe 3 bolhas de caramelo caírem num Quindim' },
+    steps: [
+      { name: 'Aquecer', delay: 26, spawns: [S(0, 'brasinha', undefined, 3), S(8, 'tatu', undefined, 2), S(14, 'cupim', undefined, 2), S(20, 'correicao', undefined, 6), S(26, 'soldado', undefined, 2)] },
+      { name: 'Derreter', delay: 6, spawns: [S(0, 'tatu', undefined, 2), S(6, 'cupim', undefined, 3), S(10, 'vespa', undefined, 2), S(14, 'brasinha', undefined, 4), S(20, 'besouro', undefined, 2), S(24, 'mineira'), S(28, 'ieti')] },
+      { name: 'Borbulhar', delay: 6, spawns: [S(0, 'soldado', undefined, 3), S(4, 'tatu', undefined, 2), S(8, 'cupim', undefined, 4), S(12, 'brasinha', undefined, 3), S(16, 'correicao', undefined, 6), S(20, 'aranhinha', undefined, 2), S(24, 'mineira'), S(28, 'sauva', undefined, 3)] },
+      { name: 'Caramelizar', delay: 8, final: true, spawns: [S(0, 'tatu', 0), S(0, 'tatu', 2), S(0, 'tatu', 4), S(6, 'brasinha', undefined, 4), S(10, 'cupim', undefined, 4), S(14, 'soldado', undefined, 3), S(18, 'besouro', undefined, 2), S(22, 'correicao', undefined, 6), S(26, 'ieti'), S(28, 'vespa', undefined, 3)] },
+    ],
+  },
+  {
+    id: '6-5', world: 6, index: 5, name: 'Casamento no Vulcão', rows: [0, 1, 2, 3, 4], volcano: { every: 16, n: 5 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim'], startSugar: 200, sky: true,
+    tutorial: 'weds6', newAnts: [], spatula: true, power: 'chuva', coins: 720,
+    objective: { id: 'weddings3', text: 'Faça 3 casamentos' },
+    steps: [
+      { name: 'Aquecer', delay: 28, spawns: [S(0, 'brasinha', undefined, 3), S(8, 'ieti'), S(14, 'cupim', undefined, 3), S(20, 'correicao', undefined, 6), S(26, 'tatu', undefined, 2)] },
+      { name: 'Derreter', delay: 6, spawns: [S(0, 'tatu', undefined, 2), S(4, 'cupim', undefined, 4), S(10, 'brasinha', undefined, 3), S(14, 'vespa', undefined, 2), S(18, 'besouro', undefined, 2), S(22, 'mineira'), S(26, 'patinadora', undefined, 3), S(30, 'ieti')] },
+      { name: 'Borbulhar', delay: 6, spawns: [S(0, 'soldado', undefined, 3), S(4, 'correicao', undefined, 6), S(8, 'tatu', undefined, 3), S(12, 'cupim', undefined, 4), S(16, 'brasinha', undefined, 4), S(20, 'mineira'), S(24, 'sauva', undefined, 3), S(28, 'aranhinha', undefined, 2)] },
+      { name: 'Caramelizar', delay: 8, final: true, spawns: [S(0, 'ieti', 1), S(0, 'ieti', 3), S(4, 'tatu', undefined, 3), S(8, 'cupim', undefined, 4), S(12, 'besouro', undefined, 2), S(16, 'brasinha', undefined, 4), S(20, 'correicao', undefined, 6), S(24, 'vespa', undefined, 2), S(28, 'mineira'), S(30, 'tatu', 2, 2)] },
+    ],
+  },
+  {
+    id: '6-6', world: 6, index: 6, name: 'O General Escorpião', rows: [0, 1, 2, 3, 4], volcano: { every: 18, n: 4 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim'], startSugar: 225, sky: true,
+    newAnts: ['escorpiao'], boss: 'escorpiao', spatula: true, power: 'chuva', coins: 820,
+    objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou derrubado' },
+    steps: [
+      { name: 'Aquecer', delay: 28, spawns: [S(0, 'brasinha', undefined, 3), S(8, 'tatu', undefined, 2), S(14, 'cupim', undefined, 2), S(20, 'correicao', undefined, 5), S(26, 'soldado')] },
+      { name: 'Derreter', delay: 6, spawns: [S(0, 'tatu', undefined, 2), S(4, 'brasinha', undefined, 2), S(8, 'ieti'), S(14, 'besouro'), S(20, 'mineira'), S(22, 'cupim', undefined, 2)] },
+      { name: 'O General Escorpião', delay: 10, final: true, spawns: [S(0, 'escorpiao', 2), S(16, 'brasinha', undefined, 2), S(30, 'tatu', undefined, 2), S(44, 'correicao', undefined, 5), S(56, 'cupim', undefined, 2), S(70, 'brasinha', undefined, 2)] },
+    ],
+  },
 ];
 export const LEVEL_BY_ID = new Map(LEVELS.map((l) => [l.id, l]));
 
@@ -698,7 +824,7 @@ export const WORLDS: WorldDef[] = [
   { n: 3, name: 'Lago de Chocolate', board: 'Barra de chocolate', open: true, color: ['#c88a5a', '#4a2414'] },
   { n: 4, name: 'Bosque de Algodão-Doce', board: 'Nuvem à noite', open: true, color: ['#c8a8ff', '#4a3a8a'] },
   { n: 5, name: 'Picos de Sorvete', board: 'Degraus de sorvete', open: true, color: ['#a8f0ff', '#4a9ac8'] },
-  { n: 6, name: 'Vulcão de Caramelo', board: 'Caramelo quente', open: false, color: ['#ffb84a', '#c8401a'] },
+  { n: 6, name: 'Vulcão de Caramelo', board: 'Caramelo quente', open: true, color: ['#ffb84a', '#c8401a'] },
   { n: 7, name: 'Vila dos Biscoitos', board: 'Biscoitos', open: false, color: ['#f0c890', '#a8703a'] },
   { n: 8, name: 'Formigueiro Real', board: 'Túneis', open: false, color: ['#d86a5a', '#5a1a1a'] },
   { n: 21, name: 'Fábrica de Chiclete', board: 'Esteira', open: false, secret: true, color: ['#ff9ad8', '#9a4ad8'] },

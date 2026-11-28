@@ -196,6 +196,19 @@ export const I = {
     '<g stroke="#ffb020" stroke-width="1.8" stroke-linecap="round">' + Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return `<path d="M${(12 + Math.cos(a) * 8.4).toFixed(1)} ${(12 + Math.sin(a) * 8.4).toFixed(1)}L${(12 + Math.cos(a) * 10.8).toFixed(1)} ${(12 + Math.sin(a) * 10.8).toFixed(1)}"/>`; }).join('') + '</g>' +
       '<circle cx="12" cy="12" r="6.6" fill="#ffd84d" stroke="#e8901a" stroke-width="1.2"/><path d="M9.2 11.4a1 1 0 0 1 1.6 0M13.2 11.4a1 1 0 0 1 1.6 0M9.8 14a2.6 2.6 0 0 0 4.4 0" stroke="#8a4a10" stroke-width="1" fill="none" stroke-linecap="round"/>',
   ),
+  raincloud: S(
+    '<path d="M6.4 14.6a4 4 0 0 1 .4-8 5.4 5.4 0 0 1 10.2 1.2 3.4 3.4 0 0 1 .6 6.8z" fill="#ffd0e4" stroke="#c23a7a" stroke-width="1.2" stroke-linejoin="round"/><path d="M8.4 9.6a2.6 2.6 0 0 1 3-1.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none"/>' +
+      '<g fill="#e8406a" stroke="#a8204a" stroke-width=".6"><path d="M8 16.4c.9 1.3 1.2 2 1.2 2.6a1.2 1.2 0 0 1-2.4 0c0-.6.3-1.3 1.2-2.6z"/><path d="M12.6 17.4c.9 1.3 1.2 2 1.2 2.6a1.2 1.2 0 0 1-2.4 0c0-.6.3-1.3 1.2-2.6z"/><path d="M17 16.2c.9 1.3 1.2 2 1.2 2.6a1.2 1.2 0 0 1-2.4 0c0-.6.3-1.3 1.2-2.6z"/></g>',
+  ),
+  volcano: S(
+    '<path d="M2.6 21l6-12.4h6.8l6 12.4z" fill="#a85a2a" stroke="#5a2a10" stroke-width="1.2" stroke-linejoin="round"/><path d="M8.6 8.6c1 1.4 2.4 1.4 3.4 0 1 1.4 2.4 1.4 3.4 0" fill="none" stroke="#ffb84a" stroke-width="2" stroke-linecap="round"/>' +
+      '<path d="M10.2 9.6l-1.2 4M13.8 9.6l1 3" stroke="#ffb84a" stroke-width="1.6" stroke-linecap="round"/><circle cx="9" cy="4.2" r="1.4" fill="#ffb84a"/><circle cx="14" cy="2.8" r="1.1" fill="#ff8a2a"/><circle cx="12.4" cy="5.6" r=".9" fill="#ffd36b"/>',
+  ),
+  scorpion: S(
+    '<path d="M6 15c-2-2-2-6 1-8 2.6-1.6 5.6-.4 6 2" fill="none" stroke="#c8502a" stroke-width="2.4" stroke-linecap="round"/><path d="M12.4 7.6l1.6-1.8 1 2.4z" fill="#ffb84a" stroke="#8a2a10" stroke-width=".8"/>' +
+      '<ellipse cx="13" cy="16" rx="5.4" ry="3.6" fill="#e0683a" stroke="#8a2a10" stroke-width="1.2"/><path d="M18 14.4l3-2.6M18.6 17.2l3 .6M8.4 18.6l-2 2.4M11 19.4l-1 2.4M15 19.4l1 2.2" stroke="#8a2a10" stroke-width="1.3" stroke-linecap="round"/>' +
+      '<circle cx="16" cy="14.8" r=".9" fill="#fff"/><circle cx="17.6" cy="15.4" r=".8" fill="#fff"/><rect x="10.6" y="11.6" width="4.6" height="1.6" rx=".6" fill="#2a4a2a"/>',
+  ),
   tophat: S(
     '<ellipse cx="12" cy="18.6" rx="9.4" ry="2.4" fill="#1a1a2e" stroke="#0a0a14" stroke-width="1"/><path d="M6.6 18V6.4c0-1.4 2.4-2.4 5.4-2.4s5.4 1 5.4 2.4V18z" fill="#2a2a44" stroke="#0a0a14" stroke-width="1.1"/>' +
       '<rect x="6.6" y="13.4" width="10.8" height="2.6" fill="#8ad8ff"/><path d="M9 6.8v8" stroke="#fff" stroke-width="1" opacity=".3"/><circle cx="15.4" cy="14.7" r="1.2" fill="#fff"/>',

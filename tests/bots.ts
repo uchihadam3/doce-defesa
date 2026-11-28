@@ -33,7 +33,7 @@ export function play(level: LevelDef, skill: Skill, seed = 1, tiers = {}) {
       think = P.think;
       decide(b, P, rows, r);
     }
-    if (b.powerReady() && P.smart && (b.powerKind === 'lua' || b.powerKind === 'sol')) {
+    if (b.powerReady() && P.smart && (b.powerKind === 'lua' || b.powerKind === 'sol' || b.powerKind === 'chuva')) {
       const n = b.ants.filter((a) => a.state !== 'dead' && a.state !== 'gone' && a.x < 7).length;
       if (n >= 6 || (b.boss && b.boss.state !== 'dead' && b.boss.x < 5)) b.usePower(0, 0);
     } else if (b.powerReady() && P.smart && b.powerKind === 'colher') {
@@ -87,6 +87,11 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
     const spots: [number, number][] = P.smart ? [[1, 2], [3, 2], [1, 5], [3, 5]] : [[2, 2]];
     for (const [row, col] of spots) if (b.level.rows.includes(row) && (b.time > 10 || threat(row)) && !b.sweets.some((x) => (x.type === 'chocolateQuente' || x.type === 'chocMarsh') && x.state !== 'gone' && x.row === row && Math.abs(x.col - col) <= 1)) for (const c of [col, col - 1, col + 1]) if (can('chocolateQuente', row, c) === 'ok') { b.place('chocolateQuente', row, c); return; }
   }
+  // 1d) vulcão: Guarda-Chuvas cobrindo o tabuleiro
+  if (b.level.volcano && has('guardaChuva') && P.walls) {
+    const spots: [number, number][] = P.smart ? [[1, 2], [3, 2], [1, 5], [3, 5]] : [[2, 2]];
+    for (const [row, col] of spots) if (b.level.rows.includes(row) && (b.time > 8 || threat(row)) && !b.sweets.some((x) => x.type === 'guardaChuva' && x.state !== 'gone' && x.row === row && Math.abs(x.col - col) <= 1)) for (const c of [col, col - 1, col + 1]) if (can('guardaChuva', row, c) === 'ok') { b.place('guardaChuva', row, c); return; }
+  }
   // 2) emergência: faixa ameaçada sem atirador
   for (const row of order) {
     if (threat(row) && count('cupcake', row) === 0) for (const col of [1, 2, 0, 3]) if (can('cupcake', row, col) === 'ok') { b.place('cupcake', row, col); return; }
@@ -105,6 +110,12 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
     if (has('churros') && count('churros', bossRow) + count('churrosChoc', bossRow) < 2) for (const col of [0, 1, 2]) { const c = can('churros', bossRow, col); if (c === 'ok') { b.place('churros', bossRow, col); return; } if (c === 'sugar') return; }
     for (const rr of [bossRow, bossRow - 1, bossRow + 1]) if (rows.includes(rr) && has('pipoqueira') && count('pipoqueira', rr) < (rr === bossRow ? 2 : 1)) for (const col of [1, 2, 3, 0]) if (can('pipoqueira', rr, col) === 'ok') { b.place('pipoqueira', rr, col); return; }
     if (has('paoDeMel') && count('paoDeMel', bossRow) === 0) for (const col of [6, 5]) if (can('paoDeMel', bossRow, col) === 'ok') { b.place('paoDeMel', bossRow, col); return; }
+  }
+  // 4f) vulcão: Quindim (açúcar barato), Bala Picante e Pé de Moleque na frente
+  if (b.level.world === 6 && P.smart) {
+    if (has('quindim') && count('quindim') < 3 && b.time < 150) for (const row of order) for (const col of [0, 1]) if (can('quindim', row, col) === 'ok') { b.place('quindim', row, col); return; }
+    if (has('balaPicante')) for (const row of order) if (count('balaPicante', row) + count('cupcakePimenta', row) === 0 && (threat(row) || b.time > 40)) for (const col of [2, 1, 3]) { const c = can('balaPicante', row, col); if (c === 'ok') { b.place('balaPicante', row, col); return; } }
+    if (has('peDeMoleque')) for (const row of order) if (count('peDeMoleque', row) === 0 && threat(row) >= 2) for (const col of [6, 5]) if (can('peDeMoleque', row, col) === 'ok') { b.place('peDeMoleque', row, col); return; }
   }
   // 3) brigadeiro na faixa mais cheia
   if (has('brigadeiro') && P.smart) {
@@ -150,6 +161,10 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
 }
 
 function pickLoadout(level: LevelDef): SweetId[] {
+  if (level.world >= 6) {
+    const p6: SweetId[] = ['cupcake', 'algodao', 'guardaChuva', 'balaPicante', 'brigadeiro', 'quindim', 'peDeMoleque', 'pipoqueira', 'paoDeMel'];
+    return p6.filter((x) => level.cards.includes(x)).slice(0, 8);
+  }
   if (level.world >= 5) {
     const p5: SweetId[] = ['cupcake', 'algodao', 'chocolateQuente', 'picole', 'casquinha', 'brigadeiro', 'napolitano', 'paoDeMel', 'pipoqueira'];
     return p5.filter((x) => level.cards.includes(x)).slice(0, 8);
