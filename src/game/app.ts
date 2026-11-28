@@ -89,12 +89,17 @@ export class App {
   showBackdrop(world?: number) {
     if (this.backdrop) return;
     const w0 = world ?? this.worldOf(this.save?.current);
-    const w = (w0 === 21 || w0 === 51) && this.save && secretOpen(this.save.levels, w0, totalStars(this.save)) ? w0 : Math.min(8, w0);
+    const w = (w0 === 21 || w0 === 51 || w0 === 81) && this.save && secretOpen(this.save.levels, w0, totalStars(this.save)) ? w0 : Math.min(8, w0);
     this.backdropWorld = w;
     this.setWorld(w);
-    const b = new Battle({ level: w === 51 ? '51-5' : w === 21 ? '21-5' : w >= 8 ? '8-5' : w >= 7 ? '7-5' : w >= 6 ? '6-5' : w >= 5 ? '5-5' : w >= 4 ? '4-5' : w >= 3 ? '3-5' : w >= 2 ? '2-5' : '1-5', loadout: [...CARD_ORDER], seed: 7 });
+    const b = new Battle({ level: w === 81 ? '81-5' : w === 51 ? '51-5' : w === 21 ? '21-5' : w >= 8 ? '8-5' : w >= 7 ? '7-5' : w >= 6 ? '6-5' : w >= 5 ? '5-5' : w >= 4 ? '4-5' : w >= 3 ? '3-5' : w >= 2 ? '2-5' : '1-5', loadout: [...CARD_ORDER], seed: 7 });
     const place = (id: SweetId, r: number, c: number) => { b.sugar = 9999; b.cards.forEach((x) => (x.cd = 0)); b.place(id, r, c); };
-    if (w === 51) {
+    if (w === 81) {
+      place('sonho', 0, 0); place('trufa', 0, 2); place('manjar', 1, 4); place('pave', 0, 6);
+      place('algodao', 1, 0); place('trufa', 1, 1); place('balaDeCoco', 2, 2); place('sonho', 2, 0);
+      place('algodao', 3, 0); place('manjar', 3, 4); place('pave', 2, 6); place('trufa', 4, 1);
+      place('balaDeCoco', 3, 1); place('sonho', 4, 0); place('rapadura', 4, 5); place('cupcake', 2, 1);
+    } else if (w === 51) {
       place('pamonha', 0, 0); place('balaDeCoco', 0, 2); place('quebraQueixo', 1, 4); place('rapadura', 0, 6);
       place('algodao', 1, 0); place('balaDeCoco', 1, 1); place('balaDeCoco', 2, 2); place('pamonha', 2, 0);
       place('algodao', 3, 0); place('quebraQueixo', 3, 4); place('rapadura', 2, 6); place('pudim', 4, 1);
@@ -220,6 +225,7 @@ export class App {
       if (name === 'world3') { const m = await import('./cutscenes/world3'); this.setWorld(3); await m.playWorld3(this.stage, this.root); }
       if (name === 'world7') { const m = await import('./cutscenes/world7'); this.setWorld(7); await m.playWorld7(this.stage, this.root); }
       if (name === 'world6') { const m = await import('./cutscenes/world6'); this.setWorld(6); await m.playWorld6(this.stage, this.root); }
+      if (name === 'world81') { const m = await import('./cutscenes/world81'); this.setWorld(81); await m.playWorld81(this.stage, this.root); }
       if (name === 'world51') { const m = await import('./cutscenes/world51'); this.setWorld(51); await m.playWorld51(this.stage, this.root); }
       if (name === 'world21') { const m = await import('./cutscenes/world21'); this.setWorld(21); await m.playWorld21(this.stage, this.root); }
       if (name === 'world8') { const m = await import('./cutscenes/world8'); this.setWorld(8); await m.playWorld8(this.stage, this.root); }
@@ -265,7 +271,7 @@ export class App {
       shop: () => this.shop(),
       almanac: () => this.screens.almanac(s, { back: () => this.map() }),
       menu: () => { this.save = null; this.menu(); },
-      world: (n: number) => { if (this.stage.camMode === 'free' && this.backdropWorld !== ((n === 21 || n === 51) && this.save && !secretOpen(this.save.levels, n, totalStars(this.save)) ? 8 : n === 21 || n === 51 ? n : Math.min(n, 8))) { this.hideBackdrop(); this.showBackdrop(n); } },
+      world: (n: number) => { if (this.stage.camMode === 'free' && this.backdropWorld !== ((n === 21 || n === 51 || n === 81) && this.save && !secretOpen(this.save.levels, n, totalStars(this.save)) ? 8 : n === 21 || n === 51 || n === 81 ? n : Math.min(n, 8))) { this.hideBackdrop(); this.showBackdrop(n); } },
     });
   }
 

@@ -100,6 +100,7 @@ const SAY_HI = ['Olá, querida! Tudo fresquinho hoje.', 'Entra, entra! Tem novid
 const SAY_ORCHARD = ['Chegou fruta cristalizada do Pomar, fresquinha!', 'Lá no pomar até as laranjas brilham de açúcar, viu?', 'Cuidado com a Dona Lagarta: ela é gulosa que só!', 'Paçoca com Brigadeiro? Casamento de festa junina!'];
 const SAY_LAKE = ['Rosquinha boia na calda, viu? Doce não sabe nadar!', 'Dizem que tem um besouro capitão naquele lago...', 'Doce de leite grudento segura qualquer formiga!', 'Bombom surpresa: cuidado ao pegar, hein!'];
 const SAY_VILLAGE = ['Bueiro destampado é porta aberta para formiga!', 'Wafer pesadinho tampa qualquer bueiro, viu?', 'Biscoito da Sorte nunca diz a mesma coisa duas vezes.', 'A Madame Centopeia tem cem tênis... e nenhum par igual!'];
+const SAY_FEAST = ['No banquete a mesa gira, viu? Doce em todas as faixas!', 'Trufa é chique: um tirinho só, mas que tirinho!', 'Pavê ou pra comer? Pavê! É a muralha mais pesada.', 'Dizem que o Rei Escaravelho nunca comeu um docinho sem coroa.'];
 const SAY_CAVE = ['Rapadura não quebra fácil, viu? Nem com pedra caindo!', 'Pedra que cai em casa vazia vira açúcar: aproveita!', 'Morcego grita fino que só... tapa os ouvidos dos doces!', 'A Dona Toupeira enxerga pouco, mas cava que é uma beleza.'];
 const SAY_FACTORY = ['Chiclete de bola bem soprado prende até formiga!', 'Esteira não para, viu? Planeje de trás para a frente.', 'Maria-Mole é fofa, mas dá cada BOING...', 'Dizem que o Doutor Gafanhoto inventou o chiclete que nunca perde o gosto.'];
 const SAY_ANTHILL = ['Olho de Sogra encara a formiga até ela ficar sem graça!', 'Cuidado com os túneis: formiga some aqui e aparece ali!', 'Arroz de casamento traz sorte... e espanta formiga!', 'Dizem que a Rainha tem um coração mole debaixo da coroa.'];
@@ -919,10 +920,11 @@ export class Screens {
     const royal = (save.levels['7-6']?.stars ?? 0) > 0;
     const fab = (save.levels['8-6']?.stars ?? 0) > 0 && (save.levels['21-1']?.stars ?? 0) > 0;
     const cav = (save.levels['51-1']?.stars ?? 0) > 0;
+    const fst = (save.levels['81-1']?.stars ?? 0) > 0;
     const s = this.mount(
       'shop',
       `<div class="topbar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<div class="ttl"><span class="eyebrow">Armazém da</span><h1>Dona Cocada</h1></div><span class="spacer"></span><span class="pill coins-big">${icon('coin')}<b class="cn">${fmt(save.coins)}</b></span></div>
-      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(cav ? SAY_HI.concat(SAY_CAVE, SAY_CAVE) : fab ? SAY_HI.concat(SAY_FACTORY, SAY_FACTORY) : royal ? SAY_HI.concat(SAY_ANTHILL, SAY_ANTHILL) : town ? SAY_HI.concat(SAY_VILLAGE, SAY_VILLAGE) : hot ? SAY_HI.concat(SAY_VOLCANO, SAY_VOLCANO) : snow ? SAY_HI.concat(SAY_SNOW, SAY_SNOW) : night ? SAY_HI.concat(SAY_NIGHT, SAY_NIGHT) : lake ? SAY_HI.concat(SAY_LAKE, SAY_LAKE) : orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
+      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(fst ? SAY_HI.concat(SAY_FEAST, SAY_FEAST) : cav ? SAY_HI.concat(SAY_CAVE, SAY_CAVE) : fab ? SAY_HI.concat(SAY_FACTORY, SAY_FACTORY) : royal ? SAY_HI.concat(SAY_ANTHILL, SAY_ANTHILL) : town ? SAY_HI.concat(SAY_VILLAGE, SAY_VILLAGE) : hot ? SAY_HI.concat(SAY_VOLCANO, SAY_VOLCANO) : snow ? SAY_HI.concat(SAY_SNOW, SAY_SNOW) : night ? SAY_HI.concat(SAY_NIGHT, SAY_NIGHT) : lake ? SAY_HI.concat(SAY_LAKE, SAY_LAKE) : orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
       <div class="tabs" role="tablist">${TABS.map(([k, l, ic]) => `<button type="button" role="tab" class="tab${k === tab ? ' on' : ''}" data-a="tab" data-k="${k}" data-s="ui_tab">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
       <div class="items"></div>
       <div class="pg"></div>`,
@@ -1782,6 +1784,36 @@ const DECOR51_PT =
   crystal(530, 300, 1, '#ff8ac8') + crystal(70, 600, 0.9, '#8ac8ff') + crystal(530, 900, 0.9, '#c8a8ff') + crystal(80, 1040, 0.8, '#ff8ac8') +
   mineCart(300, 450, 0.9) + mineCart(320, 1050, 0.8) + lantern(100, 280, 1) + lantern(520, 600, 1);
 
+// ── Mundo Secreto III · O Banquete Proibido ──
+const MAP81_LS: [number, number][] = [[100, 400], [255, 300], [410, 400], [570, 300], [730, 390], [895, 240]];
+const MAP81_PT: [number, number][] = [[200, 960], [410, 820], [200, 670], [410, 520], [200, 370], [330, 190]];
+function carpetSVG(cls: string, w: number, h: number, nodes: [number, number][], decor: string): string {
+  const d = smooth([ext(nodes[0], nodes[1], 0.55), ...nodes, ext(nodes[nodes.length - 1], nodes[nodes.length - 2], 0.45)]);
+  const P = (stroke: string, width: number, extra = '', cap = 'round') => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="${cap}" stroke-linejoin="round" ${extra}/>`;
+  return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    ${decor}
+    ${P('rgba(30,0,40,.35)', 104, 'transform="translate(0 12)"')}
+    ${P('#ffd040', 102)}
+    ${P('#a81a4a', 88)}
+    ${P('#d8306a', 64)}
+    ${P('#ffd040', 5, 'stroke-dasharray="2 22" opacity=".9"')}
+  </svg>`;
+}
+const chandelier = (x: number, s: number) => `<g transform="translate(${x} 0) scale(${s})"><path d="M0 0V40" stroke="#ffd040" stroke-width="3"/><ellipse cy="48" rx="40" ry="10" fill="none" stroke="#ffd040" stroke-width="5"/>${[-30, -15, 0, 15, 30].map((dx) => `<path d="M${dx} 52l-4 10 4 8 4-8z" fill="#e8f4ff" stroke="#8ab8ff" stroke-width="1.5"/><circle cx="${dx}" cy="40" r="5" fill="#fff4b0"/>`).join('')}<circle cy="48" r="44" fill="#fff4b0" opacity=".12"/></g>`;
+const tierCake = (x: number, y: number, s: number, c: string) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-34" y="-20" width="68" height="20" rx="6" fill="${c}" stroke="rgba(120,40,80,.35)" stroke-width="3"/><rect x="-24" y="-38" width="48" height="18" rx="6" fill="#fff4f8" stroke="rgba(120,40,80,.35)" stroke-width="3"/><rect x="-14" y="-54" width="28" height="16" rx="5" fill="${c}" stroke="rgba(120,40,80,.35)" stroke-width="3"/><circle cy="-60" r="6" fill="#e8203a"/><path d="M-40 0h80" stroke="#d8d8e0" stroke-width="6" stroke-linecap="round"/></g>`;
+const goblet = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-14 -40h28l-4 20a10 10 0 0 1-20 0z" fill="#ffd040" stroke="#a87a10" stroke-width="2"/><path d="M0 -10v18M-10 8h20" stroke="#a87a10" stroke-width="4" stroke-linecap="round"/><path d="M-10 -36h20l-2 10h-16z" fill="#c8204a" opacity=".8"/></g>`;
+const sparks81 = (pts: [number, number, number][]) => pts.map(([x, y, r]) => `<path d="M${x} ${y - r * 2}L${x + r * 0.5} ${y - r * 0.5}L${x + r * 2} ${y}L${x + r * 0.5} ${y + r * 0.5}L${x} ${y + r * 2}L${x - r * 0.5} ${y + r * 0.5}L${x - r * 2} ${y}L${x - r * 0.5} ${y - r * 0.5}z" fill="#ffe8a0" opacity=".85"/>`).join('');
+const DECOR81_LS =
+  chandelier(180, 1) + chandelier(520, 1.2) + chandelier(860, 1) +
+  tierCake(140, 520, 1, '#ffc8dc') + tierCake(640, 500, 0.9, '#c8e8ff') + tierCake(1000, 460, 0.9, '#fff0b0') +
+  goblet(320, 500, 1) + goblet(800, 520, 0.9) + goblet(60, 260, 0.8) + goblet(980, 220, 0.8) +
+  sparks81([[300, 160, 6], [700, 180, 5], [420, 250, 4], [960, 330, 5], [80, 400, 5], [560, 420, 4]]);
+const DECOR81_PT =
+  chandelier(150, 0.9) + chandelier(450, 0.9) +
+  tierCake(520, 320, 0.9, '#ffc8dc') + tierCake(80, 600, 0.8, '#c8e8ff') + tierCake(520, 940, 0.8, '#fff0b0') +
+  goblet(70, 300, 0.8) + goblet(530, 640, 0.8) + goblet(90, 1040, 0.8) +
+  sparks81([[300, 200, 6], [480, 480, 5], [100, 460, 4], [300, 760, 5], [480, 1060, 4]]);
+
 interface WorldArt {
   ls: [number, number][];
   pt: [number, number][];
@@ -1837,6 +1869,11 @@ const WORLD_ART: Record<number, WorldArt> = {
     ls: MAP51_LS, pt: MAP51_PT, decorLs: DECOR51_LS, decorPt: DECOR51_PT, path: mineSVG,
     boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug mole">${icon('mole')}</span><span class="fly">${icon('gem')}</span>`,
     sky: '<div class="glow8" aria-hidden="true"></div>',
+  },
+  81: {
+    ls: MAP81_LS, pt: MAP81_PT, decorLs: DECOR81_LS, decorPt: DECOR81_PT, path: carpetSVG,
+    boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug scarab">${icon('scarab')}</span><span class="fly">${icon('cake')}</span>`,
+    sky: '<div class="sparks81" aria-hidden="true"></div>',
   },
 };
 

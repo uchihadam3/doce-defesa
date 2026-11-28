@@ -72,7 +72,7 @@ export function buildBanquet(): Banquet {
   tickers.push((dt, t) => { lustres.forEach((l, i) => { l.rotation.y = t * 0.1 + i; }); void dt; });
   // mesas do banquete com bolos e taças
   const lace = std(0xffffff, 0.8);
-  for (const [x, z, w] of [[-12, -4, 6], [12, -4, 6], [-11, 6, 5], [11, 6, 5]] as const) {
+  for (const [x, z, w] of [[-12, -4, 6], [12, -4, 6], [-13, 9, 5], [13, 9, 5]] as const) {
     const tg = group(set, [x, GROUND, z]);
     add(tg, cached('bqTable', () => new RoundedBox(1, 0.06)), lace, [0, 0.9, 0], { s: [w, 0.12, 1.6] });
     add(tg, cached('bqCloth', () => new THREE.BoxGeometry(1, 0.8, 1)), std(0xffd0e0, 0.8), [0, 0.45, 0], { s: [w - 0.1, 1, 1.5] });

@@ -357,6 +357,12 @@ export class BattleScene {
         case 'cannon': this.first('cannon', 'O <b>Capitão</b> atira balas de chocolate: o doce fica tonto e vai para trás.', '#ff8fb3'); break;
         case 'ram': this.first('ram', 'O barco empurra o que estiver na frente. Doces pesados seguram mais!', '#ffd36b'); break;
         case 'sink': this.hud.toast('<b>O barco afundou!</b> Ele vai voltar a pé, mais rápido e sem a casca do barco.', '#c8a8ff', 3.5); break;
+        // ── Mundo Secreto III ──
+        case 'spinWarn': this.first('spin', 'Olha a seta: <b>a mesa vai girar!</b> Os doces parados mudam de faixa junto com ela.', '#ffd36b'); break;
+        case 'manjarWave': this.first('manjar', 'O <b>Manjar</b> tremeu e soltou uma onda geladinha: a faixa toda ficou lenta.', '#e8f4ff'); break;
+        case 'flyEat': this.first('flyeat', 'A <b>Mosca</b> comeu um torrão que ninguém pegou! Pegue o açúcar rapidinho.', '#ff8fb3'); break;
+        case 'serve': this.first('serve', 'A <b>Formiga-Garçom</b> carrega doces mais rápido. Derrube antes que saia da mesa!', '#ff8fb3'); break;
+        case 'kingSpin': this.first('kingspin', 'O <b>Rei Escaravelho</b> bateu o garfo: ele manda a mesa girar quando quer!', '#ffd36b'); break;
         // ── Mundo Secreto II ──
         case 'caveWarn': this.first('cave', 'O teto vai <b>desmoronar</b> onde tem o X! Doce atingido fica soterrado um tempinho; em casa vazia a pedra vira açúcar.', '#e8a860'); break;
         case 'caveIn': if (ev.kind === 'shield') this.first('shield', 'A <b>Rapadura</b> aguentou a pedrada e ainda deu açúcar!', '#ffd36b'); else if (ev.kind === 'sugar') this.first('rocksugar', 'Pedra de rapadura em casa vazia vira <b>açúcar</b>. Pegue o torrão!', '#ffd36b'); break;
@@ -519,6 +525,14 @@ class Tutor {
     if (lv === '7-2') this.once('gengibre', () => hud.toast('O <b>Boneco de Gengibre</b> joga um disco que vai e volta, acertando todo mundo duas vezes.', '#e8b870', 5));
     if (lv === '7-3') this.once('biscoitoSorte', () => hud.toast('O <b>Biscoito da Sorte</b> se abre de vez em quando com uma surpresa: açúcar, estrelinhas ou pressa!', '#ffd36b', 6));
     if (lv === '7-4') this.once('macaron', () => hud.toast('O <b>Macaron</b> morde forte quem chega bem perto. E chegou o <b>Trem de Biscoito</b>!', '#ffb8d0', 6));
+    if (lv === '81-1') {
+      this.once('spin', () => hud.toast('No banquete a <b>mesa gira</b>: de tempos em tempos todos os doces parados passam para a faixa vizinha. Espalhe defesas por todas!', '#ffd36b', 7));
+      this.once('trufa', () => hud.toast('Você ganhou a <b>Trufa de Chocolate</b>: tiro lento e fortíssimo na formiga mais forte!', '#c8905a', 5));
+    }
+    if (lv === '81-2') this.once('manjar', () => hud.toast('O <b>Manjar de Coco</b> solta ondas que deixam a faixa toda lenta.', '#e8f4ff', 5));
+    if (lv === '81-3') this.once('sonho', () => hud.toast('O <b>Sonho</b> demora, mas faz torrões dourados que valem o dobro.', '#ffd36b', 5));
+    if (lv === '81-4') this.once('pave', () => hud.toast('O <b>Pavê</b> é a muralha mais pesada: precisa de cinco formigas para levar!', '#c8905a', 5));
+    if (lv === '81-5') this.once('spin5', () => hud.toast('Aqui a mesa gira <b>mais vezes</b>. Doces em todas as faixas!', '#ffd36b', 6));
     if (lv === '51-1') {
       this.once('cave', () => hud.toast('Na caverna o teto <b>desmorona</b>: onde aparecer o X vai cair uma pedra de rapadura. Em casa vazia ela vira açúcar!', '#e8a860', 7));
       this.once('balaDeCoco', () => hud.toast('Você ganhou a <b>Bala de Coco</b>: o tiro atravessa duas formigas!', '#fff0f4', 5));

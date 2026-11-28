@@ -976,3 +976,18 @@
 .node.boss .spoon.bug.mole { animation: mole-pop 2.2s ease-in-out infinite; }
 @keyframes mole-pop { 0%, 60%, 100% { transform: translateY(0); } 70% { transform: translateY(.3em) scaleY(.85); } 85% { transform: translateY(-.15em); } }
 @media (prefers-reduced-motion: reduce) { .node.boss .spoon.bug.mole { animation: none; } }
+
+/* ═══════════════════ Mundo Secreto III · O Banquete Proibido ═══════════════════ */
+.map[data-world="81"] { background: radial-gradient(ellipse at 50% -10%, rgba(255, 230, 150, .45), rgba(255, 230, 150, 0) 55%), linear-gradient(#3a0a4a, #6a1a6a 45%, #8a2a6a 75%, #4a0a3a); }
+.map[data-world="81"] .wname .ribbon { background: linear-gradient(#ffd040, #b08010); text-shadow: 0 .08em 0 #5a3a00; filter: drop-shadow(0 .2em 0 #5a3a00); }
+.map[data-world="81"] .node:not(.won):not(.locked):not(.boss) .disc { background: radial-gradient(circle at 38% 30%, #fff0f8, #e85a9a 45%, #a01a5a); box-shadow: 0 .32em 0 #5a0a3a, 0 .55em .8em rgba(30, 0, 30, .45), inset 0 -.3em 0 rgba(0, 0, 0, .1), inset 0 0 0 .22em rgba(255, 230, 150, .6); }
+.map[data-world="81"] .node:not(.won):not(.locked):not(.boss) .disc b { text-shadow: 0 .07em 0 #5a0a3a; }
+.map[data-world="81"] .node.boss:not(.won):not(.locked) .disc { background: radial-gradient(circle at 38% 30%, #fff8d8, #ffd040 45%, #a87810); box-shadow: 0 .36em 0 #5a3a00, 0 .6em .9em rgba(30, 0, 30, .5), inset 0 0 0 .25em rgba(255, 255, 255, .6); }
+.map[data-world="81"] .node.boss:not(.won):not(.locked) .disc b { text-shadow: 0 .07em 0 #5a3a00; }
+.map[data-world="81"] .dot.on { background: #ffd040; }
+.map[data-world="81"] .wname .prog, .map[data-world="81"] .node .nm { color: #fff4dc; text-shadow: 0 .06em 0 rgba(0, 0, 0, .6); }
+.sparks81 { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(circle, rgba(255, 230, 150, .95) 0 1.6px, transparent 2.4px), radial-gradient(circle, rgba(255, 180, 220, .8) 0 1.2px, transparent 1.8px); background-size: 130px 130px, 180px 180px; animation: sparks81 18s linear infinite; }
+@keyframes sparks81 { to { background-position: 40px 520px, -40px 540px; } }
+.node.boss .spoon.bug.scarab { animation: scarab 2.6s ease-in-out infinite; }
+@keyframes scarab { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg) translateY(-.06em); } }
+@media (prefers-reduced-motion: reduce) { .sparks81, .node.boss .spoon.bug.scarab { animation: none; } }

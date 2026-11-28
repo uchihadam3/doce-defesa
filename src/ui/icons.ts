@@ -208,6 +208,11 @@ export const I = {
   gem: S(
     '<path d="M12 3l3 5-3 13-3-13z" fill="#ff8ac8" stroke="#a83a7a" stroke-width="1" stroke-linejoin="round"/><path d="M7 7l2 1 3 13-7-9z" fill="#8ac8ff" stroke="#3a7aa8" stroke-width="1" stroke-linejoin="round"/><path d="M17 7l-2 1-3 13 7-9z" fill="#c8a8ff" stroke="#6a4aa8" stroke-width="1" stroke-linejoin="round"/><path d="M12 5l1 3h-2z" fill="#fff" opacity=".8"/>',
   ),
+  scarab: S(
+    '<ellipse cx="12" cy="14.6" rx="7" ry="6.4" fill="#e8b020" stroke="#6a4a08" stroke-width="1.2"/><path d="M12 8.4v12.4" stroke="#6a4a08" stroke-width="1"/><circle cx="12" cy="7.6" r="3.2" fill="#e8b020" stroke="#6a4a08" stroke-width="1.1"/>' +
+      '<path d="M9.4 5l.8-2.4 1.8 1.6 1.8-1.6.8 2.4z" fill="#ffd040" stroke="#a87a10" stroke-width=".8" stroke-linejoin="round"/><circle cx="9.2" cy="13" r="1" fill="#e8203a"/><circle cx="14.8" cy="13" r="1" fill="#20c86a"/>' +
+      '<path d="M5.4 12l-2.4-1M5.2 16l-2.6.6M18.6 12l2.4-1M18.8 16l2.6.6" stroke="#6a4a08" stroke-width="1.2" stroke-linecap="round"/>',
+  ),
   mole: S(
     '<ellipse cx="12" cy="15" rx="7.6" ry="6" fill="#7a6a7a" stroke="#3a2a3a" stroke-width="1.2"/><path d="M6.6 9.6a5.4 4 0 0 1 10.8 0z" fill="#ffc820" stroke="#a87a10" stroke-width="1"/>' +
       '<circle cx="9.6" cy="12.6" r="1.8" fill="#c8e8ff" stroke="#3a2a1a" stroke-width=".9"/><circle cx="14.4" cy="12.6" r="1.8" fill="#c8e8ff" stroke="#3a2a1a" stroke-width=".9"/><circle cx="12" cy="15.6" r="1.3" fill="#ff8ab0"/>' +
