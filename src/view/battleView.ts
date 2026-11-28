@@ -1,16 +1,26 @@
 /**
  * Liga a simulação ao palco: cria/remove atores, desenha tiros, torrões e fatias,
  * e transforma cada evento em animação, efeito e som.
+ * Mundo 2: curvas da trilha, rastro de cheiro, farelo de paçoca, pipoca em arco, espátula,
+ * Tamanduá e a Dona Lagarta.
  */
 import * as THREE from 'three';
-import type { Battle, BattleEvent, CubeE, SweetE } from '../sim/battle';
-import type { SweetId } from '../data/defs';
+import type { Battle, BattleEvent, CubeE, ShotE, SweetE } from '../sim/battle';
+import type { SweetId, Turn } from '../data/defs';
 import { audio, type SfxId } from '../audio';
 import { AntActor, SweetActor, type Ctx } from './actors';
 import { Fx } from './fx';
-import { buildCake, buildCube, buildShot, type CakeModel } from './models';
-import { clamp, damp, lerp, outBack, R, TEX, V3 } from './kit';
+import { buildCake, buildCube, buildShot, buildSweet, type CakeModel } from './models';
+import { buildSpatula, buildTamandua, crumbGeo, M2, TEX2, type TamanduaModel } from './models2';
+import { add, cached, clamp, damp, easeInOut, glossy, lerp, outBack, R, SPH, TEX, V3 } from './kit';
 import { colX, rowZ, type Stage } from './stage';
+
+interface SpatAnim { a: SweetActor; spat: THREE.Group; blade: THREE.Group; from: THREE.Vector3; to: THREE.Vector3; t: number; landed: boolean }
+interface TamAnim { row: number; t: number; m: TamanduaModel; tongue: THREE.InstancedMesh; tip: THREE.Mesh; flung: Set<number>; licked: boolean }
+interface CrumbVis { im: THREE.InstancedMesh; offs: Float32Array }
+
+const TONGUE_N = 240;
+const CRUMB_N = 140;
 
 export class BattleView {
   fx: Fx;
@@ -23,6 +33,17 @@ export class BattleView {
   time = 0;
   /** ponto na tela para onde os torrões voam (o pote de açúcar da HUD) */
   sugarTarget: () => { x: number; y: number } = () => ({ x: 40, y: 40 });
+  // ── Mundo 2 ──
+  private turnMarks: { g: THREE.Group; dots: THREE.InstancedMesh; pts: THREE.Vector3[]; base: number[] }[] = [];
+  private scent: THREE.Mesh[] = [];
+  private crumbVis = new Map<number, CrumbVis>();
+  private spats: SpatAnim[] = [];
+  private tams: TamAnim[] = [];
+  private ghost: { g: THREE.Group; type: SweetId; mat: THREE.MeshBasicMaterial } | null = null;
+  private ghostT = 0;
+  private pickedId = -1;
+  private chirpCd = 0;
+  private ambT = R(6, 12);
 
   constructor(public stage: Stage, public b: Battle, public hats: Partial<Record<SweetId, boolean>> = {}) {
     stage.world.add(this.root);
@@ -34,6 +55,7 @@ export class BattleView {
     stage.setLanes(b.level.rows);
     for (const s of b.sweets) this.addSweet(s);
     for (const sl of b.slices) if (sl.state === 'lost') this.cake.slices[sl.i].g.visible = false;
+    for (const t of b.level.turns ?? []) if (b.level.rows.includes(t.row) && b.level.rows.includes(t.to)) this.addTurn(t);
   }
 
   dispose() {
@@ -66,25 +88,37 @@ export class BattleView {
         }
         case 'cant': this.sfx('cant', ev.col); break;
         case 'shoot': {
+          const pop = ev.shot.kind === 'pop';
           this.sweets.get(ev.s.id)?.onAttack();
           const g = buildShot(ev.shot.kind);
-          g.position.copy(this.wpos(ev.shot.x, ev.s.z, ev.s.type === 'cupcake' ? 0.82 : 0.5));
+          g.position.copy(this.wpos(pop ? ev.shot.x0 ?? ev.shot.x : ev.shot.x, ev.s.z, ev.s.type === 'cupcake' ? 0.82 : pop ? 0.75 : 0.5));
           this.root.add(g);
           this.shots.set(ev.shot.id, g);
-          this.sfx(ev.s.type === 'cupcake' ? 'cupcake_shoot' : 'beijinho_shoot', ev.s.x, 0.7);
+          this.sfx(ev.s.type === 'cupcake' ? 'cupcake_shoot' : pop ? 'pop_shoot' : 'beijinho_shoot', ev.s.x, 0.7);
           if (ev.s.type === 'cupcake') fx.sprinkles(this.wpos(ev.s.x + 0.1, ev.s.z, 0.9), 3);
+          if (pop) { fx.puff(this.wpos(ev.s.x, ev.s.z, 0.8), 0xffffff, 3, 0.35); fx.sparkle(this.wpos(ev.s.x, ev.s.z, 0.85), new THREE.Color(3, 2.6, 1.6), 2, 0.2); }
           break;
         }
         case 'shotHit': {
-          const p = this.wpos(ev.a.x, ev.a.z, ev.a.kind === 'sargento' ? 0.9 : 0.35);
-          if (ev.shot.kind === 'sprinkle') { fx.sprinkles(p, 6); this.sfx('sprinkle_hit', ev.a.x, 0.6); }
+          const lag = ev.a.kind === 'lagarta';
+          const p = this.wpos(ev.a.x, ev.a.z, ev.a.kind === 'sargento' ? 0.9 : lag ? (ev.a.lagPhase === 'fly' ? 1.1 : 0.6) : 0.35);
+          const act = this.ants.get(ev.a.id);
+          const leaf = ev.a.kind === 'sauva' && act && !act.capGone;
+          if (leaf) {
+            // a folha segura o tiro: papel amassado, pedacinhos verdes
+            act!.leafHit();
+            const lp = p.clone().add(new V3(-0.25, 0.25, 0));
+            fx.bits(lp, [0x5cb83a, 0x9fe060, 0x3a8a2a], 5, 1.2, 0.03, M2.leafGreen());
+            this.sfx('leaf_block', ev.a.x, 0.5, R(0.9, 1.15));
+            if (ev.shot.kind === 'sprinkle') fx.sprinkles(lp, 2); else fx.coco(lp, 3);
+          } else if (ev.shot.kind === 'sprinkle') { fx.sprinkles(p, 6); this.sfx('sprinkle_hit', ev.a.x, 0.6); }
           else { fx.coco(p, 8); this.sfx('coconut_hit', ev.a.x, 0.6); }
           if (ev.a.kind === 'sargento' && ev.a.shield) { fx.sparkle(p, new THREE.Color(2.5, 2.5, 2.8), 2, 0.2); this.sfx('boss_clang', ev.a.x, 0.35, R(1.2, 1.5)); }
           break;
         }
         case 'hit': this.ants.get(ev.a.id)?.onHit(); this.sfx('ant_hit', ev.a.x, 0.35); break;
         case 'capPop': this.ants.get(ev.a.id)?.popCap(fx); this.sfx('cap_pop', ev.a.x); break;
-        case 'die': this.sfx(ev.a.kind === 'sargento' ? 'boss_defeat' : 'ant_die', ev.a.x); break;
+        case 'die': this.sfx(ev.a.kind === 'sargento' || ev.a.kind === 'lagarta' ? 'boss_defeat' : 'ant_die', ev.a.x); break;
         case 'grab': {
           this.sfx(ev.s.type === 'paoDeMel' ? 'paodemel_grunt' : 'ant_grab', ev.a.x, 0.6);
           if (ev.s.grabbers.length === 1) this.sfx('sweet_scared', ev.s.x, 0.5);
@@ -108,13 +142,14 @@ export class BattleView {
         case 'cubeGone': { const v = this.cubes.get(ev.c.id); if (v) { fx.puff(v.g.position, 0xffffff, 3, 0.3); v.g.removeFromParent(); this.cubes.delete(ev.c.id); } break; }
         case 'puff': this.sweets.get(ev.s.id)?.onPuff(); this.sfx('algodao_puff', ev.s.x, 0.6); fx.sparkle(this.wpos(ev.s.x, ev.s.z, 1.0), new THREE.Color(3, 2, 2.6), 4, 0.3); break;
         case 'wake': this.sfx('brigadeiro_wake', ev.s.x); fx.icon(TEX.alert, this.wpos(ev.s.x, ev.s.z, 0.95), 0.25, 0.6, 0.4); break;
-        case 'roll': this.sfx('brigadeiro_roll', ev.s.x); fx.puff(this.wpos(ev.s.x, ev.s.z, 0.1), 0xffffff, 4, 0.4); break;
-        case 'bowl': this.sfx('bowling_hit', ev.a.x, 1, R(0.9, 1.15)); fx.choc(this.wpos(ev.a.x, ev.a.z, 0.3), 6); this.stage.kick(0.25); break;
+        case 'roll': this.sfx('brigadeiro_roll', ev.s.x); fx.puff(this.wpos(ev.s.x, ev.s.z, 0.1), 0xffffff, 4, 0.4); if (ev.s.type === 'brigPacoca') fx.crumbs(this.wpos(ev.s.x, ev.s.z, 0.2), 8); break;
+        case 'bowl': this.sfx('bowling_hit', ev.a.x, 1, R(0.9, 1.15)); fx.choc(this.wpos(ev.a.x, ev.a.z, 0.3), 6); if (ev.s.type === 'brigPacoca') fx.crumbs(this.wpos(ev.a.x, ev.a.z, 0.3), 6); this.stage.kick(0.25); break;
         case 'boom': {
           const p = this.wpos(ev.x, ev.row, 0.25);
           const a = this.sweets.get(ev.s.id);
           if (a) { a.dispose(); this.sweets.delete(ev.s.id); }
           fx.ring(p, 0x6a3a1e, 3.2, 0.7); fx.puff(p.clone().add(new V3(0, 0.2, 0)), 0x7a4a2e, 8, 0.85); fx.choc(p.clone().add(new V3(0, 0.2, 0)), 24); fx.flash(p.clone().add(new V3(0, 0.4, 0)), new THREE.Color(2.4, 1.6, 0.8), 2.5); fx.sparkle(p.clone().add(new V3(0, 0.4, 0)), new THREE.Color(3.2, 2.4, 1.4), 8, 0.6);
+          if (ev.s.type === 'brigPacoca') fx.crumbs(p.clone().add(new V3(0, 0.3, 0)), 22, 2);
           this.sfx('brigadeiro_boom', ev.x); this.stage.kick(0.7);
           break;
         }
@@ -122,6 +157,7 @@ export class BattleView {
           const p = this.wpos(ev.s.x, ev.s.z, 0.5);
           // os dois antigos somem num brilho (o ator velho já foi removido no sync)
           fx.hearts(p, 12, 1.2); fx.confetti(p, 50); fx.ring(p, 0xffd36b, 2.4, 0.9); fx.sparkle(p, new THREE.Color(3.2, 2.8, 1.8), 16, 0.7); fx.flash(p, new THREE.Color(2.4, 2, 1.6), 2.4);
+          if (ev.s.type === 'brigPacoca') fx.crumbs(p, 14, 1.4);
           this.sfx('wedding_bells', ev.s.x); this.sfx('wedding_kiss', ev.s.x, 0.8);
           const a = this.sweets.get(ev.s.id); if (a) { a.pop = 0; a.sq.x = 0.3; }
           break;
@@ -142,10 +178,136 @@ export class BattleView {
         case 'bossSlam': { const p = this.wpos(ev.a.x - 0.6, ev.a.row, 0.1); fx.ring(p, 0xffffff, 4, 0.6, 0.7); fx.puff(p, 0xffffff, 8, 0.7); fx.sprinkles(p, 10); this.sfx('boss_slam', ev.a.x); this.stage.kick(1); break; }
         case 'bossWhistle': this.sfx('boss_whistle', ev.a.x); break;
         case 'bossFlick': { const a = this.sweets.get(ev.s.id); if (a) this.flyAway(a, new V3(-0.5, 4, R(-2, 2))); this.sfx('boss_clang', ev.a.x); this.sfx('whoosh', ev.a.x); break; }
-        case 'bossStun': this.sfx('boss_hurt', ev.a.x); this.stage.kick(0.5); break;
+        case 'bossStun': this.sfx('boss_hurt', ev.a.x); this.stage.kick(0.5); if (ev.a.kind === 'lagarta') fx.sparkle(this.wpos(ev.a.x, ev.a.z, 1.1), undefined, 6, 0.4); break;
         case 'bossAngry': this.sfx('boss_roar', ev.a.x); this.stage.kick(0.6); break;
         case 'bossDown': { const p = this.wpos(ev.a.x, ev.a.z, 1); fx.confetti(p, 60); fx.sparkle(p, undefined, 20, 1); this.stage.kick(0.8); break; }
         case 'dizzy': this.sweets.get(ev.s.id)?.onDizzy(); break;
+        // ───────── Mundo 2 ─────────
+        case 'spawn': {
+          if (ev.a.kind === 'batedora') this.sfx('scout_dash', ev.a.x, 0.45);
+          if (ev.a.kind === 'lagarta') { this.sfx('lagarta_laugh', ev.a.x); fx.sparkle(this.wpos(ev.a.x, ev.a.z, 0.9), new THREE.Color(2, 1, 3), 8, 0.6); }
+          if (ev.a.kind === 'grilo') this.sfx('cricket_chirp', ev.a.x, 0.35);
+          break;
+        }
+        case 'turn': {
+          // a formiga encontra a curva da trilha: um brilhinho no doce de açúcar
+          const p = this.wpos(ev.a.x - 0.2, (ev.from + ev.a.row) / 2, 0.15);
+          fx.sparkle(p, new THREE.Color(3, 2.2, 2.6), 2, 0.25);
+          this.sfx('ant_squeak', ev.a.x, 0.2, R(1.1, 1.4));
+          break;
+        }
+        case 'dodge': {
+          this.ants.get(ev.a.id)?.onDodge();
+          this.sweets.get(ev.s.id)?.onDodge();
+          fx.mist(this.wpos(ev.s.x + 0.4, ev.s.z, 0.3), 6);
+          fx.sparkle(this.wpos(ev.s.x, ev.s.z, 0.75), new THREE.Color(3, 3, 1.4), 3, 0.2);
+          this.sfx('lemon_dodge', ev.a.x, 0.7);
+          this.sfx('lemon_spray', ev.s.x, 0.45);
+          break;
+        }
+        case 'trail': {
+          this.sfx('trail_scent', 8, 0.45);
+          for (let i = 0; i < 6; i++) fx.sparkle(this.wpos(R(3, 8.5), ev.row, 0.1), new THREE.Color(3, 1.6, 2.4), 1, 0.2);
+          break;
+        }
+        case 'boing': {
+          this.sweets.get(ev.s.id)?.onBoing();
+          const p = this.wpos(ev.s.x, ev.s.z, 0.05);
+          fx.ring(p, 0xff5a8a, 1.8, 0.45, 0.7);
+          fx.sparkle(p.clone().add(new V3(0.3, 0.5, 0)), new THREE.Color(3, 1.4, 2), 5, 0.3);
+          fx.bits(p.clone().add(new V3(0, 0.4, 0)), [0xfff6fa, 0xffffff], 5, 1.3, 0.02, glossy(0xffffff, 0.3, 1));
+          this.sfx('boing', ev.s.x, 0.9, R(0.95, 1.1));
+          break;
+        }
+        case 'crumble': {
+          this.sweets.get(ev.s.id)?.onCrumble();
+          this.ants.get(ev.a.id)?.onStuck();
+          const p = this.wpos(ev.s.x, ev.s.z, 0.15);
+          fx.crumbs(p, 20, 1.6); fx.puff(p, 0xe8c898, 6, 0.5); fx.ring(p, 0xd9a466, 1.6, 0.5, 0.5);
+          this.sfx('crumble', ev.s.x); this.stage.kick(0.15);
+          break;
+        }
+        case 'rebuilt': {
+          this.sweets.get(ev.s.id)?.onRebuilt();
+          const p = this.wpos(ev.s.x, ev.s.z, 0.25);
+          fx.sparkle(p, new THREE.Color(3, 2.4, 1.6), 6, 0.35); fx.puff(p, 0xfff0d8, 4, 0.4);
+          this.sfx('place', ev.s.x, 0.5, 1.25);
+          break;
+        }
+        case 'crumbStuck': {
+          this.ants.get(ev.a.id)?.onStuck();
+          const p = this.wpos(ev.a.x, ev.a.z, 0.1);
+          fx.crumbs(p, 8, 0.9);
+          this.sfx('crumb_trap', ev.a.x, 0.7);
+          break;
+        }
+        case 'leafDrop': {
+          this.ants.get(ev.a.id)?.dropLeaf(fx);
+          fx.bits(this.wpos(ev.a.x - 0.2, ev.a.z, 0.5), [0x5cb83a, 0x9fe060], 6, 1.4, 0.03, M2.leafGreen());
+          this.sfx('leaf_drop', ev.a.x);
+          break;
+        }
+        case 'shove': {
+          this.ants.get(ev.a.id)?.onShove();
+          const sa = this.sweets.get(ev.s.id);
+          if (sa) { sa.wob.kick(-8); sa.sq.x = 0.75; }
+          const p = this.wpos(ev.s.x + 0.35, ev.s.z, 0.3);
+          fx.puff(p, 0xffffff, 5, 0.5); fx.icon(TEX.dizzy, p.clone().add(new V3(0, 0.3, 0)), 0.22, 0.5, 0.6);
+          fx.puff(this.wpos(ev.s.x, ev.s.z, 0.05), 0xe8d0b0, 4, 0.4);
+          this.sfx('soldier_shove', ev.a.x); this.stage.kick(0.3);
+          break;
+        }
+        case 'hop': {
+          fx.puff(this.wpos(ev.a.x, ev.a.z, 0.05), 0xf0e0c8, 4, 0.4);
+          this.sfx('cricket_jump', ev.a.x, 0.8);
+          break;
+        }
+        case 'moved': this.spatula(ev.s, ev.fromRow, ev.fromCol); break;
+        case 'popLand': {
+          const p = this.wpos(ev.x, ev.row, 0.12);
+          fx.popBurst(p);
+          this.sfx('pop_land', ev.x, 0.7, R(0.9, 1.15));
+          break;
+        }
+        case 'tamandua': this.tamandua(ev.row); break;
+        case 'munchStart': {
+          this.sweets.get(ev.s.id)?.onMunch();
+          this.sfx('munch', ev.a.x, 0.9);
+          this.sfx('sweet_scared', ev.s.x, 0.6);
+          break;
+        }
+        case 'munch': {
+          const p = this.wpos(ev.s.x, ev.s.z, 0.3);
+          const a = this.sweets.get(ev.s.id);
+          if (a) { a.dispose(); this.sweets.delete(ev.s.id); }
+          fx.bits(p, [0x4a2414, 0xffb3c8, 0xfff4ec, 0xd9a466], 12, 1.5, 0.04); fx.puff(p, 0xffffff, 5, 0.5); fx.hearts(this.wpos(ev.a.x + 0.3, ev.a.z, 1.2), 2, 0.8);
+          this.sfx('munch', ev.a.x, 0.7); this.sfx('lagarta_laugh', ev.a.x, 0.8);
+          break;
+        }
+        case 'cocoon': {
+          const p = this.wpos(ev.a.x, ev.a.z, 0.4);
+          fx.ring(p, 0xc8a0ff, 3, 0.9, 0.6); fx.sparkle(p.clone().add(new V3(0, 0.5, 0)), new THREE.Color(2.4, 1.8, 3.2), 14, 0.8); fx.puff(p, 0xf4e8ff, 8, 0.7);
+          this.sfx('cocoon', ev.a.x); this.stage.kick(0.3);
+          break;
+        }
+        case 'hatch': {
+          const p = this.wpos(ev.a.x, ev.a.z, 0.8);
+          fx.flash(p, new THREE.Color(2.6, 1.8, 3), 4); fx.ring(p, 0xffd0f0, 4, 0.9, 0.7);
+          fx.bits(p, [0xf6eeff, 0xe8d8ff, 0xffffff], 18, 2.2, 0.05, glossy(0xf6eeff, 0.4, 0.6));
+          fx.sparkle(p, new THREE.Color(3, 2.4, 3), 22, 1.1); fx.confetti(p, 24);
+          this.sfx('cocoon_hatch', ev.a.x); this.sfx('butterfly_flap', ev.a.x, 0.8); this.stage.kick(0.6);
+          break;
+        }
+        case 'flyTurn': {
+          this.sfx('butterfly_flap', ev.a.x, 0.6);
+          fx.sparkle(this.wpos(ev.a.x, ev.from, 1.1), new THREE.Color(3, 2, 2.8), 5, 0.5);
+          break;
+        }
+        case 'pollen': {
+          fx.pollen(rowZ(ev.row), colX(Math.max(-0.4, ev.a.x - 3.5)), colX(ev.a.x), 1.4);
+          this.sfx('butterfly_pollen', ev.a.x);
+          break;
+        }
         default: break;
       }
     }
@@ -179,12 +341,243 @@ export class BattleView {
     setTimeout(() => { fx.sprinkles(c.clone().add(new V3(0, 0.2, 0)), 30); this.stage.kick(0.5); }, 600);
   }
 
+  // ───────────────────────── Mundo 2: trilhas que fazem curva ─────────────────────────
+  /** um caminho de confeitos de açúcar com uma seta, da casa (row,col) até a faixa nova */
+  private addTurn(t: Turn) {
+    const g = new THREE.Group();
+    const z0 = rowZ(t.row), z1 = rowZ(t.to), x0 = colX(t.col) + 0.5, x1 = colX(t.col) - 0.62;
+    const curve = new THREE.CubicBezierCurve3(new V3(x0, 0.05, z0), new V3(x0 - 0.5, 0.05, z0), new V3(x1 + 0.35, 0.05, z1 + (z0 - z1) * 0.15), new V3(x1, 0.05, z1));
+    const N = 11;
+    const pts = curve.getSpacedPoints(N + 1).slice(0, N);
+    const dots = new THREE.InstancedMesh(cached('turnDot', () => new THREE.SphereGeometry(0.055, 12, 8)), glossy(0xffffff, 0.2, 1, { emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.12 }), N);
+    const cols = [0xff6f9a, 0xfff4f8, 0xffd84d, 0xfff4f8, 0x8fd8ff, 0xfff4f8];
+    const base: number[] = [];
+    const c = new THREE.Color();
+    pts.forEach((_, i) => { dots.setColorAt(i, c.set(cols[i % cols.length])); base.push(lerp(0.7, 1.15, i / N)); });
+    dots.castShadow = true;
+    g.add(dots);
+    // seta de bala: triângulo arredondado na ponta, apontando para a faixa nova
+    const tip = curve.getPoint(1), tan = curve.getTangent(1);
+    const arrow = new THREE.Group();
+    const sh = new THREE.Shape(); sh.moveTo(0.22, 0); sh.quadraticCurveTo(0.05, 0.13, -0.12, 0.2); sh.quadraticCurveTo(-0.06, 0, -0.12, -0.2); sh.quadraticCurveTo(0.05, -0.13, 0.22, 0);
+    add(arrow, cached('turnArrow', () => { const ge = new THREE.ExtrudeGeometry(sh, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.02, bevelSize: 0.02, bevelSegments: 2 }); ge.rotateX(-Math.PI / 2); return ge; }), glossy(0xff5a8a, 0.2, 1, { emissive: new THREE.Color(0xff2a6a), emissiveIntensity: 0.25 }), [0, 0, 0]);
+    add(arrow, cached('turnArrowW', () => new THREE.SphereGeometry(0.035, 8, 6)), M2.shine(), [0.02, 0.07, -0.05], { cast: false });
+    arrow.position.copy(tip).add(new V3(0, 0, 0)); arrow.rotation.y = Math.atan2(-tan.z, tan.x);
+    g.add(arrow);
+    // brilho suave por baixo (lê bem na madeira)
+    const glow = new THREE.Mesh(cached('turnGlow', () => new THREE.PlaneGeometry(1, 1)), new THREE.MeshBasicMaterial({ map: TEX.glow, color: new THREE.Color(1, 0.55, 0.75), transparent: true, opacity: 0.35, depthWrite: false, blending: THREE.AdditiveBlending }));
+    glow.rotation.x = -Math.PI / 2; glow.position.set((x0 + x1) / 2, 0.02, (z0 + z1) / 2); glow.scale.set(1.6, Math.abs(z1 - z0) + 0.9, 1);
+    g.add(glow);
+    this.root.add(g);
+    this.turnMarks.push({ g, dots, pts, base });
+  }
+
+  // ───────────────────────── Mundo 2: espátula ─────────────────────────
+  private spatula(s: SweetE, fromRow: number, fromCol: number) {
+    const a = this.sweets.get(s.id);
+    if (!a) return;
+    a.picked = false;
+    const sp = buildSpatula();
+    sp.root.scale.setScalar(1.6);
+    this.root.add(sp.root);
+    const from = this.wpos(fromCol, fromRow, 0), to = this.wpos(s.col, s.row, 0);
+    a.override = from.clone();
+    this.spats.push({ a, spat: sp.root, blade: sp.blade, from, to, t: 0, landed: false });
+    this.fx.sparkle(from.clone().add(new V3(0, 0.4, 0)), new THREE.Color(2.6, 2.8, 3), 4, 0.3);
+  }
+  private updateSpatulas(dt: number) {
+    for (let i = this.spats.length - 1; i >= 0; i--) {
+      const S = this.spats[i];
+      S.t += dt;
+      const t = S.t, sp = S.spat;
+      const P = new V3();
+      // 0–.22 desce e escorrega por baixo · .22–.38 levanta · .38–.78 viaja em arco · .78–.95 inclina e solta · depois sobe e some
+      let blade = new V3(), tilt = 0, sweetOn = true;
+      if (t < 0.22) { const u = easeInOut(t / 0.22); blade.copy(S.from).add(new V3(lerp(-0.9, -0.05, u), lerp(0.9, 0.04, u), 0)); tilt = lerp(-0.5, -0.12, u); P.copy(S.from); }
+      else if (t < 0.38) { const u = easeInOut((t - 0.22) / 0.16); blade.copy(S.from).add(new V3(-0.05, lerp(0.04, 0.55, u), 0)); tilt = lerp(-0.12, 0.05, u); }
+      else if (t < 0.78) { const u = easeInOut((t - 0.38) / 0.4); blade.lerpVectors(S.from, S.to, u).add(new V3(-0.05, 0.55 + Math.sin(u * Math.PI) * 0.6, 0)); tilt = 0.05 + Math.sin(u * Math.PI * 2) * 0.06; }
+      else if (t < 0.95) { const u = (t - 0.78) / 0.17; blade.copy(S.to).add(new V3(-0.05 - u * 0.2, 0.55 - u * 0.15, 0)); tilt = lerp(0.05, 0.6, u); sweetOn = u < 0.35; }
+      else { const u = clamp((t - 0.95) / 0.35, 0, 1); blade.copy(S.to).add(new V3(-0.25 - u * 0.5, 0.4 + u * 1.2, 0)); tilt = 0.6; sweetOn = false; sp.scale.setScalar(1.6 * (1 - u * u) + 0.001); }
+      sp.position.copy(blade); sp.rotation.set(0, Math.PI / 2, tilt);
+      if (sweetOn && t >= 0.22) S.a.override = blade.clone().add(new V3(0.05, 0.02, 0));
+      else if (!sweetOn) {
+        // pulinho até a casa nova
+        const u = clamp((t - 0.84) / 0.3, 0, 1);
+        const top = S.to.clone().add(new V3(-0.1, 0.4, 0));
+        S.a.override = top.lerp(S.to, u); S.a.override.y = 0.4 * (1 - u) + Math.sin(u * Math.PI) * 0.35;
+        if (u >= 1 && !S.landed) { S.landed = true; S.a.sq.x = 0.6; this.fx.puff(S.to.clone().add(new V3(0, 0.1, 0)), 0xffffff, 5, 0.45); this.fx.sparkle(S.to.clone().add(new V3(0, 0.4, 0)), undefined, 4, 0.3); this.sfx('sweet_land', S.a.s.x, 0.6); }
+      }
+      if (S.landed && t > 1.3) { S.a.override = null; sp.removeFromParent(); this.spats.splice(i, 1); }
+    }
+  }
+
+  /** prévia da espátula: um fantasminha do doce na casa de destino (null esconde) */
+  previewMove(fromRow: number, fromCol: number, toRow: number, toCol: number | null) {
+    const reset = toCol == null && fromRow === 0 && fromCol === 0 && toRow === 0;
+    const s = reset ? null : this.b.grid[fromRow]?.[fromCol] ?? null;
+    // o doce de origem fica levantadinho
+    const want = s ? s.id : -1;
+    if (want !== this.pickedId) { const old = this.sweets.get(this.pickedId); if (old) old.picked = false; this.pickedId = want; }
+    const src = this.sweets.get(want); if (src) src.picked = true;
+    if (!s || toCol == null) { if (this.ghost) this.ghost.g.visible = false; return; }
+    if (!this.ghost || this.ghost.type !== s.type) {
+      this.ghost?.g.removeFromParent();
+      const m = buildSweet(s.type);
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false });
+      m.root.traverse((o) => { const mm = o as THREE.Mesh; if (mm.isMesh) { mm.material = mat; mm.castShadow = false; } else if ((o as THREE.Sprite).isSprite) o.visible = false; });
+      this.root.add(m.root);
+      this.ghost = { g: m.root, type: s.type, mat };
+    }
+    const ok = this.b.canMove(fromRow, fromCol, toRow, toCol);
+    this.ghost.mat.color.set(ok === 'wed' ? 0xffd36b : ok === 'ok' ? 0xd8fff0 : 0xff8fa8);
+    this.ghost.g.visible = true;
+    this.ghost.g.position.copy(this.wpos(toCol, toRow, 0));
+    this.ghost.g.rotation.y = this.stage.portrait ? -1.15 : 0.5;
+  }
+
+  // ───────────────────────── Mundo 2: Tamanduá ─────────────────────────
+  private tamandua(row: number) {
+    const m = buildTamandua();
+    this.root.add(m.root);
+    const tongue = new THREE.InstancedMesh(cached('tongueS', () => new THREE.SphereGeometry(0.075, 10, 8)), M2.tongue(), TONGUE_N);
+    tongue.count = 0; tongue.castShadow = true; tongue.frustumCulled = false;
+    this.root.add(tongue);
+    const tip = add(this.root, SPH(0.12, 16, 12), M2.tongue(), [0, 0, 0]);
+    tip.visible = false;
+    this.tams.push({ row, t: 0, m, tongue, tip, flung: new Set(), licked: false });
+    this.sfx('tamandua_call', 0);
+  }
+  private updateTamanduas(dt: number) {
+    for (let i = this.tams.length - 1; i >= 0; i--) {
+      const T = this.tams[i];
+      T.t += dt;
+      const t = T.t, m = T.m;
+      const z = rowZ(T.row);
+      // por cima do bolo nas faixas do meio; nas pontas pode chegar mais baixo
+      const hy = Math.abs(z) >= 1.9 ? 1.1 : 2.75;
+      const peek = t < 0.32 ? outBack(t / 0.32) : t > 1.55 ? 1 - easeInOut(clamp((t - 1.55) / 0.4, 0, 1)) : 1;
+      m.root.position.set(lerp(-11, -6.9, peek), lerp(hy - 1.6, hy, peek), z);
+      const look = Math.atan2(hy - 0.1, 2.4);
+      m.root.rotation.set(0, 0, -look * 0.75);
+      m.head.rotation.z = t < 0.32 ? Math.sin(t * 30) * 0.06 : t > 1.15 ? Math.sin(t * 14) * 0.05 : 0;
+      m.ears.forEach((e, k) => { e.rotation.z = Math.sin(t * 9 + k) * 0.25 + (t < 0.35 ? 0.4 : 0); });
+      const happy = t > 1.12;
+      m.face.eyes.scale.y = happy ? 0.15 : 1;
+      // língua: sai varrendo a faixa e volta
+      const out = t < 0.32 ? 0 : t < 0.74 ? easeInOut((t - 0.32) / 0.42) : t < 1.12 ? 1 - easeInOut((t - 0.74) / 0.38) : 0;
+      if (t >= 0.32 && !T.licked) { T.licked = true; this.sfx('tamandua_lick', 0); }
+      m.root.updateMatrixWorld(true);
+      const mouth = m.mouth.getWorldPosition(new V3()).sub(this.root.getWorldPosition(new V3()));
+      const tipX = lerp(mouth.x + 0.1, 4.85, out);
+      const end = new V3(tipX, 0.1, z);
+      const len = Math.max(0, tipX - mouth.x);
+      if (out > 0.002) {
+        const ctrl = new V3(Math.min(mouth.x + 0.6, tipX), 0.15, z);
+        const curve = new THREE.QuadraticBezierCurve3(mouth, ctrl, end);
+        const n = Math.min(TONGUE_N, Math.max(2, Math.floor((len + mouth.y) / 0.045)));
+        const d = new THREE.Object3D();
+        for (let k = 0; k < n; k++) { const u = k / (n - 1); curve.getPoint(u, d.position); d.position.y += Math.sin(u * 20 - t * 30) * 0.012 * u; const s = lerp(1.15, 0.85, u) * (1 + Math.sin(u * 40 - t * 25) * 0.04); d.scale.set(s, s * 0.75, s); d.updateMatrix(); T.tongue.setMatrixAt(k, d.matrix); }
+        T.tongue.count = n; T.tongue.instanceMatrix.needsUpdate = true;
+        T.tip.visible = true; T.tip.position.copy(end); T.tip.scale.set(1.2, 0.75, 1.3);
+        if (Math.random() < dt * 30) this.fx.sparkle(end.clone().add(new V3(0, 0.1, 0)), new THREE.Color(3, 2, 2.4), 1, 0.15);
+        // as formigas que a ponta alcança saem voando
+        for (const [id, act] of this.ants) {
+          if (T.flung.has(id) || act.a.kind === 'lagarta' || act.a.kind === 'sargento') continue;
+          if (Math.abs(act.a.row - T.row) > 0.01 && Math.abs(act.a.z - T.row) > 0.5) continue;
+          if (colX(act.a.x) <= tipX + 0.1) { T.flung.add(id); act.fling(out > 0.98 ? 1 : (t < 0.74 ? 1 : -1)); this.fx.puff(act.m.root.position.clone().add(new V3(0, 0.2, 0)), 0xffc8d8, 2, 0.35); }
+        }
+      } else { T.tongue.count = 0; T.tip.visible = false; }
+      if (t > 2.0) { m.root.removeFromParent(); T.tongue.removeFromParent(); T.tip.removeFromParent(); this.tams.splice(i, 1); }
+    }
+  }
+
+  // ───────────────────────── Mundo 2: rastros ─────────────────────────
+  private updateTrails(dt: number) {
+    const b = this.b;
+    // cheiro da batedora: faixa rosada brilhante
+    for (let r = 0; r < 5; r++) {
+      const left = b.trailUntil[r] - b.time;
+      const want = left > 0 ? clamp(left / 1.5, 0, 1) : 0;
+      let m = this.scent[r];
+      if (!m && want > 0) {
+        const tex = TEX2.scent();
+        m = add(this.root, cached('scentG', () => new THREE.PlaneGeometry(9.6, 0.42)), new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(1.2, 0.8, 1.1), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), [0.35, 0.03, rowZ(r) + 0.18], { r: [-Math.PI / 2, 0, 0], cast: false, recv: false });
+        this.scent[r] = m;
+      }
+      if (!m) continue;
+      const mat = m.material as THREE.MeshBasicMaterial;
+      mat.opacity = damp(mat.opacity, want * 0.7, 5, dt);
+      m.visible = mat.opacity > 0.01;
+      if (m.visible && Math.random() < dt * 5 * want) this.fx.sparkle(this.wpos(R(0, 8.8), r + 0.18, 0.08), new THREE.Color(3, 1.5, 2.3), 1, 0.08);
+    }
+    const tex = this.scent.find((x) => x)?.material as THREE.MeshBasicMaterial | undefined;
+    if (tex?.map) tex.map.offset.x -= dt * 0.12;
+    // farelo do brigadeiro de paçoca
+    const live = new Set<number>();
+    for (const c of b.crumbs) {
+      live.add(c.id);
+      let v = this.crumbVis.get(c.id);
+      if (!v) {
+        const im = new THREE.InstancedMesh(crumbGeo(), M2.crumb(), CRUMB_N);
+        im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false;
+        const offs = new Float32Array(CRUMB_N * 5);
+        for (let k = 0; k < CRUMB_N; k++) { offs[k * 5] = R(-0.06, 0.06); offs[k * 5 + 1] = R(-0.3, 0.3) * R(0.3, 1); offs[k * 5 + 2] = R(0.025, 0.055); offs[k * 5 + 3] = R(0, 6.28); offs[k * 5 + 4] = R(0, 1); }
+        im.setColorAt(0, new THREE.Color());
+        for (let k = 0; k < CRUMB_N; k++) im.setColorAt(k, new THREE.Color([0xffffff, 0xd8b088, 0xfff0d0][k % 3]));
+        this.root.add(im);
+        v = { im, offs };
+        this.crumbVis.set(c.id, v);
+      }
+      const x0 = colX(c.x0), x1 = colX(c.x1), len = Math.max(0, x1 - x0);
+      const n = Math.min(CRUMB_N, Math.floor(len * 15));
+      const fade = clamp((c.until - b.time) / 1.2, 0, 1);
+      const d = new THREE.Object3D();
+      for (let k = 0; k < n; k++) {
+        const o = v.offs;
+        d.position.set(x0 + (k / 15) + o[k * 5], 0.02, rowZ(c.row) + o[k * 5 + 1]);
+        d.rotation.set(o[k * 5 + 3], o[k * 5 + 3] * 2, 0);
+        // os mais novos acabaram de cair (crescem); todos encolhem quando o farelo vai sumindo
+        const grow = clamp((len - k / 15) * 3, 0, 1);
+        const sc = o[k * 5 + 2] * grow * clamp(fade * 1.4 - o[k * 5 + 4] * 0.4, 0, 1);
+        d.scale.set(sc, sc * 0.7, sc);
+        d.updateMatrix(); v.im.setMatrixAt(k, d.matrix);
+      }
+      v.im.count = n; v.im.instanceMatrix.needsUpdate = true;
+    }
+    for (const [id, v] of this.crumbVis) if (!live.has(id)) { v.im.removeFromParent(); v.im.dispose(); this.crumbVis.delete(id); }
+    // confeitos das curvas: uma onda de brilho correndo na direção da curva
+    for (const T of this.turnMarks) {
+      const d = new THREE.Object3D();
+      T.pts.forEach((p, k) => { const w = Math.max(0, Math.sin(this.time * 4 - k * 0.7)); d.position.copy(p).add(new V3(0, w * 0.05, 0)); d.scale.setScalar(T.base[k] * (1 + w * 0.35)); d.updateMatrix(); T.dots.setMatrixAt(k, d.matrix); });
+      T.dots.instanceMatrix.needsUpdate = true;
+      const arrow = T.g.children[1];
+      arrow.scale.setScalar(1 + Math.max(0, Math.sin(this.time * 4 - T.pts.length * 0.7)) * 0.25);
+    }
+  }
+
+  private updatePop(sh: ShotE, g: THREE.Group, dt: number) {
+    const u = clamp((sh.t ?? 0) / (sh.dur ?? 1), 0, 1);
+    const x0 = sh.x0 ?? sh.x, tx = sh.tx ?? sh.x;
+    const H = 1.0 + Math.abs(tx - x0) * 0.12;
+    g.position.set(colX(lerp(x0, tx, u)), lerp(0.75, 0.15, u) + Math.sin(u * Math.PI) * H, rowZ(sh.row));
+    g.rotation.x += dt * 9; g.rotation.z += dt * 13;
+    g.scale.setScalar(1 + Math.sin(u * Math.PI) * 0.25);
+    if (Math.random() < 0.6) this.fx.trail(g.position, [0xfff4dc, 0xffd36b, 0xffffff][Math.floor(R(0, 3))], 0.025);
+  }
+
   /** tempo de jogo e um quadro de animação */
   update(dt: number, simDt: number) {
     this.time += dt;
     const b = this.b;
     const facing = this.stage.portrait ? -1.15 : 0.5;
-    const ctx: Ctx = { time: this.time, facing, fx: this.fx, nearAnt: (s) => (b.ants.some((a) => a.row === s.row && a.x > s.x && a.x - s.x < 3.5 && a.state !== 'dead' && a.state !== 'dig' && a.state !== 'gone') ? 1 : 0) };
+    const live0 = (a: { state: string }) => a.state !== 'dead' && a.state !== 'dig' && a.state !== 'gone';
+    const ctx: Ctx = {
+      time: this.time, facing, fx: this.fx,
+      nearAnt: (s) => (b.ants.some((a) => a.row === s.row && a.x > s.x && a.x - s.x < 3.5 && live0(a)) ? 1 : 0),
+      closest: (s) => { let d = Infinity; for (const a of b.ants) if (a.row === s.row && a.x > s.x - 0.2 && live0(a)) d = Math.min(d, a.x - s.x); return d; },
+      sfx: (id, x, vol = 1) => { if (id === 'cricket_chirp') { if (this.chirpCd > 0) return; this.chirpCd = 2.5; } this.sfx(id as SfxId, x, vol); },
+    };
+    if (this.chirpCd > 0) this.chirpCd -= dt;
     // doces: sincroniza
     const live = new Set<number>();
     for (const s of b.sweets) {
@@ -193,7 +586,7 @@ export class BattleView {
     }
     for (const [id, a] of this.sweets) {
       if (!live.has(id) || a.s.state === 'gone') {
-        if (a.s.type === 'beijinho' || a.s.type === 'brigadeiro') { this.fx.sparkle(a.m.root.position.clone().add(new V3(0, 0.4, 0)), undefined, 4, 0.3); }
+        if (a.s.type === 'beijinho' || a.s.type === 'brigadeiro' || a.s.type === 'pacoca' || a.s.type === 'brigPacoca') { this.fx.sparkle(a.m.root.position.clone().add(new V3(0, 0.4, 0)), undefined, 4, 0.3); }
         a.dispose(); this.sweets.delete(id); continue;
       }
       a.update(simDt > 0 ? dt : 0.0001, ctx);
@@ -205,20 +598,23 @@ export class BattleView {
       if (!this.ants.has(a.id)) this.ants.set(a.id, new AntActor(a, this.root));
     }
     for (const [id, act] of this.ants) {
-      if (!liveA.has(id) || act.a.state === 'gone') {
-        if (act.a.state === 'dead' || act.a.hp <= 0) {
-          const p = act.m.root.position.clone(); p.y = 0.25;
-          this.fx.puff(p, 0xffffff, 6, act.a.kind === 'sargento' ? 1.5 : 0.55); this.fx.sparkle(p, undefined, 4); this.fx.bits(p, [0xffffff, 0xffe6ee], 5, 1.4, 0.03);
+      const flying = act.flingT >= 0 && act.flingT < 0.85;
+      if ((!liveA.has(id) || act.a.state === 'gone') && !flying) {
+        if (act.a.state === 'dead' || act.a.hp <= 0 || act.flingT >= 0) {
+          const p = act.m.root.position.clone(); p.y = Math.max(0.25, p.y);
+          const boss = act.a.kind === 'sargento' || act.a.kind === 'lagarta';
+          this.fx.puff(p, 0xffffff, 6, boss ? 1.5 : 0.55); this.fx.sparkle(p, undefined, 4); this.fx.bits(p, [0xffffff, 0xffe6ee], 5, 1.4, 0.03);
         }
         act.dispose(); this.ants.delete(id); continue;
       }
-      if (simDt > 0) act.update(dt, ctx);
+      if (simDt > 0 || flying) act.update(dt, ctx);
     }
     // tiros
     const liveS = new Set(b.shots.map((s) => s.id));
     for (const [id, g] of this.shots) {
       const sh = b.shots.find((s) => s.id === id);
       if (!liveS.has(id) || !sh) { g.removeFromParent(); this.shots.delete(id); continue; }
+      if (sh.kind === 'pop') { this.updatePop(sh, g, dt); continue; }
       g.position.x = colX(sh.x);
       g.position.y = damp(g.position.y, 0.42, 6, dt);
       g.rotation.x += dt * 14; g.rotation.y += dt * 9;
@@ -274,6 +670,16 @@ export class BattleView {
     cr.root.rotation.z = Math.sin(this.time * 1.6) * 0.05;
     cr.arms[0].rotation.z = Math.sin(this.time * 2) * 0.1 - 0.1;
     this.cake.cherry.rotation.y += dt;
+    // Mundo 2
+    this.updateTrails(dt);
+    this.updateSpatulas(dt);
+    this.updateTamanduas(dt);
+    if (this.ghost?.g.visible) { this.ghostT += dt; this.ghost.g.position.y = 0.06 + Math.sin(this.ghostT * 5) * 0.04; this.ghost.mat.opacity = 0.36 + Math.sin(this.ghostT * 7) * 0.08; }
+    // passarinhos do pomar de vez em quando
+    if (this.stage.worldId === 2 && simDt > 0) {
+      this.ambT -= dt;
+      if (this.ambT <= 0) { this.ambT = R(16, 30); this.sfx(Math.random() < 0.7 ? 'bird_morning' : 'branch_rustle', R(-2, 10), 0.28); }
+    }
     this.fx.update(dt);
   }
 }

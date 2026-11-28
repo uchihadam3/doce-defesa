@@ -1,8 +1,9 @@
 /** Partículas e efeitos: granulado, poeira, corações, confete, anéis, explosões. */
 import * as THREE from 'three';
 import { cached, glossy, MAT, R, sprite, sprMat, std, TEX, V3, SPRINKLE_COLORS } from './kit';
+import { crumbGeo, M2, popGeo, TEX2 } from './models2';
 
-interface P { obj: THREE.Object3D; v?: THREE.Vector3; spin?: THREE.Vector3; life: number; t: number; kind: 'bit' | 'sprite' | 'ring' | 'trail' | 'text'; grow?: number; r1?: number; sway?: number; twinkle?: boolean; bounce?: boolean; baseOp?: number; follow?: () => THREE.Vector3 }
+interface P { obj: THREE.Object3D; v?: THREE.Vector3; spin?: THREE.Vector3; life: number; t: number; kind: 'bit' | 'sprite' | 'ring' | 'trail' | 'text' | 'custom'; grow?: number; r1?: number; sway?: number; twinkle?: boolean; bounce?: boolean; baseOp?: number; follow?: () => THREE.Vector3; fn?: (p: P, dt: number, u: number) => void; floor?: number }
 
 export class Fx {
   list: P[] = [];
@@ -14,7 +15,9 @@ export class Fx {
       p.t += dt;
       const u = p.t / p.life;
       const o = p.obj;
-      if (p.kind === 'ring') {
+      if (p.fn) {
+        p.fn(p, dt, Math.min(1, u));
+      } else if (p.kind === 'ring') {
         o.scale.setScalar(0.2 + u * (p.r1 ?? 2));
         ((o as THREE.Mesh).material as THREE.MeshBasicMaterial).opacity = (p.baseOp ?? 0.6) * (1 - u) * (1 - u);
       } else if (p.kind === 'sprite' || p.kind === 'text') {
@@ -28,7 +31,8 @@ export class Fx {
         if (p.v) {
           p.v.y -= 9 * dt;
           o.position.addScaledVector(p.v, dt);
-          if (p.bounce && o.position.y < 0.03) { o.position.y = 0.03; p.v.y = Math.abs(p.v.y) * 0.35; p.v.x *= 0.6; p.v.z *= 0.6; if (p.spin) p.spin.multiplyScalar(0.5); }
+          const fl = p.floor ?? 0.03;
+          if (p.bounce && o.position.y < fl) { o.position.y = fl; p.v.y = Math.abs(p.v.y) * 0.35; p.v.x *= 0.6; p.v.z *= 0.6; if (p.spin) p.spin.multiplyScalar(0.5); }
         }
         if (p.spin) { o.rotation.x += p.spin.x * dt; o.rotation.y += p.spin.y * dt; o.rotation.z += p.spin.z * dt; }
         const k = u > 0.7 ? 1 - (u - 0.7) / 0.3 : 1;
@@ -114,6 +118,98 @@ export class Fx {
     this.list.push({ obj: s, kind: 'sprite', life: 0.35, t: 0, grow: 1.5, baseOp: 1 });
   }
 }
+export interface Fx {
+  /** névoa cítrica (bala de limão) */
+  mist(pos: THREE.Vector3, n?: number): void;
+  steam(pos: THREE.Vector3): void;
+  /** nuvem de pólen brilhante sobre uma faixa */
+  pollen(z: number, x0: number, x1: number, y?: number): void;
+  /** folha caindo balançando (saúva) */
+  flutter(obj: THREE.Object3D, v: THREE.Vector3): void;
+  crumbs(pos: THREE.Vector3, n?: number, up?: number): void;
+  popBurst(pos: THREE.Vector3): void;
+  note(pos: THREE.Vector3): void;
+  custom(obj: THREE.Object3D, life: number, fn: (p: P, dt: number, u: number) => void): void;
+}
+Fx.prototype.custom = function (this: Fx, obj, life, fn) { this.root.add(obj); this.list.push({ obj, kind: 'custom', life, t: 0, fn }); };
+Fx.prototype.mist = function (this: Fx, pos, n = 5) {
+  for (let i = 0; i < n; i++) {
+    const s = sprite(TEX2.steam(), new THREE.Color(0.95, 1.0, 0.6), R(0.25, 0.45), 0.5, false);
+    s.position.copy(pos).add(new V3(R(-0.25, 0.25), R(0, 0.2), R(-0.2, 0.2)));
+    this.root.add(s);
+    this.list.push({ obj: s, kind: 'sprite', v: new V3(R(-0.25, 0.25), R(0.25, 0.6), R(-0.2, 0.2)), life: R(0.9, 1.5), t: 0, grow: 0.9, baseOp: 0.45, sway: R(0, 6) });
+  }
+  this.sparkle(pos.clone().add(new V3(0, 0.15, 0)), new THREE.Color(2.4, 2.8, 1.2), 3, 0.3);
+};
+Fx.prototype.steam = function (this: Fx, pos) {
+  const s = sprite(TEX2.steam(), 0xffffff, R(0.12, 0.2), 0.5, false);
+  s.position.copy(pos);
+  this.root.add(s);
+  this.list.push({ obj: s, kind: 'sprite', v: new V3(R(-0.05, 0.05), R(0.35, 0.55), R(-0.05, 0.05)), life: R(1.0, 1.5), t: 0, grow: 1.2, baseOp: 0.4, sway: R(0, 6) });
+};
+Fx.prototype.pollen = function (this: Fx, z, x0, x1, y = 1.3) {
+  for (let i = 0; i < 46; i++) {
+    const s = sprite(TEX2.pollen(), new THREE.Color(2.2, 1.9, 0.9), R(0.18, 0.42), 0.9, true);
+    s.position.set(R(x0, x1), y + R(-0.2, 0.5), z + R(-0.45, 0.45));
+    this.root.add(s);
+    this.list.push({ obj: s, kind: 'sprite', v: new V3(R(-0.3, 0.3), -R(0.3, 0.7), R(-0.15, 0.15)), life: R(1.4, 2.4), t: 0, sway: R(0, 6), baseOp: 0.85 });
+  }
+  for (let i = 0; i < 4; i++) this.sparkle(new V3(R(x0, x1), y, z), new THREE.Color(3, 2.6, 1.4), 4, 0.5);
+};
+Fx.prototype.flutter = function (this: Fx, obj, v) {
+  const w = new V3(); obj.getWorldPosition(w);
+  const q = new THREE.Quaternion(); obj.getWorldQuaternion(q);
+  obj.removeFromParent(); obj.position.copy(w); obj.quaternion.copy(q);
+  const k = R(0, 6), r0 = obj.rotation.clone();
+  this.custom(obj, 2.6, (p, dt, u) => {
+    const o = p.obj, vv = v;
+    vv.y = Math.max(vv.y - 6 * dt, -0.55);
+    vv.x *= 1 - dt * 1.2; vv.z *= 1 - dt * 1.2;
+    o.position.x += (vv.x + Math.sin(p.t * 4.2 + k) * 0.9) * dt;
+    o.position.z += (vv.z + Math.cos(p.t * 3.1 + k) * 0.3) * dt;
+    o.position.y = Math.max(0.02, o.position.y + vv.y * dt);
+    o.rotation.set(r0.x + Math.sin(p.t * 4.2 + k) * 0.7, r0.y + p.t * 1.5, r0.z + Math.cos(p.t * 4.2 + k) * 0.5);
+    o.scale.setScalar(u > 0.8 ? Math.max(0.01, (1 - u) / 0.2) : 1);
+  });
+};
+Fx.prototype.crumbs = function (this: Fx, pos, n = 12, up = 1.6) {
+  const mats = [M2.crumb(), M2.crumbDark(), M2.crumbLight()];
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(crumbGeo(), mats[i % 3]);
+    m.scale.setScalar(R(0.025, 0.05)); m.position.copy(pos); m.castShadow = true;
+    this.root.add(m);
+    const sc = m.scale.x;
+    this.list.push({ obj: m, kind: 'custom', v: new V3(R(-1.3, 1.3), R(0.6, 1.4) * up, R(-1, 1)), spin: new V3(R(-10, 10), R(-10, 10), 0), life: R(0.9, 1.4), t: 0, fn: (p, dt, u) => {
+      const o = p.obj; p.v!.y -= 9 * dt; o.position.addScaledVector(p.v!, dt);
+      if (o.position.y < 0.02) { o.position.y = 0.02; p.v!.y = Math.abs(p.v!.y) * 0.3; p.v!.x *= 0.5; p.v!.z *= 0.5; }
+      o.rotation.x += p.spin!.x * dt; o.rotation.y += p.spin!.y * dt;
+      o.scale.setScalar(sc * (u > 0.7 ? (1 - u) / 0.3 : 1) + 0.0001);
+    } });
+  }
+};
+Fx.prototype.popBurst = function (this: Fx, pos) {
+  for (let i = 0; i < 7; i++) {
+    const m = new THREE.Mesh(popGeo(), M2.popcorn());
+    const sc = R(0.6, 1.1); m.scale.setScalar(sc); m.position.copy(pos); m.castShadow = true;
+    this.root.add(m);
+    this.list.push({ obj: m, kind: 'custom', v: new V3(R(-1.4, 1.4), R(1.2, 2.6), R(-1.1, 1.1)), spin: new V3(R(-12, 12), R(-12, 12), 0), life: R(0.9, 1.3), t: 0, fn: (p, dt, u) => {
+      const o = p.obj; p.v!.y -= 9 * dt; o.position.addScaledVector(p.v!, dt);
+      if (o.position.y < 0.05) { o.position.y = 0.05; p.v!.y = Math.abs(p.v!.y) * 0.4; p.v!.x *= 0.6; p.v!.z *= 0.6; }
+      o.rotation.x += p.spin!.x * dt; o.rotation.z += p.spin!.y * dt;
+      o.scale.setScalar(sc * (u > 0.75 ? (1 - u) / 0.25 : 1) + 0.0001);
+    } });
+  }
+  this.puff(pos.clone().add(new V3(0, 0.1, 0)), 0xfff4dc, 5, 0.5);
+  this.sparkle(pos.clone().add(new V3(0, 0.2, 0)), new THREE.Color(3, 2.6, 1.6), 4, 0.35);
+  this.ring(pos, 0xffe8b0, 1.6, 0.45, 0.55);
+};
+Fx.prototype.note = function (this: Fx, pos) {
+  const s = sprite(TEX2.note(), 0xffffff, 0.22, 1, false);
+  s.position.copy(pos);
+  this.root.add(s);
+  this.list.push({ obj: s, kind: 'sprite', v: new V3(R(-0.1, 0.1), 0.55, 0), life: 1.2, t: 0, sway: R(0, 6), baseOp: 1 });
+};
+
 const cm = new Map<number, THREE.Material>();
 function confMat(c: number) { if (!cm.has(c)) cm.set(c, std(c, 0.5, { side: THREE.DoubleSide })); return cm.get(c)!; }
 const tm = new Map<number, THREE.Material>();

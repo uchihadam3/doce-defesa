@@ -237,14 +237,6 @@ export function buildOrchard(): Orchard {
   slice(lemonM, 6.7, 3.8, 0.8, 0, 0.8);
   slice(orangeM, -2.2, -3.75, 0.9, 0, 2);
   slice(figM, 3.5, -3.7, 0.75); slice(kiwiM, 4.4, -3.95, 0.65, 0.1, 1);
-  // figos inteiros cortados ao meio
-  const figSkin = glossy(0x6a2a6a, 0.3, 0.8, { emissive: new THREE.Color(0x3a0a3a), emissiveIntensity: 0.2 });
-  for (const [x, z, ry] of [[-8.3, -3.0, 0.6], [5.2, -3.4, 2.2]] as const) {
-    const fg = group(set, [x, TABLE, z]); fg.rotation.y = ry;
-    add(fg, SPH(0.32, 20, 14, 0, Math.PI), figSkin, [0, 0.3, 0], { r: [Math.PI / 2, 0, 0], s: [1, 1, 1.15] });
-    const cut = new THREE.Mesh(cached('figCut', () => new THREE.CircleGeometry(0.32, 28)), figM[1]); cut.position.set(0, 0.3, 0.002); cut.scale.set(1, 1.15, 1); fg.add(cut);
-    add(fg, cached('figStem', () => new THREE.CylinderGeometry(0.03, 0.05, 0.14, 8)), MAT.stem, [0, 0.67, 0]);
-  }
   // cerejas em calda
   const cher = glossy(0xd8102c, 0.1, 1, { emissive: new THREE.Color(0x8a0010), emissiveIntensity: 0.35 });
   for (const [x, z, ry] of [[-6.3, 3.3, 0.4], [0.2, -3.8, 2.4], [7.4, 2.6, -0.6], [-8.6, -1.8, 1.5]] as const) {
@@ -253,8 +245,8 @@ export function buildOrchard(): Orchard {
     add(cg, cached('cherStem', () => taperTube([new V3(-0.16, 0.3, 0), new V3(-0.06, 0.62, 0), new V3(0.05, 0.72, 0), new V3(0.16, 0.3, 0)], 16, 5, () => 0.015)), MAT.stem);
   }
   // cristais de açúcar espalhados
-  const sug = new THREE.InstancedMesh(cached('sugX', () => new THREE.BoxGeometry(0.07, 0.07, 0.07)), MAT.sugar, 240);
-  for (let i = 0; i < 240; i++) { let x, z; do { x = RR(-10, 10); z = RR(-4.8, 6); } while (Math.abs(x) < 5.1 && Math.abs(z) < 3.1); dummy.position.set(x, TABLE + 0.03, z); dummy.rotation.set(RR(0, 3), RR(0, 3), RR(0, 3)); dummy.scale.setScalar(RR(0.4, 1.2)); dummy.updateMatrix(); sug.setMatrixAt(i, dummy.matrix); }
+  const sug = new THREE.InstancedMesh(cached('sugX', () => new THREE.BoxGeometry(0.07, 0.07, 0.07)), MAT.sugar, 60);
+  for (let i = 0; i < 60; i++) { let x, z; do { x = RR(-10, 4.5); z = RR(-4.6, 5); } while (Math.abs(x) < 5.1 && Math.abs(z) < 3.1); dummy.position.set(x, TABLE + 0.02, z); dummy.rotation.set(RR(0, 3), RR(0, 3), RR(0, 3)); dummy.scale.setScalar(RR(0.3, 0.8)); dummy.updateMatrix(); sug.setMatrixAt(i, dummy.matrix); }
   sug.castShadow = false; set.add(sug);
   // cestinha com frutas (fundo à esquerda)
   const basket = group(set, [-8.6, TABLE, -3.6]);
@@ -283,20 +275,19 @@ export function buildOrchard(): Orchard {
   // ── formigueiro: a rachadura na mesa e a rampa de terra até a tábua ──
   const dirt = std(0x9a6a44, 0.95, { bumpMap: TEX.noise, bumpScale: 2.5 });
   const dirtD = std(0x7a4e30, 0.95, { bumpMap: TEX.noise, bumpScale: 2.5 });
-  const berm = new THREE.InstancedMesh(SPH(1, 10, 8), dirt, 210);
-  let n = 0;
-  for (let i = 0; i < 210; i++) {
-    const z = RR(-3.0, 3.0), u = Math.pow(rnd(), 0.8); const x = 4.65 + u * 2.1;
-    const hTop = -0.06 - Math.max(0, x - 5.9) * 0.28;
-    const s = RR(0.14, 0.32);
-    dummy.position.set(x, Math.min(hTop, TABLE + s * 0.6 + RR(0, 0.3)) - s * 0.3, z); dummy.scale.set(s * RR(1, 1.6), s * 0.7, s * RR(1, 1.5)); dummy.rotation.set(0, RR(0, 3), 0); dummy.updateMatrix(); berm.setMatrixAt(n++, dummy.matrix);
-  }
-  berm.count = n; berm.castShadow = true; berm.receiveShadow = true; set.add(berm);
+  const ramp = new THREE.PlaneGeometry(2.4, 6.9, 24, 48);
+  ramp.rotateX(-Math.PI / 2);
+  { const p = ramp.attributes.position; const sm = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i) + 5.9, z = p.getZ(i); const h = sm(7.1, 5.0, x) * sm(3.45, 2.7, Math.abs(z)); const n = Math.sin(x * 9.1 + z * 3.3) * Math.cos(z * 7.7 - x * 2.1) * 0.035 + Math.sin(z * 23) * 0.01; p.setXYZ(i, x, TABLE + 0.005 + h * 0.355 + n * h, z); } ramp.computeVertexNormals(); }
+  add(set, ramp, std(0xa8784e, 0.95, { bumpMap: TEX.noise, bumpScale: 3 }), [0, 0, 0]);
+  const clumps = new THREE.InstancedMesh(SPH(1, 8, 6), dirt, 70);
+  for (let i = 0; i < 70; i++) { const x = RR(5.0, 7.0), z = RR(-3.2, 3.2); const s = RR(0.04, 0.11); const h = Math.max(0, Math.min(1, (7.1 - x) / 2.1)); dummy.position.set(x, TABLE + 0.36 * h * h * (3 - 2 * h) * (Math.abs(z) < 2.7 ? 1 : 0.4) , z); dummy.scale.set(s * 1.3, s * 0.7, s); dummy.rotation.set(0, RR(0, 3), 0); dummy.updateMatrix(); clumps.setMatrixAt(i, dummy.matrix); }
+  clumps.castShadow = true; clumps.receiveShadow = true; set.add(clumps);
   const pebbles = new THREE.InstancedMesh(cached('pebble', () => new THREE.DodecahedronGeometry(1, 0)), dirtD, 70);
-  for (let i = 0; i < 70; i++) { dummy.position.set(RR(5, 7.6), TABLE + 0.03 + RR(0, 0.25) * (rnd() < 0.5 ? 1 : 0), RR(-3.4, 3.4)); const s = RR(0.03, 0.09); dummy.scale.set(s, s * 0.7, s); dummy.rotation.set(RR(0, 3), RR(0, 3), RR(0, 3)); dummy.updateMatrix(); pebbles.setMatrixAt(i, dummy.matrix); }
+  for (let i = 0; i < 70; i++) { const px = RR(5, 7.6), pz = RR(-3.4, 3.4); const h = Math.max(0, Math.min(1, (7.1 - px) / 2.1)); dummy.position.set(px, TABLE + 0.02 + 0.355 * h * h * (3 - 2 * h) * (Math.abs(pz) < 2.7 ? 1 : 0), pz); const s = RR(0.03, 0.09); dummy.scale.set(s, s * 0.7, s); dummy.rotation.set(RR(0, 3), RR(0, 3), RR(0, 3)); dummy.updateMatrix(); pebbles.setMatrixAt(i, dummy.matrix); }
   pebbles.receiveShadow = true; set.add(pebbles);
   // o montinho com o buraco
-  const hill2 = group(set, [7.3, TABLE, -2.5]);
+  const hill2 = group(set, [7.6, TABLE, -3.4]);
   add(hill2, cached('ahill', () => { const pts = [[0.2, 0.75], [0.32, 0.78], [0.6, 0.55], [0.95, 0.25], [1.25, 0.04], [1.4, 0]].map(([x, y]) => new THREE.Vector2(x, y)); return new THREE.LatheGeometry(pts, 32); }), dirt, [0, 0, 0]);
   add(hill2, cached('ahole', () => new THREE.CircleGeometry(0.22, 20)), std(0x1e120a, 1), [0, 0.7, 0], { r: [-Math.PI / 2, 0, 0], cast: false });
   // rachadura na tábua da mesa
@@ -414,7 +405,7 @@ export function buildOrchard(): Orchard {
   const beams: THREE.Mesh[] = [];
   for (const [x, z, w] of [[-9, -6, 2.2], [-4, -8, 1.4], [1, -7, 2.6], [8, -8, 1.8]] as const) { const b = add(set, cached('beam', () => new THREE.PlaneGeometry(1, 14)), beamMat, [x, 3, z], { s: [w, 1, 1], r: [0, 0.5, -0.55], cast: false, recv: false }); b.renderOrder = 5; beams.push(b); }
   tickers.push((_dt, t) => { beamMat.opacity = 0.1 + Math.sin(t * 0.4) * 0.03; });
-  const ND = 140;
+  const ND = 90;
   const motes = new THREE.BufferGeometry();
   const mp = new Float32Array(ND * 3), mseed = new Float32Array(ND);
   for (let i = 0; i < ND; i++) { mp[i * 3] = RR(-11, 11); mp[i * 3 + 1] = RR(0.3, 4.5); mp[i * 3 + 2] = RR(-7, 5); mseed[i] = RR(0, 100); }
@@ -432,17 +423,17 @@ export function buildOrchard(): Orchard {
   });
 
   // ── pétalas caindo ──
-  const NP = 46;
+  const NP = 24;
   const petals = new THREE.InstancedMesh(leafGeo(), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, side: THREE.DoubleSide, emissive: new THREE.Color(0x5a3a3a), emissiveIntensity: 0.4 }), NP);
   const pState = Array.from({ length: NP }, () => ({ p: new V3(RR(-13, 13), RR(0, 7), RR(-8, 6)), k: RR(0, 100), v: RR(0.25, 0.5) }));
-  const petalCols = [0xffc8d8, 0xffffff, 0xffd8c0, 0xffa8c4];
+  const petalCols = [0xffb0c8, 0xffd0dc, 0xffc0a8, 0xff98b8];
   pState.forEach((_, i) => petals.setColorAt(i, col.set(petalCols[i % 4])));
   petals.castShadow = false; petals.frustumCulled = false; set.add(petals);
   tickers.push((dt, t) => {
     pState.forEach((s, i) => {
       s.p.x += (0.45 + Math.sin(t * 0.6 + s.k) * 0.3) * dt; s.p.y -= s.v * dt; s.p.z += Math.sin(t * 0.8 + s.k) * 0.25 * dt;
       if (s.p.y < -0.3 || s.p.x > 13) { s.p.set(RR(-14, 8), RR(4, 8), RR(-8, 6)); }
-      dummy.position.copy(s.p); dummy.rotation.set(t * 1.7 + s.k, t * 1.1 + s.k * 2, Math.sin(t * 2 + s.k)); dummy.scale.setScalar(1.6); dummy.updateMatrix(); petals.setMatrixAt(i, dummy.matrix);
+      dummy.position.copy(s.p); dummy.rotation.set(t * 1.7 + s.k, t * 1.1 + s.k * 2, Math.sin(t * 2 + s.k)); dummy.scale.setScalar(2.2); dummy.updateMatrix(); petals.setMatrixAt(i, dummy.matrix);
     });
     petals.instanceMatrix.needsUpdate = true;
   });

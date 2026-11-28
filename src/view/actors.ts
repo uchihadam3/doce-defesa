@@ -8,8 +8,15 @@ import { buildAnt, buildSweet, zSprite, type AntModel, type SweetModel } from '.
 import { clamp, damp, faceTick, lerp, R, Spring, sprite, TEX, V3 } from './kit';
 import { colX, rowZ } from './stage';
 import type { Fx } from './fx';
+import { animGrilo, animLagarta, animSweet2, antExtras, faceAfter2, gaitOf } from './actors2';
+import { crumbGeo, M2 } from './models2';
 
-export interface Ctx { time: number; facing: number; fx: Fx; nearAnt: (s: SweetE) => number }
+export interface Ctx {
+  time: number; facing: number; fx: Fx; nearAnt: (s: SweetE) => number;
+  /** distância (em casas) até a formiga mais próxima à frente na faixa (Infinity se nenhuma) */
+  closest: (s: SweetE) => number;
+  sfx: (id: string, x: number, vol?: number) => void;
+}
 
 export class SweetActor {
   m: SweetModel;
@@ -22,6 +29,12 @@ export class SweetActor {
   zzzT = 0;
   dizzyStars: THREE.Group | null = null;
   lastState = '';
+  /** cronômetros das reações (segundos desde o evento) */
+  ev: Record<string, number> = { mist: R(1, 4), shiver: 9, dodge: 9, steam: R(0, 1), crumble: 9, rebuilt: 9, rebuildTotal: 0, dart: 1, look: 1, heart: R(1, 3), munch: -1 };
+  /** posição forçada (espátula carregando) */
+  override: THREE.Vector3 | null = null;
+  /** levantado pela espátula (prévia de arrastar) */
+  picked = false;
   constructor(public s: SweetE, hat: boolean, public root: THREE.Object3D) {
     this.m = buildSweet(s.type, hat);
     root.add(this.m.root);
@@ -34,6 +47,11 @@ export class SweetActor {
   onAttack() { this.attackT = 0; this.sq.t = 1; this.sq.v = 9; }
   onPuff() { this.attackT = 0; this.sq.x = 1.28; }
   onLand() { this.sq.x = 0.62; }
+  onBoing() { this.attackT = 0; this.sq.x = 0.42; this.sq.v = 0; this.sq.t = 1; this.tilt.kick(-6); }
+  onDodge() { this.ev.dodge = 0; this.wob.kick(3); }
+  onCrumble() { this.ev.crumble = 0; this.ev.rebuildTotal = Math.max(0.5, this.s.cd); }
+  onRebuilt() { this.ev.rebuilt = 0; this.sq.x = 0.45; this.sq.v = 4; }
+  onMunch() { this.ev.munch = 0; }
   onDizzy() {
     if (this.dizzyStars) return;
     const g = new THREE.Group();
@@ -47,11 +65,14 @@ export class SweetActor {
     const s = this.s, m = this.m, o = m.root;
     this.t += dt;
     this.attackT += dt;
+    for (const k of ['shiver', 'dodge', 'crumble', 'rebuilt']) this.ev[k] += dt;
+    if (this.ev.munch >= 0) this.ev.munch += dt;
     this.pop = Math.min(1, this.pop + dt * 3.2);
     const born = this.pop < 1 ? 1 + Math.sin(this.pop * Math.PI) * 0.25 : 1;
     const sq = this.sq.step(dt);
     const wob = this.wob.step(dt);
-    o.position.set(colX(s.x), s.y, rowZ(s.z));
+    if (this.override) o.position.copy(this.override);
+    else o.position.set(colX(s.x), s.y + (this.picked ? 0.14 + Math.sin(this.t * 9) * 0.03 : 0), rowZ(s.z));
     o.rotation.y = damp(o.rotation.y, c.facing, 6, dt);
     const scared = clamp(s.scared, 0, 1);
     const near = c.nearAnt(s); // 0..1 o quanto uma formiga está perto
@@ -67,7 +88,9 @@ export class SweetActor {
     this.lastState = s.state;
     o.rotation.z = wob;
     let sx = 1, sy = 1;
-    const mood = { lookX: near > 0 ? 1 : Math.sin(this.t * 0.45) * 0.6, lookY: 0, scared, sleep: 0, happy: s.state === 'return' ? 1 : 0, angry: 0 };
+    const mood: { lookX: number; lookY: number; scared: number; sleep: number; happy: number; angry: number } = { lookX: near > 0 ? 1 : Math.sin(this.t * 0.45) * 0.6, lookY: 0, scared, sleep: 0, happy: s.state === 'return' ? 1 : 0, angry: 0 };
+    const r2 = animSweet2(this, dt, c, mood);
+    if (r2) { sx = r2[0]; sy = r2[1]; }
     switch (s.type) {
       case 'cupcake': {
         // respira, a cobertura gira devagar, a cereja balança; antes de atirar se encolhe
@@ -104,9 +127,21 @@ export class SweetActor {
         m.body.rotation.y = Math.sin(this.t * 0.6) * 0.06;
         break;
       }
+      case 'brigPacoca':
       case 'brigadeiro': {
         const p = m.p;
-        if (s.state === 'idle') {
+        const wed = s.type === 'brigPacoca';
+        if (s.state === 'idle' && wed) {
+          // recém-casado: cochila sorrindo, abraçado no farelo, e solta coraçõezinhos
+          mood.sleep = 0.75; mood.happy = 1;
+          p.ball.position.y = 0.25 + Math.sin(this.t * 1.8) * 0.014;
+          p.ball.rotation.z = Math.sin(this.t * 1.1) * 0.1;
+          p.ball.rotation.x = 0;
+          p.bow.rotation.z = -0.4 + Math.sin(this.t * 2.6) * 0.15;
+          this.ev.heart -= dt;
+          if (this.ev.heart <= 0) { this.ev.heart = R(1.6, 2.6); c.fx.hearts(o.position.clone().add(new V3(0.12, 0.75, 0)), 1, 0.6); }
+          sx = 1 + Math.sin(this.t * 1.8) * 0.025; sy = 1 - Math.sin(this.t * 1.8) * 0.025;
+        } else if (s.state === 'idle') {
           // cochilando no forminho: olhos fechados, balança e solta "z"
           mood.sleep = 1;
           p.ball.position.y = 0.25 + Math.sin(this.t * 1.5) * 0.012;
@@ -127,7 +162,8 @@ export class SweetActor {
           mood.angry = 1;
           p.ball.position.y = damp(p.ball.position.y, 0.22, 12, dt);
           p.ball.rotation.z -= (s.vx / 0.3) * dt;
-          if (Math.random() < 0.6) c.fx.trail(o.position.clone().add(new V3(R(-0.1, 0), 0.05, R(-0.1, 0.1))), 0x3a1a0e, 0.03);
+          if (Math.random() < 0.6) c.fx.trail(o.position.clone().add(new V3(R(-0.1, 0), 0.05, R(-0.1, 0.1))), wed ? 0xd9a466 : 0x3a1a0e, 0.03);
+          if (wed && Math.random() < dt * 14) c.fx.crumbs(o.position.clone().add(new V3(-0.1, 0.15, 0)), 1, 0.6);
         } else { p.cup.visible = true; }
         break;
       }
@@ -156,8 +192,20 @@ export class SweetActor {
       }
     }
     if (s.dizzy > 0) { mood.scared = 0.6; o.rotation.z = Math.sin(this.t * 6) * 0.12; }
+    if (this.picked) { mood.scared = 0.6; mood.happy = 0; o.rotation.z = Math.sin(this.t * 7) * 0.1; }
+    // sendo comido pela Dona Lagarta: treme, encolhe e grita
+    let shrink = 1;
+    if (this.ev.munch >= 0) {
+      const dur = s.type === 'paoDeMel' ? 5 : s.type === 'pacoca' ? 1.2 : 2.6;
+      const u = clamp(this.ev.munch / dur, 0, 1);
+      shrink = lerp(1, 0.5, u);
+      o.rotation.z = Math.sin(this.t * 34) * 0.1;
+      mood.scared = 1; mood.happy = 0;
+      if (s.state !== 'idle') this.ev.munch = -1;
+    }
     faceTick(m.face, dt, mood);
-    o.scale.set(sx * born * this.pop, sy * born * this.pop, sx * born * this.pop);
+    faceAfter2(this);
+    o.scale.set(sx * born * this.pop * shrink, sy * born * this.pop * shrink, sx * born * this.pop * shrink);
   }
 }
 
@@ -170,11 +218,22 @@ export class AntActor {
   yaw = Math.PI;
   capGone = false;
   shown = true;
+  // reações do Mundo 2
+  dodgeT = 9; shoveT = 9; capT = 9; landT = 9; chirpT = R(2, 6);
+  stuck = false;
+  leafJolt = new Spring(0, 160, 7);
+  /** língua do tamanduá: tempo desde o arremesso (negativo = nada) */
+  flingT = -1;
+  flingV = new V3();
+  prevX: number; prevZ: number;
+  lagLast = ''; lagT = 0; wave = 0;
+  private crumbPile: THREE.InstancedMesh | null = null;
   constructor(public a: AntE, public root: THREE.Object3D) {
     this.m = buildAnt(a.kind);
     root.add(this.m.root);
     this.m.root.position.set(colX(a.x), 0, rowZ(a.z));
     this.m.root.rotation.y = Math.PI;
+    this.prevX = a.x; this.prevZ = a.z;
   }
   dispose() { this.m.root.removeFromParent(); }
   onHit() { this.flash = 0.1; this.sq.v += 6; }
@@ -187,10 +246,36 @@ export class AntActor {
     fx.root.add(cap);
     fx.list.push({ obj: cap, kind: 'bit', v: new V3(R(0.5, 1.5), 3, R(-0.6, 0.6)), spin: new V3(R(-9, 9), R(-9, 9), R(-9, 9)), life: 1.6, t: 0, bounce: true } as never);
   }
+  /** saúva: a folha leva o tiro (dá um tranco) */
+  leafHit() { if (!this.capGone) this.leafJolt.kick(-7); }
+  /** saúva: a folha cai voando, balançando como folha de verdade */
+  dropLeaf(fx: Fx) {
+    const cap = this.m.cap;
+    if (!cap || this.capGone) return;
+    this.capGone = true; this.capT = 0;
+    fx.flutter(cap, new V3(R(0.6, 1.2), 2.2, R(-0.5, 0.5)));
+  }
+  onDodge() { this.dodgeT = 0; }
+  onShove() { this.shoveT = 0; }
+  onStuck() { this.stuck = true; }
+  fling(dir = 1) { if (this.flingT >= 0) return; this.flingT = 0; this.flingV.set(R(0.4, 1.4) * dir, R(3.2, 4.2), R(-0.8, 0.8)); }
+
+  private pile(on: boolean) {
+    if (on && !this.crumbPile) {
+      const im = new THREE.InstancedMesh(crumbGeo(), M2.crumb(), 9);
+      const d = new THREE.Object3D();
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * 6.28; d.position.set(Math.cos(a) * 0.22, 0.03, Math.sin(a) * 0.2); d.rotation.set(R(0, 3), R(0, 3), R(0, 3)); d.scale.setScalar(R(0.05, 0.08)); d.updateMatrix(); im.setMatrixAt(i, d.matrix); }
+      im.castShadow = false;
+      this.m.root.add(im);
+      this.crumbPile = im;
+    }
+    if (this.crumbPile) this.crumbPile.visible = on;
+  }
 
   update(dt: number, c: Ctx) {
     const a = this.a, m = this.m, o = m.root;
     this.t += dt;
+    this.dodgeT += dt; this.shoveT += dt; this.capT += dt;
     const sq = this.sq.step(dt);
     const slow = a.slow > 0;
     const kind = a.kind;
@@ -202,10 +287,34 @@ export class AntActor {
     o.position.x = colX(a.x);
     o.position.z = rowZ(a.z);
     const dead = a.state === 'dead';
-    // direção: para a esquerda (π) andando; carregando, volta para a direita (0)
-    const want = a.state === 'carry' || a.state === 'carrySlice' || a.state === 'emerge' ? 0 : Math.PI;
+    // arremessada pela língua do tamanduá: voa girando (só visual)
+    if (this.flingT >= 0) {
+      this.flingT += dt;
+      const ft = this.flingT;
+      o.position.x = colX(a.x) + this.flingV.x * ft;
+      o.position.z = rowZ(a.z) + this.flingV.z * ft;
+      o.position.y = Math.max(0, this.flingV.y * ft - 4.5 * ft * ft);
+      o.rotation.z += dt * 14; o.rotation.x += dt * 6;
+      for (const L of m.legs) L.hip.rotation.y = Math.sin(this.t * 32 + L.ph) * 0.55;
+      faceTick(m.face, dt, { scared: 1 });
+      this.prevX = a.x; this.prevZ = a.z;
+      return;
+    }
+    // direção: para a esquerda (π) andando; carregando, volta para a direita (0).
+    // trocando de faixa (curva da trilha, desvio do limão) ela anda na diagonal e vira o corpo.
+    let want = a.state === 'carry' || a.state === 'carrySlice' || a.state === 'emerge' ? 0 : Math.PI;
+    const lane = a.state === 'carrySlice' ? a.row + 0.42 : a.row;
+    const dz = lane - a.z;
+    if ((a.state === 'walk' || a.state === 'carry' || a.state === 'carrySlice' || (a.state === 'boss' && kind === 'lagarta')) && Math.abs(dz) > 0.03 && a.stun <= 0) {
+      const dirX = want === 0 ? 1 : -1;
+      want = Math.atan2(-clamp(dz * 3, -0.75, 0.75), dirX * 0.45);
+    }
+    if (kind === 'lagarta' && a.lagPhase === 'fly') { const vx = a.x - this.prevX; if (Math.abs(vx) > 1e-4) want = vx > 0 ? 0 : Math.PI; if (Math.abs(dz) > 0.03) want = Math.atan2(-clamp(dz * 3, -0.9, 0.9), (vx > 0 ? 1 : -1) * 0.6); }
+    while (want - this.yaw > Math.PI) want -= Math.PI * 2;
+    while (want - this.yaw < -Math.PI) want += Math.PI * 2;
     this.yaw = damp(this.yaw, dead ? this.yaw : want, 8, dt);
     o.rotation.y = this.yaw;
+    if (kind === 'lagarta') { animLagarta(this, dt, c, sq); this.prevX = a.x; this.prevZ = a.z; return; }
     const moving = a.state === 'walk' || a.state === 'carry' || a.state === 'carrySlice' || a.state === 'boss';
     // mineira cavando: some a formiga, aparece o montinho de terra andando
     if (kind === 'mineira') {
@@ -215,8 +324,10 @@ export class AntActor {
       if (digging) { m.p.mound.rotation.y = this.t * 2; m.p.mound.position.y = Math.abs(Math.sin(this.t * 12)) * 0.03; if (Math.random() < dt * 12) c.fx.dirt(o.position.clone().add(new V3(0.2, 0.05, 0)), 1); }
       if (a.state === 'emerge') { m.body.position.y = lerp(-0.3, 0.24, clamp(a.t / 0.6, 0, 1)) + Math.sin(clamp(a.t / 0.6, 0, 1) * Math.PI) * 0.25; }
     }
+    this.prevX = a.x; this.prevZ = a.z;
     if (dead) {
       // cai de costas, mexe as perninhas, depois some num puf
+      this.pile(false);
       o.rotation.z = damp(o.rotation.z, Math.PI, 12, dt);
       o.position.y = Math.max(a.y, Math.sin(clamp(a.deadT / 0.4, 0, 1) * Math.PI) * 0.35);
       for (const L of m.legs) L.hip.rotation.y = Math.sin(this.t * 32 + L.ph) * 0.55;
@@ -227,18 +338,32 @@ export class AntActor {
     }
     o.rotation.z = damp(o.rotation.z, 0, 10, dt);
     o.rotation.x = 0;
-    if (a.state === 'launched') { o.position.y = a.y; o.rotation.z += dt * 12; o.rotation.x += dt * 5; faceTick(m.face, dt, { scared: 1 }); return; }
-    o.position.y = 0;
+    if (a.state === 'launched') {
+      o.position.y = a.y; o.rotation.z += dt * 12; o.rotation.x += dt * 5; faceTick(m.face, dt, { scared: 1 });
+      if (Math.random() < dt * 10) c.fx.sparkle(o.position.clone(), new THREE.Color(3, 1.6, 2.4), 1, 0.1);
+      this.pile(false);
+      return;
+    }
+    o.position.y = kind === 'grilo' ? a.y : 0;
     if (kind === 'sargento') return this.boss(dt, c, sq);
+    // atolada no farelo de paçoca
+    const stun = a.stun > 0;
+    if (!stun) this.stuck = false;
+    this.pile(this.stuck && stun);
+    if (kind === 'grilo') { animGrilo(this, dt, c, sq); this.reactions(dt, c); return; }
     // andar: trípode (3 patas de cada vez), com o jeito de cada uma
-    const gait = kind === 'tampinha' ? 12 : kind === 'mineira' ? 19 : 15.5;
+    const G = gaitOf(kind);
+    const gait = G ? G.f : kind === 'tampinha' ? 12 : kind === 'mineira' ? 19 : 15.5;
     const fr = (a.state === 'carry' || a.state === 'carrySlice' ? gait * 0.8 : gait) * (slow ? 0.45 : 1);
     const ph = this.t * fr;
-    const stun = a.stun > 0;
+    const swing = G ? G.swing : kind === 'tampinha' ? 0.35 : 0.45;
     for (const L of m.legs) {
       const p = ph + L.ph;
-      if (moving && !stun) {
-        L.hip.rotation.y = Math.sin(p) * (kind === 'tampinha' ? 0.35 : 0.45);
+      if (this.stuck && stun) {
+        L.hip.rotation.y = Math.sin(this.t * 34 + L.ph) * 0.5;
+        L.hip.rotation.x = Math.max(0, Math.sin(this.t * 34 + L.ph)) * 0.3 * L.s;
+      } else if (moving && !stun) {
+        L.hip.rotation.y = Math.sin(p) * swing;
         L.hip.rotation.x = Math.max(0, Math.cos(p)) * 0.28 * L.s;
       } else if (a.state === 'grab' || a.state === 'steal') {
         L.hip.rotation.y = Math.sin(this.t * 26 + L.ph) * 0.18;
@@ -249,19 +374,32 @@ export class AntActor {
       L.hip.rotation.z = damp(L.hip.rotation.z, carrying && L.i === 0 ? 1.0 : a.state === 'grab' && L.i === 0 ? 0.5 : 0, 10, dt);
     }
     // corpo: sobe e desce no passo; a tampinha rebola; a mineira anda abaixadinha
-    const bob = moving && !stun ? Math.abs(Math.sin(ph)) * (kind === 'tampinha' ? 0.035 : 0.025) : 0;
+    const bob = moving && !stun ? Math.abs(Math.sin(ph)) * (G ? G.bob : kind === 'tampinha' ? 0.035 : 0.025) : 0;
     const baseY = kind === 'mineira' ? 0.2 : 0.24;
-    if (kind !== 'mineira' || a.state !== 'emerge') m.body.position.y = baseY + bob;
+    if (kind !== 'mineira' || a.state !== 'emerge') m.body.position.y = baseY + bob - (this.stuck && stun ? 0.07 : 0);
     m.body.rotation.z = a.state === 'grab' ? Math.sin(this.t * 18) * 0.12 - 0.2 : a.state === 'carry' || a.state === 'carrySlice' ? -0.12 : kind === 'mineira' ? -0.12 : 0;
-    m.body.rotation.x = kind === 'tampinha' && moving ? Math.sin(ph * 0.5) * 0.12 : 0;
+    m.body.rotation.x = kind === 'tampinha' && moving ? Math.sin(ph * 0.5) * 0.12 : this.stuck && stun ? Math.sin(this.t * 17) * 0.12 : 0;
     m.head.rotation.z = Math.sin(this.t * 2.3) * 0.08 + (kind === 'tampinha' ? Math.sin(ph) * 0.06 : 0);
     m.head.rotation.y = kind === 'mineira' ? Math.sin(this.t * 1.7) * 0.4 : 0; // olha para os lados, desconfiada
     for (const [i, g] of m.antennae.entries()) { g.rotation.z = Math.sin(this.t * (kind === 'mineira' ? 9 : 5) + i) * 0.25; g.rotation.x = Math.sin(this.t * 3.7 + i * 2) * 0.2; }
-    if (m.cap && !this.capGone) m.cap.rotation.x = Math.sin(ph) * 0.08;
+    if (m.cap && !this.capGone && kind !== 'sauva') m.cap.rotation.x = Math.sin(ph) * 0.08;
     if (stun) { m.head.rotation.z = Math.sin(this.t * 10) * 0.3; }
-    const s = 1.05;
+    antExtras(this, dt, c, moving && !stun, ph);
+    const s = 1.05 * (kind === 'soldado' ? 1.25 / 1.05 : 1);
     m.body.scale.set(s / Math.sqrt(sq), s * sq, s / Math.sqrt(sq));
-    faceTick(m.face, dt, { lookY: 0.3, scared: stun ? 0.7 : 0, angry: kind === 'tampinha' ? 0.6 : a.state === 'grab' ? 0.5 : 0 });
+    this.reactions(dt, c);
+    faceTick(m.face, dt, { lookY: 0.3, scared: stun || this.dodgeT < 0.6 ? 0.7 : 0, angry: kind === 'tampinha' || kind === 'soldado' || kind === 'sauva' ? 0.6 : kind === 'batedora' ? 0.35 : a.state === 'grab' ? 0.5 : 0 });
+  }
+
+  /** reações comuns: susto do limão (pulinho de nojo) */
+  private reactions(dt: number, c: Ctx) {
+    const m = this.m;
+    if (this.dodgeT < 0.45) {
+      const u = this.dodgeT / 0.45;
+      m.body.position.y += Math.sin(u * Math.PI) * 0.16;
+      m.head.rotation.y = Math.sin(this.dodgeT * 30) * 0.3;
+      if (this.dodgeT - dt <= 0) c.fx.icon(TEX.sweat, m.root.position.clone().add(new V3(0, 0.6, 0.1)), 0.14, 0.7, 0.5);
+    }
   }
 
   private boss(dt: number, c: Ctx, sq: number) {
