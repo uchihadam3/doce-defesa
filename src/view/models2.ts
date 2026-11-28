@@ -138,7 +138,7 @@ export const M2 = {
   band: once(() => std(0xff6f9a, 0.6, { map: stripeTex('#ff6f9a', '#ffffff') })),
   sauva: once(() => glossy(0x8a3016, 0.32, 1)), sauvaDark: once(() => glossy(0x4a160a, 0.4, 0.8)),
   leaf: once(() => new THREE.MeshStandardMaterial({ map: TEX2.leaf(), alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.55, envMapIntensity: 0.4, emissive: new THREE.Color(0x1a4a10), emissiveIntensity: 0.25 })),
-  soldier: once(() => glossy(0x6e1a10, 0.28, 1)), soldierDark: once(() => glossy(0x3a0c06, 0.35, 0.9)), helmetPlate: once(() => glossy(0x2a0a06, 0.2, 1, { metalness: 0.3 })),
+  soldier: once(() => glossy(0x6e1a10, 0.28, 1)), soldierDark: once(() => glossy(0x3a0c06, 0.35, 0.9)), helmetPlate: once(() => glossy(0x4a1a0e, 0.18, 1, { metalness: 0.25 })),
   cricket: once(() => glossy(0x6cc43a, 0.32, 1)), cricketDark: once(() => glossy(0x3a7a1e, 0.38, 0.8)), cricketBelly: once(() => glossy(0xc8f08a, 0.4, 0.6)),
   cricketWing: once(() => glossy(0x9ad86a, 0.3, 0.8, { transparent: true, opacity: 0.8, side: THREE.DoubleSide })),
   // Dona Lagarta
@@ -296,8 +296,9 @@ function pacoca(): SweetModel {
     const p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const e = Math.max(Math.abs(x), Math.abs(z)) > 0.24 ? 1 : 0; const n = Math.sin(x * 61 + z * 37) * Math.cos(z * 53 - y * 41); p.setXYZ(i, x + e * n * 0.012, y + n * 0.006, z + e * n * 0.012); }
     g.computeVertexNormals();
-    // uv do topo em 0..1
-    const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, p.getX(i) * 2 + 0.5, p.getZ(i) * 2 + 0.5);
+    // uv: topo em 0..1; lados com o farelo "em pé"
+    const uv = g.attributes.uv, nr = g.attributes.normal;
+    for (let i = 0; i < uv.count; i++) { if (Math.abs(nr.getY(i)) > 0.6) uv.setXY(i, p.getX(i) * 2 + 0.5, p.getZ(i) * 2 + 0.5); else uv.setXY(i, (p.getX(i) + p.getZ(i)) * 2 + 0.5, p.getY(i) * 2); }
     return g;
   });
   add(block, geo, M2.pacoca());
@@ -363,7 +364,7 @@ function brigPacoca(): SweetModel {
   const bow = group(ball, [0.08, 0.19, 0.06]); bow.rotation.set(0.3, 0, -0.4);
   for (const s of [-1, 1]) add(bow, cached('bpBow', () => new THREE.ConeGeometry(0.035, 0.065, 12)), MAT.ribbon, [s * 0.032, 0, 0], { r: [0, 0, s * Math.PI / 2] });
   add(bow, SPH(0.017, 8, 6), MAT.pearl);
-  add(ball, SPH(0.235, 24, 12, 0, Math.PI * 2, 0, 1.0), MAT.veil, [-0.02, 0.03, -0.05], { s: [1, 1.1, 1], r: [-0.35, 0, 0.25], cast: false });
+  add(ball, SPH(0.24, 20, 10, Math.PI * 1.05, Math.PI * 0.9, 0.15, 1.35), MAT.veil, [0, 0.02, -0.02], { s: [1.05, 1.12, 1.1], r: [-0.25, 0, 0.15], cast: false });
   for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.45; add(ball, SPH(0.014, 8, 6), MAT.pearl, [Math.sin(a) * 0.17, 0.16 + Math.cos(a) * 0.03, -0.1 + Math.cos(a) * 0.04], { cast: false }); }
   return { root, body, p: { ball, cup, bow }, face: f };
 }
@@ -374,7 +375,7 @@ export function buildSweet2(id: SweetId): SweetModel | null { return SWEET2[id]?
 /** a pipoca voando */
 export function buildPopShot() {
   const g = new THREE.Group();
-  add(g, popGeo(), M2.popcorn(), [0, 0, 0], { s: [1.6, 1.6, 1.6] });
+  add(g, popGeo(), M2.popcorn(), [0, 0, 0], { s: [2.3, 2.3, 2.3] });
   add(g, SPH(0.03, 8, 6), M2.popHull(), [0.02, -0.07, 0.04], { s: [1, 0.5, 1] });
   return g;
 }
@@ -419,11 +420,11 @@ function antBase(kind: AntKind, o: AntParams): AntModel {
 }
 
 function batedora(): AntModel {
-  const m = antBase('batedora', { M: M2.scout(), D: M2.scoutDark(), abd: [1.15, 0.82, 0.86], abdR: 0.14, thor: [1.5, 0.85, 0.85], headR: 0.145, legLen: 1.18, legR: 0.9, scale: 1.0, brows: true, mand: 0.8 });
+  const m = antBase('batedora', { M: M2.scout(), D: M2.scoutDark(), abd: [1.15, 0.82, 0.86], abdR: 0.14, thor: [1.5, 0.85, 0.85], headR: 0.145, legLen: 1.07, legR: 0.95, scale: 1.0, brows: true, mand: 0.8 });
   // faixa de cabeça (esportista!) com as pontinhas soltas
-  const band = group(m.head, [0, 0.03, 0]); band.rotation.z = 0.35;
-  add(band, cached('hband', () => new THREE.TorusGeometry(0.142, 0.022, 8, 28)), M2.band(), [0, 0, 0], { r: [Math.PI / 2, 0, 0] });
-  const tail = group(band, [-0.14, 0, 0]);
+  const band = group(m.head, [-0.03, 0.07, 0]); band.rotation.z = 1.05;
+  add(band, cached('hband', () => new THREE.TorusGeometry(0.128, 0.024, 8, 28)), M2.band(), [0, 0, 0], { r: [Math.PI / 2, 0, 0] });
+  const tail = group(band, [-0.13, 0, 0]);
   for (const s of [-1, 1]) add(tail, cached('hbt', () => new THREE.CapsuleGeometry(0.014, 0.08, 3, 6)), M2.band(), [-0.05, -0.02, s * 0.025], { r: [s * 0.4, 0, 1.2] });
   // apito no cordão
   const whistle = group(m.body, [0.12, -0.04, 0.0]);
@@ -461,9 +462,10 @@ function sauva(): AntModel {
 function soldado(): AntModel {
   const m = antBase('soldado', { M: M2.soldier(), D: M2.soldierDark(), abd: [1.3, 1.05, 1.1], abdR: 0.165, thor: [1.4, 1.2, 1.15], headR: 0.2, legLen: 1.05, legR: 1.45, scale: 1.25, brows: true, mand: 0.01 });
   // capacete: placa escura com crista
-  const helm = group(m.head, [0, 0.03, 0]);
-  add(helm, SPH(0.215, 26, 12, 0, Math.PI * 2, 0, 1.25), M2.helmetPlate(), [0, 0, 0], { s: [1.08, 0.95, 1.08], r: [0, 0, 0.25] });
-  add(helm, cached('crest', () => new THREE.TorusGeometry(0.2, 0.022, 6, 24, Math.PI)), M2.helmetPlate(), [0, 0.0, 0], { r: [0, 0, 0.1], s: [1.05, 1.08, 1] });
+  const helm = group(m.head, [-0.03, 0.02, 0]); helm.rotation.z = 0.55;
+  add(helm, SPH(0.212, 26, 12, 0, Math.PI * 2, 0, 0.95), M2.helmetPlate(), [0, 0, 0], { s: [1.08, 1.0, 1.08] });
+  add(helm, cached('helmRim', () => new THREE.TorusGeometry(0.17, 0.02, 6, 28)), M2.helmetPlate(), [0, 0.12, 0], { r: [Math.PI / 2, 0, 0], s: [1.1, 1.1, 1] });
+  add(helm, cached('crest', () => new THREE.TorusGeometry(0.205, 0.02, 6, 24, Math.PI * 0.6)), M2.helmetPlate(), [0, 0.0, 0], { r: [0, 0, Math.PI * 0.2] });
   // band-aid (já brigou muito)
   const ba = group(helm, [-0.02, 0.2, 0.08]); ba.rotation.set(0.4, 0, 0.3);
   add(ba, cached('band1', () => new THREE.BoxGeometry(0.1, 0.008, 0.03)), std(0xf0c8a0, 0.7), [0, 0, 0], { r: [0, 0.7, 0] });
@@ -521,15 +523,18 @@ function grilo(): AntModel {
   // pernas de trás: coxa grossa para cima, canela para trás (as de pular)
   const hind: { hip: THREE.Group; knee: THREE.Group }[] = [];
   for (const s of [-1, 1]) {
-    const hip = group(body, [-0.08, -0.02, s * 0.08]);
-    add(hip, cached('femur', () => taperTube([new V3(0, 0, 0), new V3(-0.1, 0.1, 0), new V3(-0.2, 0.17, 0), new V3(-0.27, 0.19, 0)], 12, 8, (t) => 0.035 * Math.sin(Math.PI * (0.25 + t * 0.6)) + 0.012)), M);
-    const knee = group(hip, [-0.27, 0.19, 0]);
-    add(knee, cached('tibia', () => taperTube([new V3(0, 0, 0), new V3(-0.04, -0.15, 0), new V3(-0.06, -0.32, 0)], 10, 6, () => 0.012)), D);
-    add(knee, SPH(0.022, 8, 6), D, [-0.07, -0.33, 0], { s: [1.6, 0.6, 1] });
-    for (let k = 0; k < 3; k++) add(knee, cached('crSp', () => new THREE.ConeGeometry(0.006, 0.03, 4)), D, [-0.03 - k * 0.012, -0.1 - k * 0.07, 0], { r: [0, 0, -0.8], cast: false });
-    hip.rotation.y = -s * 0.25;
+    const hip = group(body, [-0.04, -0.03, s * 0.1]);
+    add(hip, SPH(0.045, 12, 10), M, [0, 0, s * 0.01]);
+    add(hip, cached(`femur${s}`, () => taperTube([new V3(0, 0, 0), new V3(-0.1, 0.12, s * 0.05), new V3(-0.2, 0.2, s * 0.075), new V3(-0.29, 0.22, s * 0.08)], 12, 8, (t) => 0.04 * Math.sin(Math.PI * (0.25 + t * 0.6)) + 0.013)), M);
+    add(hip, cached(`femurS${s}`, () => taperTube([new V3(-0.02, 0.03, s * 0.03), new V3(-0.1, 0.13, s * 0.065), new V3(-0.2, 0.2, s * 0.085)], 10, 6, () => 0.012)), D);
+    const knee = group(hip, [-0.29, 0.22, s * 0.08]);
+    add(knee, SPH(0.022, 8, 6), D);
+    add(knee, cached('tibia', () => taperTube([new V3(0, 0, 0), new V3(0.02, -0.15, 0), new V3(0.04, -0.33, 0)], 10, 6, () => 0.012)), D);
+    add(knee, SPH(0.022, 8, 6), D, [0.05, -0.34, 0], { s: [1.6, 0.6, 1] });
+    for (let k = 0; k < 3; k++) add(knee, cached('crSp', () => new THREE.ConeGeometry(0.006, 0.03, 4)), D, [0.008 + k * 0.012, -0.1 - k * 0.07, 0], { r: [0, 0, -0.8], cast: false });
     hind.push({ hip, knee });
   }
+  for (let k = 0; k < 3; k++) add(body, cached('crRing', () => new THREE.TorusGeometry(0.1, 0.012, 6, 20)), D, [-0.2 - k * 0.07, 0.0 + k * 0.006, 0], { r: [0, Math.PI / 2, 0], s: [1, 1 - k * 0.1, 1 - k * 0.1], cast: false });
   return { root, body, head, face: f, legs, antennae, cap: null, p: { wingL: wings[0], wingR: wings[1], hipL: hind[0].hip, kneeL: hind[0].knee, hipR: hind[1].hip, kneeR: hind[1].knee, fh }, mats: [M, D] };
 }
 
@@ -672,10 +677,17 @@ export function buildTamandua(): TamanduaModel {
   add(snout, SPH(0.095, 16, 12), M2.nose(), [1.07, -0.17, 0], { s: [0.7, 0.9, 1] });
   add(snout, SPH(0.02, 6, 5), MAT.shine, [1.09, -0.12, 0.04], { cast: false });
   const mouth = group(snout, [1.08, -0.22, 0]);
-  const f = face(head, { y: 0.1, z: 0.0, gap: 0.2, r: 0.085, smile: 0, cheeks: false });
-  f.g.rotation.y = Math.PI / 2; f.g.position.set(0.22, 0.12, 0);
-  f.eyes.children.forEach((e, i) => { e.position.x = (i ? 1 : -1) * 0.21; e.rotation.y = (i ? 1 : -1) * 0.7; });
-  for (const s of [-1, 1]) add(head, SPH(0.07, 10, 8), MAT.cheek, [0.42, -0.08, s * 0.24], { s: [1.4, 0.8, 0.5], cast: false });
+  const f = face(head, { y: 0.0, z: 0.0, gap: 0.26, r: 0.095, smile: 0, cheeks: false, lidColor: 0xb89a7a });
+  f.g.rotation.y = Math.PI / 2; f.g.position.set(0.31, 0.15, 0);
+  f.eyes.children.forEach((e, i) => { e.position.x = (i ? 1 : -1) * 0.24; e.position.y = 0.05; e.rotation.set(-0.55, (i ? 1 : -1) * 0.6, 0); e.scale.setScalar(1.25); });
+  // cílios grandes (ela é muito fofa)
+  f.eyes.children.forEach((e, i) => { const s = i ? 1 : -1; for (let k = 0; k < 3; k++) { const a = 0.6 + k * 0.32; add(e, cached('tLash', () => new THREE.CapsuleGeometry(0.008, 0.05, 2, 5)), MAT.chocDark, [s * Math.cos(a) * 0.1, Math.sin(a) * 0.11 + 0.01, 0.02], { r: [0, 0, s * (a - Math.PI / 2) * 1.1], cast: false }); } });
+  for (const s of [-1, 1]) add(head, SPH(0.07, 10, 8), MAT.cheek, [0.5, -0.06, s * 0.2], { s: [1.4, 0.8, 0.5], r: [0, s * 0.8, 0], cast: false });
+  // florzinha atrás da orelha (é do pomar!)
+  const fl = group(head, [-0.2, 0.3, 0.3]);
+  for (let k = 0; k < 6; k++) add(fl, SPH(0.06, 8, 6), MAT.white, [Math.cos(k * 1.05) * 0.07, 0, Math.sin(k * 1.05) * 0.07], { s: [1.2, 0.35, 0.7], r: [0, -k * 1.05, 0], cast: false });
+  add(fl, SPH(0.045, 8, 6), glossy(0xffc83a, 0.4, 0.5), [0, 0.02, 0], { s: [1, 0.6, 1], cast: false });
+  fl.rotation.set(0.9, 0, 0.3);
   const ears: THREE.Group[] = [];
   for (const s of [-1, 1]) {
     const e = group(head, [-0.12, 0.3, s * 0.22]);

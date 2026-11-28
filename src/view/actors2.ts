@@ -202,8 +202,9 @@ export function animGrilo(act: AntActor, dt: number, c: Ctx, sq: number) {
   if (hop) {
     const u = clamp(a.hopT / 0.6, 0, 1);
     act.landT = 0;
-    if (u < 0.18) { femur = lerp(0.35, -0.5, u / 0.18); tibia = lerp(-0.6, 1.3, u / 0.18); }
-    else { femur = lerp(-0.5, -0.1, (u - 0.18) / 0.82); tibia = lerp(1.3, 0.3, (u - 0.18) / 0.82); }
+    // empurra o chão (coxa desce, canela estica para trás) e voa com as pernas esticadas
+    if (u < 0.18) { femur = lerp(-0.3, 0.55, u / 0.18); tibia = lerp(0.5, -1.0, u / 0.18); }
+    else { femur = lerp(0.55, 0.15, (u - 0.18) / 0.82); tibia = lerp(-1.0, -0.25, (u - 0.18) / 0.82); }
     pitch = u < 0.5 ? 0.45 * Math.sin(u * Math.PI) : -0.35 * Math.sin(u * Math.PI);
     wing = Math.sin(u * Math.PI);
     if (Math.random() < dt * 25) c.fx.sparkle(m.root.position.clone().add(new V3(0.2, 0.2, 0)), new THREE.Color(1.6, 2.6, 1.2), 1, 0.15);
@@ -211,7 +212,7 @@ export function animGrilo(act: AntActor, dt: number, c: Ctx, sq: number) {
     // aterrissa amortecendo
     act.landT += dt;
     const u = act.landT / 0.35;
-    femur = lerp(0.4, -0.05, u); tibia = lerp(-0.7, 0, u);
+    femur = lerp(-0.35, -0.05, u); tibia = lerp(0.55, 0, u);
     if (act.landT - dt <= 0) { act.sq.x = 0.72; c.fx.puff(m.root.position.clone().add(new V3(0, 0.05, 0)), 0xf0e0c8, 3, 0.35); }
   }
   // canto: esfrega as asas e solta uma notinha

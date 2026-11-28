@@ -134,12 +134,12 @@ export interface Fx {
 Fx.prototype.custom = function (this: Fx, obj, life, fn) { this.root.add(obj); this.list.push({ obj, kind: 'custom', life, t: 0, fn }); };
 Fx.prototype.mist = function (this: Fx, pos, n = 5) {
   for (let i = 0; i < n; i++) {
-    const s = sprite(TEX2.steam(), new THREE.Color(0.95, 1.0, 0.6), R(0.25, 0.45), 0.5, false);
+    const s = sprite(TEX2.steam(), new THREE.Color(1.0, 0.95, 0.45), R(0.16, 0.28), 0.32, false);
     s.position.copy(pos).add(new V3(R(-0.25, 0.25), R(0, 0.2), R(-0.2, 0.2)));
     this.root.add(s);
-    this.list.push({ obj: s, kind: 'sprite', v: new V3(R(-0.25, 0.25), R(0.25, 0.6), R(-0.2, 0.2)), life: R(0.9, 1.5), t: 0, grow: 0.9, baseOp: 0.45, sway: R(0, 6) });
+    this.list.push({ obj: s, kind: 'sprite', v: new V3(R(-0.25, 0.25), R(0.25, 0.6), R(-0.2, 0.2)), life: R(0.8, 1.2), t: 0, grow: 0.6, baseOp: 0.3, sway: R(0, 6) });
   }
-  this.sparkle(pos.clone().add(new V3(0, 0.15, 0)), new THREE.Color(2.4, 2.8, 1.2), 3, 0.3);
+  this.sparkle(pos.clone().add(new V3(0, 0.15, 0)), new THREE.Color(1.4, 1.5, 0.7), 2, 0.25);
 };
 Fx.prototype.steam = function (this: Fx, pos) {
   const s = sprite(TEX2.steam(), 0xffffff, R(0.12, 0.2), 0.5, false);

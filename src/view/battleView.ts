@@ -200,7 +200,7 @@ export class BattleView {
           this.ants.get(ev.a.id)?.onDodge();
           this.sweets.get(ev.s.id)?.onDodge();
           fx.mist(this.wpos(ev.s.x + 0.4, ev.s.z, 0.3), 6);
-          fx.sparkle(this.wpos(ev.s.x, ev.s.z, 0.75), new THREE.Color(3, 3, 1.4), 3, 0.2);
+          fx.sparkle(this.wpos(ev.s.x, ev.s.z, 0.75), new THREE.Color(1.6, 1.6, 0.8), 3, 0.2);
           this.sfx('lemon_dodge', ev.a.x, 0.7);
           this.sfx('lemon_spray', ev.s.x, 0.45);
           break;
@@ -378,7 +378,7 @@ export class BattleView {
     if (!a) return;
     a.picked = false;
     const sp = buildSpatula();
-    sp.root.scale.setScalar(1.6);
+    sp.root.scale.setScalar(2.1);
     this.root.add(sp.root);
     const from = this.wpos(fromCol, fromRow, 0), to = this.wpos(s.col, s.row, 0);
     a.override = from.clone();
@@ -397,7 +397,7 @@ export class BattleView {
       else if (t < 0.38) { const u = easeInOut((t - 0.22) / 0.16); blade.copy(S.from).add(new V3(-0.05, lerp(0.04, 0.55, u), 0)); tilt = lerp(-0.12, 0.05, u); }
       else if (t < 0.78) { const u = easeInOut((t - 0.38) / 0.4); blade.lerpVectors(S.from, S.to, u).add(new V3(-0.05, 0.55 + Math.sin(u * Math.PI) * 0.6, 0)); tilt = 0.05 + Math.sin(u * Math.PI * 2) * 0.06; }
       else if (t < 0.95) { const u = (t - 0.78) / 0.17; blade.copy(S.to).add(new V3(-0.05 - u * 0.2, 0.55 - u * 0.15, 0)); tilt = lerp(0.05, 0.6, u); sweetOn = u < 0.35; }
-      else { const u = clamp((t - 0.95) / 0.35, 0, 1); blade.copy(S.to).add(new V3(-0.25 - u * 0.5, 0.4 + u * 1.2, 0)); tilt = 0.6; sweetOn = false; sp.scale.setScalar(1.6 * (1 - u * u) + 0.001); }
+      else { const u = clamp((t - 0.95) / 0.35, 0, 1); blade.copy(S.to).add(new V3(-0.25 - u * 0.5, 0.4 + u * 1.2, 0)); tilt = 0.6; sweetOn = false; sp.scale.setScalar(2.1 * (1 - u * u) + 0.001); }
       sp.position.copy(blade); sp.rotation.set(0, Math.PI / 2, tilt);
       if (sweetOn && t >= 0.22) S.a.override = blade.clone().add(new V3(0.05, 0.02, 0));
       else if (!sweetOn) {
@@ -423,7 +423,7 @@ export class BattleView {
     if (!this.ghost || this.ghost.type !== s.type) {
       this.ghost?.g.removeFromParent();
       const m = buildSweet(s.type);
-      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42, depthWrite: false });
+      const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending });
       m.root.traverse((o) => { const mm = o as THREE.Mesh; if (mm.isMesh) { mm.material = mat; mm.castShadow = false; } else if ((o as THREE.Sprite).isSprite) o.visible = false; });
       this.root.add(m.root);
       this.ghost = { g: m.root, type: s.type, mat };
@@ -438,6 +438,7 @@ export class BattleView {
   // ───────────────────────── Mundo 2: Tamanduá ─────────────────────────
   private tamandua(row: number) {
     const m = buildTamandua();
+    m.root.scale.setScalar(1.65);
     this.root.add(m.root);
     const tongue = new THREE.InstancedMesh(cached('tongueS', () => new THREE.SphereGeometry(0.075, 10, 8)), M2.tongue(), TONGUE_N);
     tongue.count = 0; tongue.castShadow = true; tongue.frustumCulled = false;
@@ -454,11 +455,11 @@ export class BattleView {
       const t = T.t, m = T.m;
       const z = rowZ(T.row);
       // por cima do bolo nas faixas do meio; nas pontas pode chegar mais baixo
-      const hy = Math.abs(z) >= 1.9 ? 1.1 : 2.75;
+      const hy = Math.abs(z) >= 1.9 ? 1.25 : 3.0;
       const peek = t < 0.32 ? outBack(t / 0.32) : t > 1.55 ? 1 - easeInOut(clamp((t - 1.55) / 0.4, 0, 1)) : 1;
-      m.root.position.set(lerp(-11, -6.9, peek), lerp(hy - 1.6, hy, peek), z);
-      const look = Math.atan2(hy - 0.1, 2.4);
-      m.root.rotation.set(0, 0, -look * 0.75);
+      m.root.position.set(lerp(-12, -6.45, peek), lerp(hy - 1.6, hy, peek), z + 0.4);
+      const look = Math.atan2(hy - 0.1, 2.6);
+      m.root.rotation.set(0, 0.12, -look * 0.72);
       m.head.rotation.z = t < 0.32 ? Math.sin(t * 30) * 0.06 : t > 1.15 ? Math.sin(t * 14) * 0.05 : 0;
       m.ears.forEach((e, k) => { e.rotation.z = Math.sin(t * 9 + k) * 0.25 + (t < 0.35 ? 0.4 : 0); });
       const happy = t > 1.12;
@@ -674,7 +675,7 @@ export class BattleView {
     this.updateTrails(dt);
     this.updateSpatulas(dt);
     this.updateTamanduas(dt);
-    if (this.ghost?.g.visible) { this.ghostT += dt; this.ghost.g.position.y = 0.06 + Math.sin(this.ghostT * 5) * 0.04; this.ghost.mat.opacity = 0.36 + Math.sin(this.ghostT * 7) * 0.08; }
+    if (this.ghost?.g.visible) { this.ghostT += dt; this.ghost.g.position.y = 0.06 + Math.sin(this.ghostT * 5) * 0.04; this.ghost.mat.opacity = 0.42 + Math.sin(this.ghostT * 7) * 0.1; }
     // passarinhos do pomar de vez em quando
     if (this.stage.worldId === 2 && simDt > 0) {
       this.ambT -= dt;
