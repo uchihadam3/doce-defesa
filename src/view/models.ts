@@ -13,6 +13,7 @@ import { buildAnt7, buildDiscShot, buildSweet7 } from './models7';
 import { buildAnt8, buildNutShot, buildSweet8 } from './models8';
 import { buildAnt21, buildCandyShot, buildGumShot, buildPudimShot, buildSweet21 } from './models21';
 import { buildAnt51, buildSweet51, buildTwistShot } from './models51';
+import { buildAnt81, buildSweet81, buildTruffleShot } from './models81';
 
 export interface SweetModel { root: THREE.Group; body: THREE.Group; p: Record<string, THREE.Object3D>; face: Face; face2?: Face; hat?: THREE.Object3D }
 
@@ -135,6 +136,8 @@ function hatFor(id: SweetId, m: SweetModel) {
 }
 
 export function buildSweet(id: SweetId, hat = false): SweetModel {
+  const m81 = buildSweet81(id);
+  if (m81) { m81.body.scale.setScalar(id === 'pave' ? 1.2 : 1.32); return m81; }
   const m51 = buildSweet51(id);
   if (m51) { m51.body.scale.setScalar(id === 'rapadura' ? 1.22 : 1.32); return m51; }
   const m21 = buildSweet21(id);
@@ -166,7 +169,7 @@ export interface AntModel { root: THREE.Group; body: THREE.Group; head: THREE.Gr
 
 export function buildAnt(kind: AntKind): AntModel {
   if (kind === 'sargento') return buildSargento();
-  const m2 = buildAnt2(kind) ?? buildAnt3(kind) ?? buildAnt4(kind) ?? buildAnt5(kind) ?? buildAnt6(kind) ?? buildAnt7(kind) ?? buildAnt8(kind) ?? buildAnt21(kind) ?? buildAnt51(kind);
+  const m2 = buildAnt2(kind) ?? buildAnt3(kind) ?? buildAnt4(kind) ?? buildAnt5(kind) ?? buildAnt6(kind) ?? buildAnt7(kind) ?? buildAnt8(kind) ?? buildAnt21(kind) ?? buildAnt51(kind) ?? buildAnt81(kind);
   if (m2) return m2;
   const root = new THREE.Group(), body = group(root, [0, 0.24, 0]);
   const base = kind === 'mineira' ? MAT.antMine : MAT.ant;
@@ -367,7 +370,8 @@ const churroGeo = () => cached('churroG', () => {
   return g;
 });
 export const CHURRO_MAT = glossy(0xc8843a, 0.45, 0.4);
-export function buildShot(kind: 'sprinkle' | 'coco' | 'pop' | 'churro' | 'star' | 'ice' | 'fire' | 'disc' | 'nut' | 'gum' | 'candy' | 'pudim' | 'twist', i = 0) {
+export function buildShot(kind: 'sprinkle' | 'coco' | 'pop' | 'churro' | 'star' | 'ice' | 'fire' | 'disc' | 'nut' | 'gum' | 'candy' | 'pudim' | 'twist' | 'truffle', i = 0) {
+  if (kind === 'truffle') return buildTruffleShot();
   if (kind === 'twist') return buildTwistShot();
   if (kind === 'gum') return buildGumShot();
   if (kind === 'candy') return buildCandyShot(i);

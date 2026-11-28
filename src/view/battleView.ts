@@ -143,7 +143,7 @@ export class BattleView {
           this.root.add(g);
           this.shots.set(ev.shot.id, g);
           if (ev.shot.kind === 'ice') { fx.sparkle(this.wpos(ev.s.x + 0.2, ev.s.z, 0.8), new THREE.Color(1.4, 1.9, 2.6), 3, 0.2); fx.puff(this.wpos(ev.s.x + 0.2, ev.s.z, 0.75), 0xe8f6ff, 2, 0.3); }
-          this.sfx(ev.shot.kind === 'twist' ? 'twist_shoot' : ev.shot.kind === 'gum' ? 'gum_blow' : ev.shot.kind === 'candy' ? 'confete_shoot' : ev.shot.kind === 'pudim' ? 'pudim_throw' : ev.shot.kind === 'nut' ? 'nut_throw' : ev.shot.kind === 'disc' ? 'disc_throw' : ev.shot.kind === 'fire' ? 'fire_shoot' : ev.shot.kind === 'ice' ? 'ice_shoot' : ev.shot.kind === 'star' ? 'star_shoot' : ev.s.type === 'cupcake' || ev.s.type === 'cupcakeVela' ? 'cupcake_shoot' : pop ? 'pop_shoot' : churro ? 'churro_shoot' : 'beijinho_shoot', ev.s.x, 0.7);
+          this.sfx(ev.shot.kind === 'truffle' ? 'truffle_shoot' : ev.shot.kind === 'twist' ? 'twist_shoot' : ev.shot.kind === 'gum' ? 'gum_blow' : ev.shot.kind === 'candy' ? 'confete_shoot' : ev.shot.kind === 'pudim' ? 'pudim_throw' : ev.shot.kind === 'nut' ? 'nut_throw' : ev.shot.kind === 'disc' ? 'disc_throw' : ev.shot.kind === 'fire' ? 'fire_shoot' : ev.shot.kind === 'ice' ? 'ice_shoot' : ev.shot.kind === 'star' ? 'star_shoot' : ev.s.type === 'cupcake' || ev.s.type === 'cupcakeVela' ? 'cupcake_shoot' : pop ? 'pop_shoot' : churro ? 'churro_shoot' : 'beijinho_shoot', ev.s.x, 0.7);
           if (churro) fx.sparkle(this.wpos(ev.s.x + 0.2, ev.s.z, 1.0), new THREE.Color(2.6, 2, 1.4), 3, 0.2);
           if (ev.s.type === 'cupcake') fx.sprinkles(this.wpos(ev.s.x + 0.1, ev.s.z, 0.9), 3);
           if (pop) { fx.puff(this.wpos(ev.s.x, ev.s.z, 0.8), 0xffffff, 3, 0.35); fx.sparkle(this.wpos(ev.s.x, ev.s.z, 0.85), new THREE.Color(3, 2.6, 1.6), 2, 0.2); }
@@ -386,6 +386,13 @@ export class BattleView {
         case 'decree': { const act = this.ants.get(ev.a.id); if (act) act.cannonT = 0; for (const o of this.ants.values()) if (o.a.state !== 'dead') fx.sparkle(o.m.root.position.clone().add(new V3(0, 0.6, 0)), new THREE.Color(2.6, 2.0, 1.0), 2, 0.2); this.sfx('royal_decree', ev.a.x); break; }
         case 'royalTunnel': { fx.dirt(this.wpos(ev.fromX, ev.from, 0.05), 16); fx.puff(this.wpos(ev.fromX, ev.from, 0.1), 0xa87a5a, 10, 0.8); fx.dirt(this.wpos(ev.a.x, ev.a.row, 0.05), 16); fx.puff(this.wpos(ev.a.x, ev.a.row, 0.1), 0xa87a5a, 10, 0.8); this.sfx('tunnel_out', ev.a.x, 1, 0.7); this.stage.kick(0.5); break; }
         case 'arroz': this.ricePower(); break;
+        // ───────── Mundo Secreto III ─────────
+        case 'spinWarn': { this.stage.spinWarn?.(ev.dir); this.sfx('spin_warn', 4, 0.7); break; }
+        case 'spin': { this.stage.spinTable?.(ev.dir); this.spinMoves(ev.moves); this.sfx('table_spin', 4, 0.8); this.stage.kick(0.15); break; }
+        case 'manjarWave': { this.sweets.get(ev.s.id)?.onBlock(); const p = this.wpos(ev.s.x + 2, ev.s.z, 0.1); fx.ring(this.wpos(ev.s.x, ev.s.z, 0.05), 0xe8f4ff, 3.2, 0.6, 0.6); fx.sparkle(p, new THREE.Color(1.8, 2.2, 2.6), 10, 1.2); this.sfx('manjar_wave', ev.s.x, 0.7); break; }
+        case 'flyEat': { const p = new V3(colX(ev.c.x), 0.3, rowZ(ev.c.z)); fx.sparkle(p, new THREE.Color(2.6, 2.2, 1.2), 6, 0.3); this.sfx('fly_eat', ev.c.x, 0.7); break; }
+        case 'serve': this.sfx('serve', ev.a.x, 0.6); break;
+        case 'kingSpin': { const act = this.ants.get(ev.a.id); if (act) act.cannonT = 0; this.sfx('king_bang', ev.a.x, 0.9); this.stage.kick(0.25); break; }
         // ───────── Mundo Secreto II ─────────
         case 'caveWarn': { this.caveWarn(ev.cells); this.sfx('cave_rumble', 4, 0.7); this.stage.kick(0.12); break; }
         case 'caveIn': {
@@ -749,6 +756,26 @@ export class BattleView {
   }
 
   // ───────── Mundo 6 ─────────
+  /** Mundo Secreto III: a mesa gira e os doces deslizam para a faixa nova, num arco */
+  private spinning: { a: SweetActor; from: THREE.Vector3; to: THREE.Vector3; t: number }[] = [];
+  private spinMoves(moves: { s: SweetE; fromRow: number }[]) {
+    for (const mv of moves) {
+      const a = this.sweets.get(mv.s.id);
+      if (!a) continue;
+      const from = this.wpos(mv.s.col, mv.fromRow, 0), to = this.wpos(mv.s.col, mv.s.row, 0);
+      a.override = from.clone();
+      this.spinning.push({ a, from, to, t: 0 });
+    }
+  }
+  private updateSpinning(dt: number) {
+    for (let i = this.spinning.length - 1; i >= 0; i--) {
+      const S = this.spinning[i];
+      S.t += dt;
+      const u = Math.min(1, S.t / 0.8), e = u * u * (3 - 2 * u);
+      S.a.override = S.from.clone().lerp(S.to, e).add(new V3(0, Math.sin(u * Math.PI) * 0.35, 0));
+      if (u >= 1) { S.a.override = null; this.spinning.splice(i, 1); }
+    }
+  }
   /** Mundo Secreto II: marcas no chão e pedras de rapadura que despencam do teto */
   private caveWarn(cells: { x: number; row: number }[]) {
     cells.forEach((c, i) => {
@@ -1391,6 +1418,7 @@ export class BattleView {
     this.updateTrains(dt);
     this.updateRices(dt);
     this.updateRocks(dt);
+    this.updateSpinning(dt);
     if (this.bliz) this.updateBlizzard(dt);
     if (this.ghost?.g.visible) { this.ghostT += dt; this.ghost.g.position.y = 0.06 + Math.sin(this.ghostT * 5) * 0.04; this.ghost.mat.opacity = 0.42 + Math.sin(this.ghostT * 7) * 0.1; }
     // passarinhos do pomar de vez em quando

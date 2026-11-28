@@ -129,7 +129,9 @@ export type SfxId =
   // ── Mundo Secreto I — Fábrica de Chiclete ──
   | 'belt_move' | 'gum_blow' | 'bubble_trap' | 'bubble_pop' | 'gum_splat' | 'confete_shoot' | 'pudim_throw' | 'pudim_splat' | 'wind_up' | 'forklift' | 'gaf_hop' | 'gaf_lever' | 'gaf_laugh' | 'factory_horn'
   // ── Mundo Secreto II — Caverna de Rapadura ──
-  | 'cave_rumble' | 'rock_fall' | 'twist_shoot' | 'screech' | 'horn_hit' | 'horn_break' | 'worm_pop' | 'jaw_bite' | 'mole_dig' | 'mole_up' | 'mole_laugh' | 'cave_drip';
+  | 'cave_rumble' | 'rock_fall' | 'twist_shoot' | 'screech' | 'horn_hit' | 'horn_break' | 'worm_pop' | 'jaw_bite' | 'mole_dig' | 'mole_up' | 'mole_laugh' | 'cave_drip'
+  // ── Mundo Secreto III — O Banquete Proibido ──
+  | 'table_spin' | 'spin_warn' | 'truffle_shoot' | 'manjar_wave' | 'fly_buzz' | 'fly_eat' | 'serve' | 'king_bang' | 'king_laugh' | 'feast_fanfare';
 
 export type StingerId = 'victory' | 'defeat' | 'stars' | 'level_start' | 'world_clear';
 
@@ -201,6 +203,7 @@ export const SFX_IDS: SfxId[] = [
   'tunnel_in', 'tunnel_out', 'glare', 'nut_throw', 'nut_crack', 'royal_decree', 'rainha_laugh', 'wing_buzz', 'rice_power',
   'belt_move', 'gum_blow', 'bubble_trap', 'bubble_pop', 'gum_splat', 'confete_shoot', 'pudim_throw', 'pudim_splat', 'wind_up', 'forklift', 'gaf_hop', 'gaf_lever', 'gaf_laugh', 'factory_horn',
   'cave_rumble', 'rock_fall', 'twist_shoot', 'screech', 'horn_hit', 'horn_break', 'worm_pop', 'jaw_bite', 'mole_dig', 'mole_up', 'mole_laugh', 'cave_drip',
+  'table_spin', 'spin_warn', 'truffle_shoot', 'manjar_wave', 'fly_buzz', 'fly_eat', 'serve', 'king_bang', 'king_laugh', 'feast_fanfare',
 ];
 
 export const STINGER_IDS: StingerId[] = ['victory', 'defeat', 'stars', 'level_start', 'world_clear'];

@@ -2744,4 +2744,102 @@ export const SFX: Record<SfxId, SfxDef> = {
       return done(warm(o, 3000));
     },
   },
+  // ── Mundo Secreto III — O Banquete Proibido ──
+  spin_warn: {
+    gain: 0.36, vary: 0.04, variants: 1, limit: 1, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(1.2);
+      // a music-box crank winding up: tick-tick-tick, rising
+      for (let i = 0; i < 8; i++) tone(o, i * 0.12, 0.05, () => 520 + i * 40, E.perc(0.001, 0.02), { h: [1, 0.5], gain: 0.3, lp: 2200 });
+      tone(o, 0, 1.0, glide(120, 220, 1.0), E.hump(1.0, 0.7), { wave: 'saw', lp: 700, gain: 0.18 });
+      return done(warm(o, 2600));
+    },
+  },
+  table_spin: {
+    heavy: true, gain: 0.4, rev: 0.3, limit: 1, lazy: true,
+    render: () => {
+      const o = buf(1.2);
+      // the lazy susan turns: a wooden rumble whoosh and clinking dishes
+      noise(o, 0, 0.9, E.hump(0.9, 0.4), { type: 'bp', f: glide(300, 900, 0.8), q: 0.7, gain: 0.35, color: 'brown' });
+      for (const [t, m] of [[0.2, 79], [0.45, 76], [0.7, 81]] as [number, number][]) held(o, t, 'bell', Math.min(84, m - 12), 0.18, 0.4, 0.3);
+      return done(warm(o, 3000));
+    },
+  },
+  truffle_shoot: {
+    gain: 0.34, vary: 0.05, variants: 1, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.4);
+      // a classy "pomp": a cork-like pop and a short velvet tone
+      noise(o, 0, 0.05, E.perc(0.001, 0.015), { type: 'bp', f: 900, q: 1.5, gain: 0.6 });
+      tone(o, 0.01, 0.2, glide(330, 280, 0.15), E.perc(0.004, 0.08), { wave: 'tri', lp: 1600, gain: 0.35 });
+      return done(warm(o, 3000));
+    },
+  },
+  manjar_wave: {
+    gain: 0.34, vary: 0.05, variants: 1, limit: 2, rev: 0.4, lazy: true,
+    render: () => {
+      const o = buf(0.9);
+      // a wobbly jelly "bwoing" and a cool shimmer
+      tone(o, 0, 0.5, (t) => 220 * (1 + 0.15 * Math.sin(2 * Math.PI * 10 * t) * Math.exp(-t * 4)), E.perc(0.01, 0.2), { wave: 'sine', gain: 0.45 });
+      for (const m of [72, 76, 79]) held(o, 0.1, 'celesta', m, 0.16, 0.5, 0.3);
+      return done(warm(o, 3000));
+    },
+  },
+  fly_buzz: {
+    gain: 0.24, vary: 0.06, variants: 1, limit: 2, rev: 0.1, lazy: true,
+    render: () => {
+      const o = buf(0.7);
+      tone(o, 0, 0.65, (t) => 210 + 25 * Math.sin(2 * Math.PI * 9 * t), E.hump(0.65, 0.3), { wave: 'saw', lp: 800, gain: 0.22 });
+      return done(warm(o, 2200));
+    },
+  },
+  fly_eat: {
+    gain: 0.3, vary: 0.06, variants: 1, limit: 3, rev: 0.1, lazy: true,
+    render: () => {
+      const o = buf(0.4);
+      // the fly gobbles a sugar cube: nom-nom crunch
+      grains(o, 0, 0.25, 8, 0.45, 600, 1600, 1.5);
+      tone(o, 0.05, 0.2, glide(260, 200, 0.18), E.hump(0.2, 0.3), { wave: 'saw', lp: 700, gain: 0.15 });
+      return done(warm(o, 2600));
+    },
+  },
+  serve: {
+    gain: 0.3, vary: 0.05, variants: 1, limit: 2, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // a tray "ding!" as the waiter picks up a sweet
+      held(o, 0, 'bell', 72, 0.25, 0.35, 0.2);
+      noise(o, 0, 0.08, E.perc(0.002, 0.03), { type: 'bp', f: 1500, q: 2, gain: 0.15 });
+      return done(warm(o, 3200));
+    },
+  },
+  king_bang: {
+    gain: 0.45, vary: 0.04, variants: 1, limit: 1, rev: 0.35, lazy: true,
+    render: () => {
+      const o = buf(1.0);
+      // the King bangs his fork-scepter on the table: CLANG and a brass "ta-daa"
+      tone(o, 0, 0.3, settle(300, 220, 0.03), E.perc(0.002, 0.12), { h: [1, 0.7, 0.4, 0.2], gain: 0.5 });
+      for (const [t, m] of [[0.15, 55], [0.3, 60]] as [number, number][]) held(o, t, 'brass', m, 0.3, 0.4, 0.25);
+      return done(warm(o, 2800));
+    },
+  },
+  king_laugh: {
+    gain: 0.42, vary: 0.04, variants: 1, limit: 1, rev: 0.35, lazy: true,
+    render: () => {
+      const o = buf(1.5);
+      // a pompous royal "ho-ho-ho"
+      for (let i = 0; i < 3; i++) voice(o, i * 0.32, 0.26, (t) => 150 - i * 6 + 20 * t, E.hump(0.26, 0.3, 1), VOW.o, { gain: 0.55, breath: 0.2, growl: 0.1 });
+      return done(warm(o, 3000));
+    },
+  },
+  feast_fanfare: {
+    heavy: true, gain: 0.45, rev: 0.4, limit: 1, lazy: true,
+    render: () => {
+      const o = buf(2.2);
+      // a grand banquet fanfare
+      for (const [t, m] of [[0, 60], [0.25, 64], [0.5, 67], [0.75, 72]] as [number, number][]) held(o, t, 'brass', m, 0.3, 0.6, 0.3);
+      for (const m of [60, 64, 67]) held(o, 1.0, 'brass', m, 0.22, 1.0, 0.5);
+      return done(warm(o, 3200));
+    },
+  },
 };

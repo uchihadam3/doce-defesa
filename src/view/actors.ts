@@ -19,6 +19,7 @@ import type { buildIceBlock } from './models5';
 import { animRainha, animSweet8, antExtras8, GAIT8 } from './actors8';
 import { animGafanhoto, animSweet21, antExtras21, ANT_SCALE21, GAIT21, gumSweet } from './actors21';
 import { animSweet51, animToupeira, antExtras51, ANT_SCALE51, GAIT51, rockSweet } from './actors51';
+import { animEscaravelho, animSweet81, antExtras81, ANT_SCALE81, GAIT81 } from './actors81';
 import { animCentopeia, animSweet7, antExtras7, ANT_SCALE7, ANT_Y7, GAIT7 } from './actors7';
 import { animEscorpiao, animSweet6, antExtras6, ANT_SCALE6, ANT_Y6, caramelSweet, GAIT6 } from './actors6';
 
@@ -131,7 +132,7 @@ export class SweetActor {
     o.rotation.z = wob;
     let sx = 1, sy = 1;
     const mood: { lookX: number; lookY: number; scared: number; sleep: number; happy: number; angry: number } = { lookX: near > 0 ? 1 : Math.sin(this.t * 0.45) * 0.6, lookY: 0, scared, sleep: 0, happy: s.state === 'return' ? 1 : 0, angry: 0 };
-    const r2 = animSweet2(this, dt, c, mood) ?? animSweet3(this, dt, c, mood) ?? animSweet4(this, dt, c, mood) ?? animSweet5(this, dt, c, mood) ?? animSweet6(this, dt, c, mood) ?? animSweet7(this, dt, c, mood) ?? animSweet21(this, dt, c, mood) ?? animSweet51(this, dt, c, mood) ?? animSweet8(this, dt, c, mood);
+    const r2 = animSweet2(this, dt, c, mood) ?? animSweet3(this, dt, c, mood) ?? animSweet4(this, dt, c, mood) ?? animSweet5(this, dt, c, mood) ?? animSweet6(this, dt, c, mood) ?? animSweet7(this, dt, c, mood) ?? animSweet21(this, dt, c, mood) ?? animSweet51(this, dt, c, mood) ?? animSweet81(this, dt, c, mood) ?? animSweet8(this, dt, c, mood);
     // enrolado na teia da aranhinha: parado, com cara de susto
     const webbed = (s.web ?? 0) > 0 && s.state === 'idle';
     if (webbed && !this.wrap) { this.wrap = buildWebWrap(); this.wrap.position.y = 0.32; o.add(this.wrap); }
@@ -392,6 +393,7 @@ export class AntActor {
     if (kind === 'aranhinha' && animAranhinha(this, dt, c, sq)) { this.prevX = a.x; this.prevZ = a.z; return; }
     if (kind === 'aranha' && a.state !== 'dead') { animAranha(this, dt, c, sq); this.prevX = a.x; this.prevZ = a.z; return; }
     if (kind === 'vespa' && (a.state !== 'dead' || a.y > 0.05)) { animVespa(this, dt, c, sq); this.prevX = a.x; this.prevZ = a.z; if (a.state === 'dead') { o.rotation.z = damp(o.rotation.z, Math.PI * 0.6, 6, dt); } else o.rotation.z = 0; return; }
+    if (kind === 'escaravelho' && a.state !== 'dead') { animEscaravelho(this, dt, c, sq); this.prevX = a.x; this.prevZ = a.z; return; }
     if (kind === 'toupeira' && a.state !== 'dead') { animToupeira(this, dt, c, sq); this.prevX = a.x; this.prevZ = a.z; return; }
     if (kind === 'gafanhoto' && a.state !== 'dead') { animGafanhoto(this, dt, c, sq); this.prevX = a.x; this.prevZ = a.z; return; }
     if (kind === 'rainha' && a.state !== 'dead') { animRainha(this, dt, c, sq); this.prevX = a.x; this.prevZ = a.z; return; }
@@ -439,7 +441,7 @@ export class AntActor {
     this.pile(this.stuck && stun);
     if (kind === 'grilo') { animGrilo(this, dt, c, sq); this.reactions(dt, c); return; }
     // andar: trípode (3 patas de cada vez), com o jeito de cada uma
-    const G = gaitOf(kind) ?? GAIT3[kind] ?? GAIT4[kind] ?? GAIT5[kind] ?? GAIT6[kind] ?? GAIT7[kind] ?? GAIT8[kind] ?? GAIT21[kind] ?? GAIT51[kind];
+    const G = gaitOf(kind) ?? GAIT3[kind] ?? GAIT4[kind] ?? GAIT5[kind] ?? GAIT6[kind] ?? GAIT7[kind] ?? GAIT8[kind] ?? GAIT21[kind] ?? GAIT51[kind] ?? GAIT81[kind];
     const gait = G ? G.f : kind === 'tampinha' ? 12 : kind === 'mineira' ? 19 : 15.5;
     const fr = (a.state === 'carry' || a.state === 'carrySlice' ? gait * 0.8 : gait) * (slow ? 0.45 : 1);
     const ph = this.t * fr;
@@ -480,7 +482,8 @@ export class AntActor {
     antExtras8(this, dt, c, moving && !stun);
     antExtras21(this, dt, c, moving && !stun);
     antExtras51(this, dt, c, moving && !stun);
-    const s = 1.05 * (kind === 'soldado' ? 1.25 / 1.05 : kind === 'correicao' ? 0.62 / 1.05 : kind === 'aranhinha' ? 0.75 / 1.05 : ANT_SCALE21[kind] ? ANT_SCALE21[kind] / 1.05 : ANT_SCALE51[kind] ? ANT_SCALE51[kind] / 1.05 : ANT_SCALE5[kind] ? ANT_SCALE5[kind] / 1.05 : ANT_SCALE6[kind] ? ANT_SCALE6[kind] / 1.05 : ANT_SCALE7[kind] ? ANT_SCALE7[kind] / 1.05 : 1);
+    antExtras81(this, dt, c, moving && !stun);
+    const s = 1.05 * (kind === 'soldado' ? 1.25 / 1.05 : kind === 'correicao' ? 0.62 / 1.05 : kind === 'aranhinha' ? 0.75 / 1.05 : ANT_SCALE21[kind] ? ANT_SCALE21[kind] / 1.05 : ANT_SCALE51[kind] ? ANT_SCALE51[kind] / 1.05 : ANT_SCALE81[kind] ? ANT_SCALE81[kind] / 1.05 : ANT_SCALE5[kind] ? ANT_SCALE5[kind] / 1.05 : ANT_SCALE6[kind] ? ANT_SCALE6[kind] / 1.05 : ANT_SCALE7[kind] ? ANT_SCALE7[kind] / 1.05 : 1);
     m.body.scale.set(s / Math.sqrt(sq), s * sq, s / Math.sqrt(sq));
     this.reactions(dt, c);
     faceTick(m.face, dt, { lookY: 0.3, scared: stun || this.dodgeT < 0.6 ? 0.7 : 0, angry: kind === 'tampinha' || kind === 'soldado' || kind === 'sauva' ? 0.6 : kind === 'batedora' ? 0.35 : a.state === 'grab' ? 0.5 : 0 });
