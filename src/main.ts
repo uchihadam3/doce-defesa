@@ -48,6 +48,7 @@ async function boot() {
     s.tamandua = true;
     s.colher = true;
     s.lua = true;
+    s.sol = true;
     s.power = true;
     s.coins = Number(p.get('coins') ?? 0);
     for (const l of LEVELS) if (p.get('done')?.split(',').includes(l.id)) s.levels[l.id] = { stars: 3, best: 3, obj: true, whole: true };
@@ -61,7 +62,7 @@ async function boot() {
     else app.map();
     return;
   }
-  if (p.has('cine')) { await app.screens.gate(); const { audio } = await import('./audio'); await audio.unlock(); const cn = p.get('cine'); if (cn === 'world2' || cn === 'world3' || cn === 'world4') await app.playWorldCine(cn); else await app.playIntro(); app.menu(); return; }
+  if (p.has('cine')) { await app.screens.gate(); const { audio } = await import('./audio'); await audio.unlock(); const cn = p.get('cine'); if (cn === 'world2' || cn === 'world3' || cn === 'world4' || cn === 'world5') await app.playWorldCine(cn); else await app.playIntro(); app.menu(); return; }
   await app.boot(p.has('skip'));
 }
 

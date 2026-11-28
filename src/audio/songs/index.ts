@@ -8,15 +8,17 @@ import { cineHope, cineLove, cineSad, cineWonder, credits, map, menu } from './t
 import { battle2, boss2, cineFriend, cineLagarta, cineOrchard } from './world2';
 import { battle3, boss3, cineCaptain, cineLake } from './world3';
 import { battle4, boss4, cineAranha, cineNight } from './world4';
+import { battle5, boss5, cineBarao, cineSnow } from './world5';
 
 export type TrackId =
   | 'menu' | 'map' | 'shop' | 'battle1' | 'boss1' | 'cine_wonder' | 'cine_love' | 'cine_danger' | 'cine_sad' | 'cine_hope' | 'credits'
   | 'battle2' | 'boss2' | 'cine_orchard' | 'cine_friend' | 'cine_lagarta'
   | 'battle3' | 'boss3' | 'cine_lake' | 'cine_captain'
-  | 'battle4' | 'boss4' | 'cine_night' | 'cine_aranha';
+  | 'battle4' | 'boss4' | 'cine_night' | 'cine_aranha'
+  | 'battle5' | 'boss5' | 'cine_snow' | 'cine_barao';
 
 /** World-2/3 tracks: requesting one also warms up the lazy (World 2 and 3) sound effects. */
-export const WORLD2_TRACKS: ReadonlySet<TrackId> = new Set<TrackId>(['battle2', 'boss2', 'cine_orchard', 'cine_friend', 'cine_lagarta', 'battle3', 'boss3', 'cine_lake', 'cine_captain', 'battle4', 'boss4', 'cine_night', 'cine_aranha']);
+export const WORLD2_TRACKS: ReadonlySet<TrackId> = new Set<TrackId>(['battle2', 'boss2', 'cine_orchard', 'cine_friend', 'cine_lagarta', 'battle3', 'boss3', 'cine_lake', 'cine_captain', 'battle4', 'boss4', 'cine_night', 'cine_aranha', 'battle5', 'boss5', 'cine_snow', 'cine_barao']);
 
 export const TRACKS: Record<TrackId, () => SongData> = {
   menu,
@@ -43,12 +45,16 @@ export const TRACKS: Record<TrackId, () => SongData> = {
   boss4,
   cine_night: cineNight,
   cine_aranha: cineAranha,
+  battle5,
+  boss5,
+  cine_snow: cineSnow,
+  cine_barao: cineBarao,
 };
 
 /** The tracks most likely to be requested after each one (prefetched in the background). */
 export const NEXT: Record<TrackId, TrackId[]> = {
   menu: ['map', 'cine_wonder', 'battle1'],
-  map: ['battle1', 'shop', 'battle2', 'battle3', 'battle4'],
+  map: ['battle1', 'shop', 'battle2', 'battle3', 'battle4', 'battle5'],
   shop: ['map', 'battle1'],
   battle1: ['boss1', 'map'],
   boss1: ['map', 'cine_hope'],
@@ -71,6 +77,10 @@ export const NEXT: Record<TrackId, TrackId[]> = {
   boss4: ['map'],
   cine_night: ['cine_aranha', 'battle4'],
   cine_aranha: ['battle4'],
+  battle5: ['boss5', 'map'],
+  boss5: ['map'],
+  cine_snow: ['cine_barao', 'battle5'],
+  cine_barao: ['battle5'],
 };
 
 export type StingerKey = 'victory' | 'defeat' | 'stars1' | 'stars2' | 'stars3' | 'level_start' | 'world_clear';

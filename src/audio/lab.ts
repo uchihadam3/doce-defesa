@@ -46,6 +46,10 @@ const MUSIC_LABEL: Record<MusicId, string> = {
   boss4: 'Chefão 4 — tango da Dona Aranha',
   cine_night: 'Cena: canção de ninar',
   cine_aranha: 'Cena: a Dona Aranha',
+  battle5: 'Batalha 5 — valsa dos patins',
+  boss5: 'Chefão 5 — minueto do Barão Gélido',
+  cine_snow: 'Cena: valsa da neve',
+  cine_barao: 'Cena: o Barão Gélido',
 };
 
 const CSS = `

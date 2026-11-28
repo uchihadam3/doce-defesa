@@ -1945,4 +1945,139 @@ export const SFX: Record<SfxId, SfxDef> = {
       return done(warm(o, 3000));
     },
   },
+  // ───────────────────────────── World 5 — "Picos de Sorvete" (icy morning) ─────────────────────────────
+  // Crisp and twinkly: glockenspiel, celesta, airy noise, crunchy ice.
+
+  blizzard_wind: {
+    gain: 0.34, vary: 0.03, variants: 1, limit: 1, rev: 0.4, lazy: true, heavy: true,
+    render: () => {
+      const o = buf(3.4);
+      // a soft howling gust that sweeps across, with tinkling snow
+      noise(o, 0, 3.2, E.hump(3.2, 0.35), { type: 'bp', f: (t) => 500 + 700 * Math.sin(Math.PI * t / 3.2) + 120 * Math.sin(2 * Math.PI * 1.3 * t), q: 1.6, gain: 0.7, color: 'pink' });
+      noise(o, 0.2, 2.8, E.hump(2.8, 0.4), { type: 'lp', f: 420, gain: 0.35, color: 'brown' });
+      tone(o, 0.4, 2.4, (t) => 300 + 140 * Math.sin(Math.PI * t / 2.4), E.hump(2.4, 0.4), { wave: 'sine', lp: 900, gain: 0.08 });
+      twinkle(o, 0.3, 2.6, 8, 0.22, 74, 86);
+      return done(warm(o, 4400));
+    },
+  },
+  freeze: {
+    gain: 0.38, vary: 0.06, variants: 3, limit: 4, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(0.8);
+      // crackling crystals growing: a rising crunchy shimmer + a glassy ping
+      grains(o, 0, 0.4, 26, 0.5, 2400, 7000, 1.2);
+      noise(o, 0, 0.35, E.hump(0.35, 0.7), { type: 'hp', f: glide(2000, 6000, 0.35), gain: 0.25 });
+      note(o, 0.32, 'celesta', [79, 81, 84][Math.floor(Math.random() * 3)], 0.35, 0.6);
+      return done(warm(o, 6000));
+    },
+  },
+  thaw: {
+    gain: 0.34, vary: 0.06, variants: 2, limit: 3, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(0.8);
+      // drip-drip and a little relieved crack
+      for (const [t, f] of [[0.05, 1400], [0.22, 1100], [0.4, 1600]] as [number, number][]) tone(o, t, 0.08, glide(f * 0.6, f, 0.04), E.perc(0.002, 0.04), { gain: 0.35 });
+      grains(o, 0, 0.18, 8, 0.25, 1500, 4000, 1.5);
+      return done(warm(o, 5000));
+    },
+  },
+  ice_shoot: {
+    gain: 0.34, vary: 0.06, variants: 3, limit: 5, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // a frosty "fsshink"
+      noise(o, 0, 0.18, E.perc(0.005, 0.06), { type: 'hp', f: 3000, gain: 0.5 });
+      tone(o, 0, 0.18, glide(900, 1800, 0.15), E.perc(0.002, 0.06), { wave: 'tri', lp: 3000, gain: 0.25 });
+      note(o, 0.02, 'celesta', [79, 81, 84][Math.floor(Math.random() * 3)], 0.3, 0.4);
+      return done(warm(o, 6400));
+    },
+  },
+  ice_freeze: {
+    gain: 0.4, vary: 0.05, variants: 2, limit: 3, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(0.9);
+      // "tchink!": an ant turns to an ice statue — glassy chord + crunch
+      noise(o, 0, 0.12, E.perc(0.001, 0.04), { type: 'bp', f: 3500, q: 1, gain: 0.5 });
+      for (const m of [76, 79, 83]) note(o, 0.01, 'glock', m, 0.3, 0.7);
+      grains(o, 0.05, 0.3, 14, 0.3, 2500, 6500, 1.3);
+      return done(warm(o, 6200));
+    },
+  },
+  scoop_drop: {
+    gain: 0.45, vary: 0.06, variants: 3, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.7);
+      // whistle down + a soft creamy "splut" + a tiny bonk
+      tone(o, 0, 0.22, glide(1400, 500, 0.22), E.hump(0.22, 0.3), { wave: 'sine', gain: 0.3 });
+      noise(o, 0.22, 0.2, E.perc(0.003, 0.07), { type: 'lp', f: 900, gain: 0.8, color: 'pink' });
+      tone(o, 0.22, 0.2, settle(260, 140, 0.04), E.perc(0.002, 0.08), { gain: 0.5 });
+      note(o, 0.3, 'marimba', 72, 0.3);
+      return done(warm(o, 4200));
+    },
+  },
+  skate: {
+    gain: 0.26, vary: 0.08, variants: 3, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.55);
+      // blade on ice: a gliding "shhhk"
+      noise(o, 0, 0.45, E.hump(0.45, 0.25), { type: 'bp', f: glide(2600, 1700, 0.45), q: 2.2, gain: 0.6 });
+      noise(o, 0.38, 0.08, E.perc(0.002, 0.03), { type: 'hp', f: 4000, gain: 0.3 });
+      return done(warm(o, 7000));
+    },
+  },
+  flea_hop: {
+    gain: 0.3, vary: 0.08, variants: 3, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // a tiny springy "pwoing!"
+      tone(o, 0, 0.3, (t) => 600 + 1600 * t + 120 * Math.sin(2 * Math.PI * 22 * t) * Math.exp(-t / 0.1), E.perc(0.002, 0.12), { wave: 'tri', lp: 3000, gain: 0.45 });
+      click(o, 0, 3000, 0.3);
+      return done(warm(o, 5200));
+    },
+  },
+  steam_puff: {
+    gain: 0.3, vary: 0.06, variants: 2, limit: 3, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.8);
+      // a cozy warm "fffhh" + a bubbly blub
+      noise(o, 0, 0.5, E.hump(0.5, 0.2), { type: 'bp', f: glide(900, 1800, 0.5), q: 0.7, gain: 0.55, color: 'pink' });
+      for (const t of [0.08, 0.2]) tone(o, t, 0.08, glide(300, 600, 0.06), E.perc(0.003, 0.04), { gain: 0.25 });
+      return done(warm(o, 4200));
+    },
+  },
+  barao_blow: {
+    gain: 0.45, vary: 0.04, variants: 2, limit: 1, rev: 0.35, lazy: true,
+    render: () => {
+      const o = buf(1.4);
+      // a snooty "hmph" then an icy breath "fhuuuuu" with crystals
+      voice(o, 0, 0.2, (t) => 170 * (1 - t), E.hump(0.2, 0.3, 1), VOW.o, { gain: 0.45, breath: 0.3 });
+      noise(o, 0.2, 1.0, E.hump(1.0, 0.25), { type: 'bp', f: glide(1500, 3200, 1.0), q: 1.2, gain: 0.6 });
+      grains(o, 0.4, 0.8, 20, 0.35, 3000, 7000, 1.3);
+      note(o, 1.0, 'glock', 79, 0.35, 0.6);
+      return done(warm(o, 5600));
+    },
+  },
+  barao_laugh: {
+    gain: 0.45, vary: 0.04, variants: 2, limit: 1, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(1.3);
+      // an aristocratic "ho-ho-ho!"
+      for (let k = 0; k < 3; k++) voice(o, k * 0.22, k === 2 ? 0.4 : 0.15, (t) => (200 - k * 10) * (1 - t * 0.2), E.hump(k === 2 ? 0.4 : 0.15, 0.3, 1), VOW.o, { gain: 0.55, breath: 0.1 });
+      note(o, 0.8, 'pizz', 52, 0.4); note(o, 0.95, 'pizz', 55, 0.35);
+      return done(warm(o, 4000));
+    },
+  },
+  sol_power: {
+    heavy: true, gain: 0.55, rev: 0.45, limit: 1, lazy: true,
+    render: () => {
+      const o = buf(2.6);
+      // summer sun bursts out: a bright brass-ish swell, a warm major chord and a sizzle as the ice melts
+      for (let k = 0; k < 8; k++) note(o, k * 0.06, 'marimba', 60 + [0, 4, 7, 12, 16, 19, 24, 28][k], 0.3);
+      for (const m of [60, 64, 67, 72]) held(o, 0.5, 'strings', m, 0.32, 1.6, 0.8);
+      partials(o, 0.55, 262, [[1, 1, 1.2], [2, 0.5, 0.8], [3, 0.3, 0.6], [4, 0.15, 0.4]], 0.4);
+      noise(o, 0.7, 1.4, E.hump(1.4, 0.3), { type: 'hp', f: 3000, gain: 0.18 });
+      for (const [t, m] of [[1.0, 79], [1.15, 84], [1.3, 88]] as [number, number][]) note(o, t, 'glock', m, 0.25, 0.6);
+      return done(warm(o, 5200));
+    },
+  },
 };

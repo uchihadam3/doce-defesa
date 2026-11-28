@@ -36,9 +36,9 @@ export function battle3(): SongData {
   const s = new Song('battle3', 112, 4, 2101);
   s.bright = true;
   // layer 0: the carimbó band
-  const bass = s.ch('bass', 'bass', { vol: 0.5, rev: 0.12 });
-  const cav = s.ch('cavaquinho', 'cav', { vol: 0.36, pan: 0.28, rev: 0.18 });
-  const gtr = s.ch('guitar', 'guitar', { vol: 0.3, pan: -0.3, rev: 0.2 });
+  const bass = s.ch('bass', 'bass', { vol: 0.54, rev: 0.12 });
+  const cav = s.ch('cavaquinho', 'cav', { vol: 0.42, pan: 0.28, rev: 0.18 });
+  const gtr = s.ch('guitar', 'guitar', { vol: 0.35, pan: -0.3, rev: 0.2 });
   const tum = s.ch('curimbó low', 'ptum', { vol: 0.46, pan: -0.06, rev: 0.12 });
   const slp = s.ch('curimbó slap', 'pslap', { vol: 0.3, pan: 0.1, rev: 0.12 });
   const mar = s.ch('maracas', 'shaker', { vol: 0.22, pan: -0.4, rev: 0.1 });

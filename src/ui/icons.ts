@@ -196,6 +196,13 @@ export const I = {
     '<g stroke="#ffb020" stroke-width="1.8" stroke-linecap="round">' + Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return `<path d="M${(12 + Math.cos(a) * 8.4).toFixed(1)} ${(12 + Math.sin(a) * 8.4).toFixed(1)}L${(12 + Math.cos(a) * 10.8).toFixed(1)} ${(12 + Math.sin(a) * 10.8).toFixed(1)}"/>`; }).join('') + '</g>' +
       '<circle cx="12" cy="12" r="6.6" fill="#ffd84d" stroke="#e8901a" stroke-width="1.2"/><path d="M9.2 11.4a1 1 0 0 1 1.6 0M13.2 11.4a1 1 0 0 1 1.6 0M9.8 14a2.6 2.6 0 0 0 4.4 0" stroke="#8a4a10" stroke-width="1" fill="none" stroke-linecap="round"/>',
   ),
+  tophat: S(
+    '<ellipse cx="12" cy="18.6" rx="9.4" ry="2.4" fill="#1a1a2e" stroke="#0a0a14" stroke-width="1"/><path d="M6.6 18V6.4c0-1.4 2.4-2.4 5.4-2.4s5.4 1 5.4 2.4V18z" fill="#2a2a44" stroke="#0a0a14" stroke-width="1.1"/>' +
+      '<rect x="6.6" y="13.4" width="10.8" height="2.6" fill="#8ad8ff"/><path d="M9 6.8v8" stroke="#fff" stroke-width="1" opacity=".3"/><circle cx="15.4" cy="14.7" r="1.2" fill="#fff"/>',
+  ),
+  snowflake: S(
+    '<g stroke="#6ab8f0" stroke-width="1.8" stroke-linecap="round">' + Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a); const p = (r: number, o = 0) => `${(12 + Math.cos(a + o) * r).toFixed(1)} ${(12 + Math.sin(a + o) * r).toFixed(1)}`; return `<path d="M12 12L${(12 + c * 9.6).toFixed(1)} ${(12 + sn * 9.6).toFixed(1)}M${p(6.2)}L${p(8.4, 0.35)}M${p(6.2)}L${p(8.4, -0.35)}"/>`; }).join('') + '</g><circle cx="12" cy="12" r="2.2" fill="#fff" stroke="#6ab8f0" stroke-width="1.2"/>',
+  ),
   woodSpoon: S(
     '<g transform="rotate(-35 12 12)"><rect x="10.8" y="9" width="2.4" height="14" rx="1.2" fill="#c8884a" stroke="#7a4a22" stroke-width="1"/><ellipse cx="12" cy="6" rx="4.4" ry="5.4" fill="#e0a868" stroke="#7a4a22" stroke-width="1.1"/><ellipse cx="11" cy="4.6" rx="1.4" ry="2" fill="#fff" opacity=".55"/></g>' +
       '<path d="M3 19l2-1M3.6 15.6l2.2.4M19 4l1.6-1.6M20.6 7.6l2-.6" stroke="#ffd36b" stroke-width="1.4" stroke-linecap="round"/>',

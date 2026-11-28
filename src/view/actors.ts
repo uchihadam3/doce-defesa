@@ -14,6 +14,8 @@ import { animBesourao, animSweet3, animVespa, antExtras3, GAIT3 } from './actors
 import { rosquinhaModel } from './models3';
 import { animAranha, animAranhinha, animMariposa, animSweet4, antExtras4, darkness, GAIT4 } from './actors4';
 import { buildWebWrap } from './models4';
+import { animBarao, animSweet5, antExtras5, ANT_SCALE5, ANT_Y5, frozenSweet, GAIT5 } from './actors5';
+import type { buildIceBlock } from './models5';
 
 export interface Ctx {
   time: number; facing: number; fx: Fx; nearAnt: (s: SweetE) => number;
@@ -50,6 +52,9 @@ export class SweetActor {
   splashT = 9;
   /** Mundo 4: enrolado na teia */
   wrap: THREE.Group | null = null;
+  /** Mundo 5: bloco de gelo (congelado pela nevasca) */
+  iceBlock: ReturnType<typeof buildIceBlock> | null = null;
+  onSteam() { this.ev.steam = 0; }
   onHypno() { this.ev.dodge = 0; this.sq.x = 0.8; }
   onYawn() { this.ev.dodge = 0; }
   constructor(public s: SweetE, hat: boolean, public root: THREE.Object3D) {
@@ -116,7 +121,7 @@ export class SweetActor {
     o.rotation.z = wob;
     let sx = 1, sy = 1;
     const mood: { lookX: number; lookY: number; scared: number; sleep: number; happy: number; angry: number } = { lookX: near > 0 ? 1 : Math.sin(this.t * 0.45) * 0.6, lookY: 0, scared, sleep: 0, happy: s.state === 'return' ? 1 : 0, angry: 0 };
-    const r2 = animSweet2(this, dt, c, mood) ?? animSweet3(this, dt, c, mood) ?? animSweet4(this, dt, c, mood);
+    const r2 = animSweet2(this, dt, c, mood) ?? animSweet3(this, dt, c, mood) ?? animSweet4(this, dt, c, mood) ?? animSweet5(this, dt, c, mood);
     // enrolado na teia da aranhinha: parado, com cara de susto
     const webbed = (s.web ?? 0) > 0 && s.state === 'idle';
     if (webbed && !this.wrap) { this.wrap = buildWebWrap(); this.wrap.position.y = 0.32; o.add(this.wrap); }
@@ -234,6 +239,7 @@ export class SweetActor {
       mood.scared = 1; mood.happy = 0;
       if (s.state !== 'idle') this.ev.munch = -1;
     }
+    frozenSweet(this, dt, mood);
     faceTick(m.face, dt, mood);
     faceAfter2(this);
     o.scale.set(sx * born * this.pop * shrink, sy * born * this.pop * shrink, sx * born * this.pop * shrink);
@@ -262,6 +268,10 @@ export class AntActor {
   prevX2 = 0; cannonT = 9; surfT = 9;
   // Mundo 4
   darkV = 0; eyesG = false; eyeSprites: THREE.Sprite[] | null = null; spiral: THREE.Sprite | null = null; zzzT = 0;
+  // Mundo 5
+  hopT = 9; hopFrom = 0; iceT = -1;
+  onFlea(from: number) { this.hopT = 0; this.hopFrom = from; }
+  onIceFreeze() { this.iceT = 0; }
   private crumbPile: THREE.InstancedMesh | null = null;
   constructor(public a: AntE, public root: THREE.Object3D) {
     this.m = buildAnt(a.kind);
@@ -368,6 +378,7 @@ export class AntActor {
     if (kind === 'aranhinha' && animAranhinha(this, dt, c, sq)) { this.prevX = a.x; this.prevZ = a.z; return; }
     if (kind === 'aranha' && a.state !== 'dead') { animAranha(this, dt, c, sq); this.prevX = a.x; this.prevZ = a.z; return; }
     if (kind === 'vespa' && (a.state !== 'dead' || a.y > 0.05)) { animVespa(this, dt, c, sq); this.prevX = a.x; this.prevZ = a.z; if (a.state === 'dead') { o.rotation.z = damp(o.rotation.z, Math.PI * 0.6, 6, dt); } else o.rotation.z = 0; return; }
+    if (kind === 'barao' && a.state !== 'dead') { animBarao(this, dt, c, sq); this.prevX = a.x; this.prevZ = a.z; return; }
     if (kind === 'besourao' && a.state !== 'dead') { animBesourao(this, dt, c, sq); this.prevX = a.x; this.prevZ = a.z; return; }
     const moving = a.state === 'walk' || a.state === 'carry' || a.state === 'carrySlice' || a.state === 'boss';
     // mineira cavando: some a formiga, aparece o montinho de terra andando
@@ -409,7 +420,7 @@ export class AntActor {
     this.pile(this.stuck && stun);
     if (kind === 'grilo') { animGrilo(this, dt, c, sq); this.reactions(dt, c); return; }
     // andar: trípode (3 patas de cada vez), com o jeito de cada uma
-    const G = gaitOf(kind) ?? GAIT3[kind] ?? GAIT4[kind];
+    const G = gaitOf(kind) ?? GAIT3[kind] ?? GAIT4[kind] ?? GAIT5[kind];
     const gait = G ? G.f : kind === 'tampinha' ? 12 : kind === 'mineira' ? 19 : 15.5;
     const fr = (a.state === 'carry' || a.state === 'carrySlice' ? gait * 0.8 : gait) * (slow ? 0.45 : 1);
     const ph = this.t * fr;
@@ -432,7 +443,7 @@ export class AntActor {
     }
     // corpo: sobe e desce no passo; a tampinha rebola; a mineira anda abaixadinha
     const bob = moving && !stun ? Math.abs(Math.sin(ph)) * (G ? G.bob : kind === 'tampinha' ? 0.035 : 0.025) : 0;
-    const baseY = kind === 'mineira' ? 0.2 : 0.24;
+    const baseY = kind === 'mineira' ? 0.2 : ANT_Y5[kind] ?? 0.24;
     if (kind !== 'mineira' || a.state !== 'emerge') m.body.position.y = baseY + bob - (this.stuck && stun ? 0.07 : 0);
     m.body.rotation.z = a.state === 'grab' ? Math.sin(this.t * 18) * 0.12 - 0.2 : a.state === 'carry' || a.state === 'carrySlice' ? -0.12 : kind === 'mineira' ? -0.12 : 0;
     m.body.rotation.x = kind === 'tampinha' && moving ? Math.sin(ph * 0.5) * 0.12 : this.stuck && stun ? Math.sin(this.t * 17) * 0.12 : 0;
@@ -444,7 +455,8 @@ export class AntActor {
     antExtras(this, dt, c, moving && !stun, ph);
     antExtras3(this, dt, c, moving && !stun, ph);
     antExtras4(this, dt, c, moving && !stun);
-    const s = 1.05 * (kind === 'soldado' ? 1.25 / 1.05 : kind === 'correicao' ? 0.62 / 1.05 : kind === 'aranhinha' ? 0.75 / 1.05 : 1);
+    antExtras5(this, dt, c, moving && !stun);
+    const s = 1.05 * (kind === 'soldado' ? 1.25 / 1.05 : kind === 'correicao' ? 0.62 / 1.05 : kind === 'aranhinha' ? 0.75 / 1.05 : ANT_SCALE5[kind] ? ANT_SCALE5[kind] / 1.05 : 1);
     m.body.scale.set(s / Math.sqrt(sq), s * sq, s / Math.sqrt(sq));
     this.reactions(dt, c);
     faceTick(m.face, dt, { lookY: 0.3, scared: stun || this.dodgeT < 0.6 ? 0.7 : 0, angry: kind === 'tampinha' || kind === 'soldado' || kind === 'sauva' ? 0.6 : kind === 'batedora' ? 0.35 : a.state === 'grab' ? 0.5 : 0 });

@@ -88,12 +88,16 @@ export class App {
   backdropWorld = 1;
   showBackdrop(world?: number) {
     if (this.backdrop) return;
-    const w = Math.min(4, world ?? this.worldOf(this.save?.current));
+    const w = Math.min(5, world ?? this.worldOf(this.save?.current));
     this.backdropWorld = w;
     this.setWorld(w);
-    const b = new Battle({ level: w >= 4 ? '4-5' : w >= 3 ? '3-5' : w >= 2 ? '2-5' : '1-5', loadout: [...CARD_ORDER], seed: 7 });
+    const b = new Battle({ level: w >= 5 ? '5-5' : w >= 4 ? '4-5' : w >= 3 ? '3-5' : w >= 2 ? '2-5' : '1-5', loadout: [...CARD_ORDER], seed: 7 });
     const place = (id: SweetId, r: number, c: number) => { b.sugar = 9999; b.cards.forEach((x) => (x.cd = 0)); b.place(id, r, c); };
-    if (w >= 4) {
+    if (w >= 5) {
+      for (const r of [0, 1, 2, 3, 4]) place('algodao', r, 0);
+      place('picole', 0, 1); place('casquinha', 0, 4); place('chocolateQuente', 1, 2); place('napolitano', 1, 1); place('picole', 2, 1);
+      place('casquinha', 2, 5); place('cupcake', 3, 1); place('chocolateQuente', 3, 4); place('picole', 4, 2); place('brigadeiro', 4, 5); place('paoDeMel', 2, 7);
+    } else if (w >= 4) {
       for (const r of [0, 1, 2, 3, 4]) place('algodao', r, 0);
       place('vela', 0, 3); place('vela', 2, 4); place('vela', 4, 2); place('vela', 1, 6); place('vela', 3, 6);
       place('estrela', 0, 1); place('cupcake', 1, 1); place('estrela', 2, 2); place('suspiro', 3, 3); place('pirulito', 4, 4); place('cupcake', 3, 1); place('brigadeiro', 1, 4); place('paoDeMel', 2, 7);
@@ -188,6 +192,7 @@ export class App {
       if (name === 'world2') { const m = await import('./cutscenes/world2'); this.setWorld(2); await m.playWorld2(this.stage, this.root); }
       if (name === 'world4') { const m = await import('./cutscenes/world4'); this.setWorld(4); await m.playWorld4(this.stage, this.root); }
       if (name === 'world3') { const m = await import('./cutscenes/world3'); this.setWorld(3); await m.playWorld3(this.stage, this.root); }
+      if (name === 'world5') { const m = await import('./cutscenes/world5'); this.setWorld(5); await m.playWorld5(this.stage, this.root); }
     } catch (e) { console.warn(e); }
     this.stage.perfHold = false;
     this.root.querySelectorAll('.cine').forEach((el) => el.remove());
@@ -255,7 +260,7 @@ export class App {
         const price = item.prices[lvl];
         if (price == null || s.coins < price) return false;
         if (item.needs && !s.unlocked.includes(item.needs)) return false;
-        if (item.needsPower && !s.power && !s.tamandua && !s.colher && !s.lua) return false;
+        if (item.needsPower && !s.power && !s.tamandua && !s.colher && !s.lua && !s.sol) return false;
         if (id === 'sugar2' && !s.shop.sugar1) return false;
         if (id === 'slot8' && !s.shop.slot7) return false;
         s.coins -= price;
@@ -300,7 +305,7 @@ export class App {
     let unlock: SweetId | undefined;
     let unlock2: SweetId | undefined;
     let unlockPower = false;
-    let powerKind: 'granulado' | 'tamandua' | 'colher' | 'lua' = 'granulado';
+    let powerKind: 'granulado' | 'tamandua' | 'colher' | 'lua' | 'sol' = 'granulado';
     if (r.win) {
       const first = !prev || prev.stars === 0;
       coins = Math.round(lv.coins * (first ? COINS.firstClear : COINS.replay)) + Math.max(0, r.stars - prevStars) * COINS.star;
@@ -313,6 +318,7 @@ export class App {
       if (lv.unlockTamandua && !s.tamandua) { s.tamandua = true; unlockPower = true; powerKind = 'tamandua'; }
       if (lv.unlockColher && !s.colher) { s.colher = true; unlockPower = true; powerKind = 'colher'; }
       if (lv.unlockLua && !s.lua) { s.lua = true; unlockPower = true; powerKind = 'lua'; }
+      if (lv.unlockSol && !s.sol) { s.sol = true; unlockPower = true; powerKind = 'sol'; }
       const next = LEVELS[LEVELS.findIndex((l) => l.id === id) + 1];
       if (next) s.current = next.id;
     }

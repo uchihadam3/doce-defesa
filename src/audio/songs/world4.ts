@@ -195,6 +195,9 @@ export function cineAranha(): SongData {
   comp(s, san, spans, { lo: 57, hi: 72, n: 3, step: 0.5, pattern: 'x.....x.', v: 0.45, d: 0.25, spread: 0, rootless: true });
   pad(s, str, spans, { lo: 48, hi: 64, n: 3, v: 0.3 });
   for (let bar = 0; bar < 8; bar++) drum(s, wb, '..x...x...x.x.x.', { t0: bar * 4, vel: 0.6, humanize: 0.3 });
+  // ponte para a volta do loop (sem buraco na emenda)
+  s.note(cel, 31, 0.5, 76, 0.5); s.note(cel, 31.5, 0.5, 80, 0.5);
+  s.note(str, 30, 2.2, 52, 0.28); s.note(str, 30, 2.2, 56, 0.24);
   s.gain = 1.0;
   return s.build(4, 32);
 }

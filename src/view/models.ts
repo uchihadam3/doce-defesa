@@ -7,7 +7,7 @@ import { add, cached, face, fluted, glossy, group, MAT, R, segment, SPH, sprinkl
 import { buildAnt2, buildPopShot, buildSweet2 } from './models2';
 import { buildAnt3, buildSweet3 } from './models3';
 import { buildAnt4, buildStarShot, buildSweet4 } from './models4';
-import { buildIceShot } from './models5';
+import { buildAnt5, buildIceShot, buildSweet5 } from './models5';
 
 export interface SweetModel { root: THREE.Group; body: THREE.Group; p: Record<string, THREE.Object3D>; face: Face; face2?: Face; hat?: THREE.Object3D }
 
@@ -130,6 +130,8 @@ function hatFor(id: SweetId, m: SweetModel) {
 }
 
 export function buildSweet(id: SweetId, hat = false): SweetModel {
+  const m5 = buildSweet5(id);
+  if (m5) { m5.body.scale.setScalar(id === 'napolitano' ? 1.3 : 1.38); return m5; }
   const m4 = buildSweet4(id);
   if (m4) { m4.body.scale.setScalar(id === 'vela' ? 1.3 : 1.38); return m4; }
   const m3 = buildSweet3(id);
@@ -149,7 +151,7 @@ export interface AntModel { root: THREE.Group; body: THREE.Group; head: THREE.Gr
 
 export function buildAnt(kind: AntKind): AntModel {
   if (kind === 'sargento') return buildSargento();
-  const m2 = buildAnt2(kind) ?? buildAnt3(kind) ?? buildAnt4(kind);
+  const m2 = buildAnt2(kind) ?? buildAnt3(kind) ?? buildAnt4(kind) ?? buildAnt5(kind);
   if (m2) return m2;
   const root = new THREE.Group(), body = group(root, [0, 0.24, 0]);
   const base = kind === 'mineira' ? MAT.antMine : MAT.ant;

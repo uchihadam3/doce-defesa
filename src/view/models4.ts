@@ -241,7 +241,7 @@ export function buildLuaPower() {
 }
 
 // ───────────────────────── bichos ─────────────────────────
-function legsOn(body: THREE.Object3D, D: THREE.Material, n: number, o: { L: number; r: number; spread?: number; y?: number }): Leg[] {
+export function legsOn(body: THREE.Object3D, D: THREE.Material, n: number, o: { L: number; r: number; spread?: number; y?: number }): Leg[] {
   const legs: Leg[] = [];
   const xs = Array.from({ length: n }, (_, i) => 0.08 - (i / Math.max(1, n - 1)) * 0.2);
   xs.forEach((x, i) => {
@@ -259,7 +259,7 @@ function legsOn(body: THREE.Object3D, D: THREE.Material, n: number, o: { L: numb
   });
   return legs;
 }
-function antennae(head: THREE.Object3D, D: THREE.Material, tip: THREE.Material, k: number, feather = false): THREE.Group[] {
+export function antennae(head: THREE.Object3D, D: THREE.Material, tip: THREE.Material, k: number, feather = false): THREE.Group[] {
   const out: THREE.Group[] = [];
   for (const s of [-1, 1]) {
     const g = group(head, [0.0, 0.11 * k, s * 0.06 * k]);

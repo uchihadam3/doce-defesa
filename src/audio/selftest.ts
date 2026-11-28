@@ -16,6 +16,10 @@ import { getSong, getStinger, NEXT, STINGERS, type StingerKey, TRACKS, type Trac
 import { noteToMidi, parseChord, parseChords, parseLine, voice, warp } from './theory';
 import { MUSIC_IDS, SFX_IDS } from './types';
 
+// medições reproduzíveis: os instrumentos sorteiam fase/afinação com Math.random, então o teste usa
+// uma semente fixa (senão o volume medido varia ~1 dB de uma rodada para outra)
+{ let seed = 20241128; Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296); }
+
 const MB = (b: number): string => (b / 1048576).toFixed(1) + ' MB';
 
 export function selftest(log: (s: string) => void = console.log, o: { quick?: boolean } = {}): void {
@@ -120,7 +124,7 @@ function mixChecks(log: (s: string) => void): void {
   }
   assert.ok(b2[0] < b2[1] && b2[1] < b2[2] + 0.5, 'battle2 layers build up');
   // battle3/4 and boss3/4: same rules as World 2
-  for (const [bt, bs] of [['battle3', 'boss3'], ['battle4', 'boss4']] as [TrackId, TrackId][]) {
+  for (const [bt, bs] of [['battle3', 'boss3'], ['battle4', 'boss4'], ['battle5', 'boss5']] as [TrackId, TrackId][]) {
   const b3: number[] = [];
   for (const I of [0, 0.55, 1]) {
     const r1 = measure('battle1', I);
@@ -161,7 +165,7 @@ function mixChecks(log: (s: string) => void): void {
   const refs = ref.map((id) => measure(id, 0.55));
   const refLu = refs.reduce((a, r) => a + r.lu, 0) / ref.length;
   const refPh = refs.reduce((a, r) => a + r.ph, 0) / ref.length;
-  for (const id of ['cine_orchard', 'cine_friend', 'cine_lagarta', 'cine_lake', 'cine_captain', 'cine_night', 'cine_aranha'] as TrackId[]) {
+  for (const id of ['cine_orchard', 'cine_friend', 'cine_lagarta', 'cine_lake', 'cine_captain', 'cine_night', 'cine_aranha', 'cine_snow', 'cine_barao'] as TrackId[]) {
     const r = measure(id, 0.55);
     ok(id, 0.55, r);
     log(row(id, 0.55, r) + `  (World-1 cutscenes ${refLu.toFixed(1)} dB, phone ${refPh.toFixed(1)})`);

@@ -5,7 +5,7 @@
  * Tamanduá e a Dona Lagarta.
  */
 import * as THREE from 'three';
-import type { Battle, BattleEvent, CubeE, ShotE, SweetE } from '../sim/battle';
+import type { AntE, Battle, BattleEvent, CubeE, ShotE, SweetE } from '../sim/battle';
 import type { SweetId, Turn } from '../data/defs';
 import { audio, type SfxId } from '../audio';
 import { AntActor, SweetActor, type Ctx } from './actors';
@@ -13,9 +13,10 @@ import { Fx } from './fx';
 import { buildCake, buildCube, buildShot, buildSweet, type CakeModel } from './models';
 import { buildSpatula, buildTamandua, crumbGeo, M2, TEX2, type TamanduaModel } from './models2';
 import { buildCannonball, buildPuddle, buildWoodSpoon, M3 } from './models3';
+import { buildScoopBall, buildSolPower } from './models5';
 import { buildLuaPower, buildWebWall } from './models4';
 import { STATS } from '../data/defs';
-import { add, cached, clamp, damp, easeInOut, glossy, lerp, MAT, outBack, R, SPH, TEX, V3 } from './kit';
+import { add, cached, clamp, damp, easeInOut, glossy, lerp, MAT, outBack, R, SPH, sprite, TEX, V3 } from './kit';
 import { colX, rowZ, type Stage } from './stage';
 
 interface SpatAnim { a: SweetActor; spat: THREE.Group; blade: THREE.Group; from: THREE.Vector3; to: THREE.Vector3; t: number; landed: boolean }
@@ -59,6 +60,9 @@ export class BattleView {
   private moonV = 0;
   private webMeshes = new Map<number, { root: THREE.Group; web: THREE.Mesh; hit: number }>();
   private luas: { m: ReturnType<typeof buildLuaPower>; t: number }[] = [];
+  // ── Mundo 5 ──
+  private bliz: { g: THREE.Group; flakes: THREE.InstancedMesh; pts: THREE.Vector3[]; glows: THREE.Sprite[]; on: number } | null = null;
+  private sols: { m: ReturnType<typeof buildSolPower>; t: number }[] = [];
 
   constructor(public stage: Stage, public b: Battle, public hats: Partial<Record<SweetId, boolean>> = {}) {
     stage.world.add(this.root);
@@ -69,7 +73,9 @@ export class BattleView {
     this.root.add(this.cake.root);
     stage.setLanes(b.level.rows);
     stage.setLiquid(b.level.liquid ?? []);
+    stage.setIce(b.level.ice ?? []);
     if (b.level.night) this.buildNight();
+    if (b.level.blizzard) this.buildBlizzard();
     for (const s of b.sweets) this.addSweet(s);
     for (const sl of b.slices) if (sl.state === 'lost') this.cake.slices[sl.i].g.visible = false;
     for (const t of b.level.turns ?? []) if (b.level.rows.includes(t.row) && b.level.rows.includes(t.to)) this.addTurn(t);
@@ -80,6 +86,7 @@ export class BattleView {
     this.fx.clear();
     this.stage.setLanes([0, 1, 2, 3, 4]);
     this.stage.setLiquid([]);
+    this.stage.setIce([]);
   }
 
   private addSweet(s: SweetE) {
@@ -111,11 +118,12 @@ export class BattleView {
           this.sweets.get(ev.s.id)?.onAttack();
           const churro = ev.shot.kind === 'churro';
           const g = buildShot(ev.shot.kind);
-          g.position.copy(this.wpos(pop ? ev.shot.x0 ?? ev.shot.x : ev.shot.x, ev.s.z, ev.s.type === 'cupcake' ? 0.82 : pop ? 0.75 : churro ? 0.95 : 0.5));
+          g.position.copy(this.wpos(pop ? ev.shot.x0 ?? ev.shot.x : ev.shot.x, ev.s.z, ev.s.type === 'cupcake' ? 0.82 : pop ? 0.75 : churro ? 0.95 : ev.shot.kind === 'ice' ? 0.7 : 0.5));
           if (churro) g.scale.setScalar(1.3);
           this.root.add(g);
           this.shots.set(ev.shot.id, g);
-          this.sfx(ev.shot.kind === 'star' ? 'star_shoot' : ev.s.type === 'cupcake' || ev.s.type === 'cupcakeVela' ? 'cupcake_shoot' : pop ? 'pop_shoot' : churro ? 'churro_shoot' : 'beijinho_shoot', ev.s.x, 0.7);
+          if (ev.shot.kind === 'ice') { fx.sparkle(this.wpos(ev.s.x + 0.2, ev.s.z, 0.8), new THREE.Color(1.4, 1.9, 2.6), 3, 0.2); fx.puff(this.wpos(ev.s.x + 0.2, ev.s.z, 0.75), 0xe8f6ff, 2, 0.3); }
+          this.sfx(ev.shot.kind === 'ice' ? 'ice_shoot' : ev.shot.kind === 'star' ? 'star_shoot' : ev.s.type === 'cupcake' || ev.s.type === 'cupcakeVela' ? 'cupcake_shoot' : pop ? 'pop_shoot' : churro ? 'churro_shoot' : 'beijinho_shoot', ev.s.x, 0.7);
           if (churro) fx.sparkle(this.wpos(ev.s.x + 0.2, ev.s.z, 1.0), new THREE.Color(2.6, 2, 1.4), 3, 0.2);
           if (ev.s.type === 'cupcake') fx.sprinkles(this.wpos(ev.s.x + 0.1, ev.s.z, 0.9), 3);
           if (pop) { fx.puff(this.wpos(ev.s.x, ev.s.z, 0.8), 0xffffff, 3, 0.35); fx.sparkle(this.wpos(ev.s.x, ev.s.z, 0.85), new THREE.Color(3, 2.6, 1.6), 2, 0.2); }
@@ -135,6 +143,7 @@ export class BattleView {
             if (ev.shot.kind === 'sprinkle') fx.sprinkles(lp, 2); else fx.coco(lp, 3);
           } else if (ev.shot.kind === 'churro') { fx.bits(p, [0xd08a40, 0xfff6fa, 0xa8642a], 6, 1.3, 0.03); fx.sparkle(p, new THREE.Color(2.6, 2.2, 1.6), 2, 0.2); this.sfx('churro_hit', ev.a.x, 0.55, R(0.9, 1.1)); }
           else if (ev.shot.kind === 'sprinkle') { fx.sprinkles(p, 6); this.sfx('sprinkle_hit', ev.a.x, 0.6); }
+          else if (ev.shot.kind === 'ice') { fx.bits(p, [0xd8f2ff, 0xffffff, 0x9ad8ff], 7, 1.2, 0.03); fx.sparkle(p, new THREE.Color(1.4, 1.9, 2.6), 3, 0.2); this.sfx('thaw', ev.a.x, 0.45, R(1.3, 1.6)); }
           else { fx.coco(p, 8); this.sfx('coconut_hit', ev.a.x, 0.6); }
           if (ev.a.kind === 'besouro' && ev.a.cap > 0) { fx.bits(p.clone().add(new V3(-0.3, 0, 0)), [0xfff6fa, 0xffffff], 3, 1, 0.025); }
           if (ev.a.kind === 'besourao' && ev.a.capPhase === 'sail') { fx.bits(p.clone().add(new V3(-0.6, -0.4, 0)), [0xe0a860, 0xc8843a], 3, 1, 0.03); }
@@ -143,7 +152,7 @@ export class BattleView {
         }
         case 'hit': this.ants.get(ev.a.id)?.onHit(); this.sfx('ant_hit', ev.a.x, 0.35); break;
         case 'capPop': this.ants.get(ev.a.id)?.popCap(fx); this.sfx('cap_pop', ev.a.x); break;
-        case 'die': this.sfx(ev.a.kind === 'sargento' || ev.a.kind === 'lagarta' || ev.a.kind === 'besourao' ? 'boss_defeat' : 'ant_die', ev.a.x); if (ev.a.kind === 'vespa') this.sfx('ant_squeak', ev.a.x, 0.4, 1.3); break;
+        case 'die': this.sfx(ev.a.kind === 'sargento' || ev.a.kind === 'lagarta' || ev.a.kind === 'besourao' || ev.a.kind === 'aranha' || ev.a.kind === 'barao' ? 'boss_defeat' : 'ant_die', ev.a.x); if (ev.a.kind === 'vespa') this.sfx('ant_squeak', ev.a.x, 0.4, 1.3); break;
         case 'grab': {
           this.sfx(ev.s.type === 'paoDeMel' ? 'paodemel_grunt' : 'ant_grab', ev.a.x, 0.6);
           if (ev.s.grabbers.length === 1) this.sfx('sweet_scared', ev.s.x, 0.5);
@@ -215,6 +224,8 @@ export class BattleView {
           if (ev.a.kind === 'vespa') this.sfx('vespa_buzz', ev.a.x, 0.5);
           if (ev.a.kind === 'mariposa') this.sfx('moth_flutter', ev.a.x, 0.5);
           if (ev.a.kind === 'aranha') { this.sfx('aranha_laugh', ev.a.x); this.sfx('boss_roar', ev.a.x, 0.5, 1.3); }
+          if (ev.a.kind === 'barao') { this.sfx('barao_laugh', ev.a.x); this.sfx('boss_roar', ev.a.x, 0.45, 1.2); }
+          if (ev.a.kind === 'patinadora') this.sfx('skate', ev.a.x, 0.4);
           if (ev.a.back) { fx.icon(TEX.alert, this.wpos(8.6, ev.a.z, 0.9), 0.3, 1.4, 0.4); this.sfx('ant_squeak', 8, 0.6, 0.8); }
           if (ev.a.kind === 'besourao') { this.sfx('boss_roar', ev.a.x); this.splash(this.wpos(ev.a.x, ev.a.z, 0), 1.5); }
           break;
@@ -338,6 +349,30 @@ export class BattleView {
           this.sfx('butterfly_pollen', ev.a.x);
           break;
         }
+        // ───────── Mundo 5 ─────────
+        case 'blizzard': if (ev.on) { this.sfx('blizzard_wind', 9, 0.9); if (this.bliz) this.bliz.on = 1; } break;
+        case 'frozen': { const p = this.wpos(ev.s.x, ev.s.z, 0.5); fx.sparkle(p, new THREE.Color(1.4, 1.9, 2.6), 6, 0.35); fx.puff(p, 0xe8f6ff, 3, 0.45); this.sfx('freeze', ev.s.x, 0.6, R(0.9, 1.15)); break; }
+        case 'thaw': { const p = this.wpos(ev.s.x, ev.s.z, 0.6); fx.bits(p, [0xd8f2ff, 0xffffff, 0x9ad8ff], 10, 1.4, 0.035); fx.puff(p, 0xffffff, 3, 0.4); this.sfx('thaw', ev.s.x, 0.55); break; }
+        case 'steam': {
+          this.sweets.get(ev.s.id)?.onSteam();
+          const p = this.wpos(ev.s.x, ev.s.z, 0.7);
+          fx.ring(this.wpos(ev.s.x, ev.s.z, 0.06), 0xffb890, 2.2, 0.6, 0.45); for (let i = 0; i < 4; i++) fx.puff(p.clone().add(new V3(R(-0.3, 0.3), i * 0.12, R(-0.3, 0.3))), 0xfff4ee, 1, 0.45);
+          this.sfx('steam_puff', ev.s.x, 0.6);
+          break;
+        }
+        case 'scoop': this.scoopDrop(ev.s, ev.a); break;
+        case 'skate': { const p = this.wpos(ev.a.x, ev.from, 0.05); fx.bits(p, [0xffffff, 0xd8f2ff], 6, 0.9, 0.025); this.sfx('skate', ev.a.x, 0.5, R(0.9, 1.2)); break; }
+        case 'flea': { this.ants.get(ev.a.id)?.onFlea(ev.from); fx.puff(this.wpos(ev.from, ev.a.z, 0.05), 0xffffff, 3, 0.3); this.sfx('flea_hop', ev.a.x, 0.5, R(0.9, 1.25)); break; }
+        case 'iceFreeze': { this.ants.get(ev.a.id)?.onIceFreeze(); const p = this.wpos(ev.a.x, ev.a.z, 0.4); fx.ring(this.wpos(ev.a.x, ev.a.z, 0.05), 0x9ad8ff, 1.4, 0.5, 0.6); fx.sparkle(p, new THREE.Color(1.6, 2, 2.8), 8, 0.35); this.sfx('ice_freeze', ev.a.x, 0.6); break; }
+        case 'sol': this.solPower(); break;
+        case 'baraoBlow': {
+          const act = this.ants.get(ev.a.id); if (act) act.cannonT = 0;
+          const from = this.wpos(ev.a.x - 0.5, ev.a.z, 1.2);
+          for (const sw of ev.s) this.icyBreath(from, this.wpos(sw.x, sw.z, 0.5));
+          this.sfx('barao_blow', ev.a.x);
+          break;
+        }
+        case 'baraoSkate': { this.sfx('skate', ev.a.x, 0.8, 0.8); if (Math.random() < 0.4) this.sfx('barao_laugh', ev.a.x, 0.7); fx.bits(this.wpos(ev.a.x, ev.from, 0.05), [0xffffff, 0xd8f2ff], 10, 1.2, 0.03); break; }
         // ───────── Mundo 4 ─────────
         case 'yawn': {
           this.sweets.get(ev.s.id)?.onYawn();
@@ -522,6 +557,96 @@ export class BattleView {
         this.stage.kick(0.5);
       }
       if (t > 3.3) { L.m.root.removeFromParent(); this.luas.splice(i, 1); }
+    }
+  }
+
+  // ───────── Mundo 5 ─────────
+  /** a parede de nevasca que varre o tabuleiro da direita para a esquerda */
+  private buildBlizzard() {
+    const g = new THREE.Group(); g.visible = false; this.root.add(g);
+    const N = 220;
+    const flakes = new THREE.InstancedMesh(SPH(0.035, 6, 4), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.45, 1.55), transparent: true, opacity: 0.95, depthWrite: false }), N);
+    flakes.frustumCulled = false; flakes.castShadow = false; g.add(flakes);
+    const pts = Array.from({ length: N }, () => new V3(R(-0.7, 0.9), R(0, 2.6), R(-2.8, 2.8)));
+    const glows: THREE.Sprite[] = [];
+    for (let i = 0; i < 9; i++) { const sp = sprite(TEX.glow, new THREE.Color(1.1, 1.2, 1.35), 2.2, 0.55, false); sp.position.set(R(-0.2, 0.4), R(0.4, 1.6), -2.4 + i * 0.6); sp.scale.set(2.2, 2.6, 1); g.add(sp); glows.push(sp); }
+    this.bliz = { g, flakes, pts, glows, on: 0 };
+  }
+  private updateBlizzard(dt: number) {
+    const B = this.bliz!, b = this.b;
+    const active = b.blizX >= 0;
+    B.g.visible = active;
+    // aviso: flocos começam a cair na beira direita uns segundos antes
+    const warn = !active && b.time >= b.sunUntil && b.blizT > STATS.blizzard.every - 3;
+    if (warn && Math.random() < dt * 14) this.fx.puff(this.wpos(R(8.4, 9.6), R(-0.2, 4.2), R(0.4, 1.8)), 0xffffff, 1, 0.35);
+    if (!active) return;
+    B.g.position.x = colX(b.blizX) + 0.3;
+    const d = new THREE.Object3D();
+    B.pts.forEach((p, i) => {
+      p.y -= dt * (1.2 + (i % 5) * 0.3); p.x += Math.sin(this.time * 3 + i) * dt * 1.4; p.z += Math.cos(this.time * 2 + i * 0.7) * dt * 0.6;
+      if (p.y < 0) { p.y = 2.6; p.x = R(-0.7, 0.9); }
+      d.position.copy(p); d.scale.setScalar(0.7 + (i % 4) * 0.3); d.updateMatrix(); B.flakes.setMatrixAt(i, d.matrix);
+    });
+    B.flakes.instanceMatrix.needsUpdate = true;
+    B.glows.forEach((sp, i) => { sp.material.opacity = 0.4 + Math.sin(this.time * 4 + i) * 0.12; sp.material.rotation += dt * (i % 2 ? 1 : -1); });
+    if (Math.random() < dt * 20) this.fx.puff(this.wpos(b.blizX + R(-0.2, 0.6), R(-0.3, 4.3), 0.15), 0xffffff, 1, 0.5);
+  }
+  /** a bola de sorvete da casquinha cai na cabeça do ladrão */
+  private scoopDrop(s: SweetE, a: AntE) {
+    const from = this.wpos(s.x, s.z, 1.3 + s.hits * 0.25), to = this.wpos(a.x, a.z, 0.45);
+    const ball = buildScoopBall(s.hits);
+    ball.scale.setScalar(1.3);
+    this.fx.custom(ball, 0.5, (_p, _dt, u) => {
+      const k = Math.min(1, u / 0.7);
+      ball.position.lerpVectors(from, to, k); ball.position.y += Math.sin(k * Math.PI) * 0.6;
+      ball.rotation.z += 0.3;
+      if (u >= 0.7) { ball.scale.set(1.3 + (u - 0.7) * 4, Math.max(0.2, 1.3 - (u - 0.7) * 4), 1.3 + (u - 0.7) * 4); }
+    });
+    window.setTimeout(() => { this.fx.bits(to, [0xffb8d0, 0xfff0d8, 0xffffff], 10, 1.4, 0.04); this.fx.puff(to, 0xffffff, 3, 0.4); this.fx.icon(TEX.dizzy, to.clone().add(new V3(0, 0.4, 0)), 0.2, 0.8, 0.3); }, 360);
+    this.sfx('scoop_drop', s.x, 0.8);
+    this.sweets.get(s.id)?.onAttack();
+  }
+  /** o sopro gelado do Barão: um rastro de cristais até o doce */
+  private icyBreath(from: THREE.Vector3, to: THREE.Vector3) {
+    for (let i = 0; i < 10; i++) {
+      const sp = sprite(TEX.glow, new THREE.Color(0.9, 1.3, 1.8), 0.35, 0.8, false);
+      const delay = i * 0.04;
+      this.fx.custom(sp, 0.9, (_p, _dt, u) => {
+        const k = clamp((u * 0.9 - delay) / 0.5, 0, 1);
+        sp.position.lerpVectors(from, to, k).add(new V3(Math.sin(i * 3 + u * 9) * 0.1, Math.cos(i * 2 + u * 7) * 0.1, 0));
+        sp.material.opacity = k > 0 && k < 1 ? 0.8 : k >= 1 ? Math.max(0, 0.8 - (u - 0.6) * 3) : 0;
+        sp.scale.setScalar(0.25 + k * 0.3);
+      });
+    }
+  }
+  private solPower() {
+    const m = buildSolPower();
+    this.root.add(m.root);
+    this.sols.push({ m, t: 0 });
+    this.sfx('sol_power', 4);
+  }
+  private updateSols(dt: number) {
+    for (let i = this.sols.length - 1; i >= 0; i--) {
+      const L = this.sols[i];
+      L.t += dt;
+      const t = L.t;
+      // o sol nasce de óculos escuros, gira os raios, brilha forte e o gelo derrete
+      const up = easeInOut(clamp(t / 0.9, 0, 1));
+      L.m.root.position.set(0.5, lerp(-2.5, 2.5, up), -4.2);
+      L.m.root.lookAt(this.stage.camera.position.clone().sub(this.root.getWorldPosition(new V3())));
+      L.m.rays.rotation.z += dt * 1.2;
+      const fade = t > 2.4 ? Math.max(0, 1 - (t - 2.4) / 0.8) : 1;
+      (L.m.disc.material as THREE.MeshBasicMaterial).opacity = fade;
+      (L.m.rays.children[0] as THREE.Mesh | undefined) && ((((L.m.rays.children[0] as THREE.Mesh).material) as THREE.MeshBasicMaterial).opacity = 0.85 * fade);
+      L.m.glow.material.opacity = (0.7 + Math.sin(t * 8) * 0.1) * fade;
+      L.m.root.scale.setScalar(1 + bumpS(t, 0.9, 0.5) * 0.18);
+      if (t >= 0.9 && t - dt < 0.9) {
+        this.fx.flash(new V3(0, 1, 0), new THREE.Color(3, 2.4, 1.2), 10);
+        for (const act of this.ants.values()) { this.fx.icon(TEX.sweat, act.m.root.position.clone().add(new V3(0, 0.7, 0.1)), 0.16, 0.9, 0.5); act.sq.v += 8; }
+        for (let r = 0; r < 5; r++) for (let k = 0; k < 4; k++) this.fx.puff(this.wpos(R(0, 9), r, 0.1), 0xffffff, 1, 0.5);
+        this.stage.kick(0.5);
+      }
+      if (t > 3.3) { L.m.root.removeFromParent(); this.sols.splice(i, 1); }
     }
   }
 
@@ -904,7 +1029,7 @@ export class BattleView {
       if ((!liveA.has(id) || act.a.state === 'gone') && !flying) {
         if (act.a.state === 'dead' || act.a.hp <= 0 || act.flingT >= 0) {
           const p = act.m.root.position.clone(); p.y = Math.max(0.25, p.y);
-          const boss = act.a.kind === 'sargento' || act.a.kind === 'lagarta' || act.a.kind === 'besourao';
+          const boss = act.a.kind === 'sargento' || act.a.kind === 'lagarta' || act.a.kind === 'besourao' || act.a.kind === 'aranha' || act.a.kind === 'barao';
           this.fx.puff(p, 0xffffff, 6, boss ? 1.5 : 0.55); this.fx.sparkle(p, undefined, 4); this.fx.bits(p, [0xffffff, 0xffe6ee], 5, 1.4, 0.03);
         }
         act.dispose(); this.ants.delete(id); continue;
@@ -983,6 +1108,8 @@ export class BattleView {
     if (this.night) this.updateNight(dt);
     this.updateWebs(dt);
     this.updateLuas(dt);
+    this.updateSols(dt);
+    if (this.bliz) this.updateBlizzard(dt);
     if (this.ghost?.g.visible) { this.ghostT += dt; this.ghost.g.position.y = 0.06 + Math.sin(this.ghostT * 5) * 0.04; this.ghost.mat.opacity = 0.42 + Math.sin(this.ghostT * 7) * 0.1; }
     // passarinhos do pomar de vez em quando
     if (this.stage.worldId === 2 && simDt > 0) {

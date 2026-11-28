@@ -886,3 +886,19 @@
 .map[data-world="4"] .wname .prog, .map[data-world="4"] .node .nm { color: #fff; }
 .node.boss .spoon.bug.spider { animation: spider-bob 2.2s ease-in-out infinite; }
 @keyframes spider-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(.25em); } }
+
+/* ═══════════════════ Mundo 5 · Picos de Sorvete (manhã de inverno) ═══════════════════ */
+.map[data-world="5"] { background: radial-gradient(ellipse at 80% -10%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 55%), linear-gradient(#7ac0f0, #bfe2fa 50%, #eef8ff); }
+.map[data-world="5"] .wname .ribbon { background: linear-gradient(#8ad0ff, #3a88c8); text-shadow: 0 .08em 0 #1a4a7a; filter: drop-shadow(0 .2em 0 #1a4a7a); }
+.map[data-world="5"] .node:not(.won):not(.locked):not(.boss) .disc { background: radial-gradient(circle at 38% 30%, #ffffff, #b8e4ff 45%, #5aa8e0); box-shadow: 0 .32em 0 #2a6aa0, 0 .55em .8em rgba(20, 50, 90, .35), inset 0 -.3em 0 rgba(0, 0, 0, .08), inset 0 0 0 .22em rgba(255, 255, 255, .6); }
+.map[data-world="5"] .node:not(.won):not(.locked):not(.boss) .disc b { text-shadow: 0 .07em 0 #2a6aa0; }
+.map[data-world="5"] .node.boss:not(.won):not(.locked) .disc { background: radial-gradient(circle at 38% 30%, #e8f8ff, #7ac8d8 45%, #2a6a88); box-shadow: 0 .36em 0 #12384a, 0 .6em .9em rgba(20, 50, 90, .4), inset 0 0 0 .25em rgba(255, 255, 255, .5); }
+.map[data-world="5"] .node.boss:not(.won):not(.locked) .disc b { text-shadow: 0 .07em 0 #12384a; }
+.map[data-world="5"] .dot.on { background: #5aa8e0; }
+.map[data-world="5"] .node .nm { color: #1a4a7a; text-shadow: 0 .06em 0 rgba(255, 255, 255, .8); }
+.map .stage .sun.winter { background: radial-gradient(circle, #fffdf0 0 30%, rgba(255, 250, 220, .6) 45%, rgba(255, 250, 220, 0) 70%); }
+.snowfall { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(circle, #fff 0 1.6px, transparent 2.2px), radial-gradient(circle, rgba(255, 255, 255, .85) 0 1.2px, transparent 1.8px); background-size: 90px 90px, 140px 140px; background-position: 0 0, 40px 60px; animation: snowfall 14s linear infinite; opacity: .8; }
+@keyframes snowfall { to { background-position: 30px 360px, 80px 620px; } }
+.node.boss .spoon.bug.hat { animation: hat-tip 2.6s ease-in-out infinite; }
+@keyframes hat-tip { 0%, 100% { transform: rotate(-8deg); } 50% { transform: rotate(10deg) translateY(-.15em); } }
+@media (prefers-reduced-motion: reduce) { .snowfall, .node.boss .spoon.bug.hat { animation: none; } }

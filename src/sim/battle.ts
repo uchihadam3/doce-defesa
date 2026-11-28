@@ -1252,6 +1252,7 @@ export class Battle {
   /** Capitão Besourão: navega na calda atirando balas de açúcar; quando o barco afunda, vem a pé */
   private updateBarao(a: AntE, dt: number) {
     const rows = this.level.rows;
+    a.z += (a.row - a.z) * Math.min(1, dt * 2.5);
     if (a.stun > 0) return;
     if (!a.angry && a.hp < a.maxHp * 0.5) {
       // bravo: patina mais rápido e chama uma nevasca

@@ -15,6 +15,7 @@ import { RoundedBox } from './models';
 import { buildOrchard, type Orchard } from './orchard';
 import { buildLake, type Lake } from './lake';
 import { buildGrove, type Grove } from './grove';
+import { buildPeaks, type Peaks } from './peaks';
 
 export const colX = (c: number) => c - 4;
 export const rowZ = (r: number) => r - 2;
@@ -64,6 +65,14 @@ const LOOK3: Look = {
   env: 0.14, exposure: 1.02, tint: [1.04, 0.98, 1.0], sat: 1.1, vig: 0.72,
 };
 
+const LOOK5: Look = {
+  bg: 0xcfe8ff, fog: [0xdcecff, 32, 95],
+  hemi: [0xe8f4ff, 0x8aa0c8, 0.72],
+  sun: [0xfff2e0, 2.3, -9, 8.4, 5.6],
+  rim: [0xa8d8ff, 1.05, 7, 5, -9],
+  env: 0.16, exposure: 0.98, tint: [0.98, 1.0, 1.05], sat: 1.06, vig: 0.62,
+};
+
 const LOOK4: Look = {
   bg: 0x1c1a40, fog: [0x2a2450, 26, 85],
   hemi: [0x9a9aff, 0x2a1a4a, 0.5],
@@ -93,6 +102,7 @@ export class Stage {
   private orchard: Orchard | null = null;
   private lake: Lake | null = null;
   private grove: Grove | null = null;
+  private peaks: Peaks | null = null;
   private look1!: Look;
   private ambT = 0;
   portrait = false;
@@ -267,8 +277,13 @@ export class Stage {
    * destaque e câmera continuam iguais. O pomar é montado na primeira vez que for pedido.
    */
   setWorld(n: number) {
-    const w = n === 2 ? 2 : n === 3 ? 3 : n === 4 ? 4 : 1;
-    if (w === this.worldId && (w === 1 || (w === 2 && this.orchard) || (w === 3 && this.lake) || (w === 4 && this.grove))) return;
+    const w = n >= 2 && n <= 5 ? n : 1;
+    if (w === this.worldId && (w === 1 || (w === 2 && this.orchard) || (w === 3 && this.lake) || (w === 4 && this.grove) || (w === 5 && this.peaks))) return;
+    if (w === 5 && !this.peaks) {
+      this.peaks = buildPeaks();
+      this.set.add(this.peaks.set);
+      this.board.add(this.peaks.board);
+    }
     if (w === 4 && !this.grove) {
       this.grove = buildGrove();
       this.set.add(this.grove.set);
@@ -289,7 +304,8 @@ export class Stage {
     if (this.orchard) this.orchard.set.visible = this.orchard.board.visible = w === 2;
     if (this.lake) this.lake.set.visible = this.lake.board.visible = w === 3;
     if (this.grove) this.grove.set.visible = this.grove.board.visible = w === 4;
-    this.applyLook(w === 4 ? LOOK4 : w === 3 ? LOOK3 : w === 2 ? LOOK2 : this.look1);
+    if (this.peaks) { this.peaks.set.visible = this.peaks.board.visible = w === 5; if (w !== 5) this.peaks.setIce([]); }
+    this.applyLook(w === 5 ? LOOK5 : w === 4 ? LOOK4 : w === 3 ? LOOK3 : w === 2 ? LOOK2 : this.look1);
     this.moonV = -1; this.setMoon(0);
     // a sombra do sol baixo é mais comprida: um pouco mais de folga na caixa da sombra
     Object.assign(this.sun.shadow.camera, w >= 2 ? { left: -12, right: 12, top: 9, bottom: -9, near: 2, far: 40 } : { left: -10, right: 10, top: 8, bottom: -8, near: 2, far: 34 });
@@ -307,6 +323,8 @@ export class Stage {
   }
   /** Mundo 3: faixas de calda (os quadradinhos da barra derretem) */
   setLiquid(rows: number[]) { this.lake?.setLiquid(this.worldId === 3 ? rows : []); }
+  /** Mundo 5: pistas de gelo liso */
+  setIce(rows: number[]) { this.peaks?.setIce(this.worldId === 5 ? rows : []); }
 
   kick(amount: number) { if (this.shakeOn) this.shake = Math.max(this.shake, amount); }
 
@@ -330,6 +348,7 @@ export class Stage {
     if (this.orchard && this.worldId === 2 && this.set.visible) { this.ambT += dt; this.orchard.tick(Math.min(dt, 0.05), this.ambT); }
     if (this.lake && this.worldId === 3 && this.set.visible) { this.ambT += dt; this.lake.tick(Math.min(dt, 0.05), this.ambT); }
     if (this.grove && this.worldId === 4 && this.set.visible) { this.ambT += dt; this.grove.tick(Math.min(dt, 0.05), this.ambT); }
+    if (this.peaks && this.worldId === 5 && this.set.visible) { this.ambT += dt; this.peaks.tick(Math.min(dt, 0.05), this.ambT); }
     if (this.camMode === 'battle') {
       const p = this.parallax;
       p.x = damp(p.x, p.tx, 2.5, dt); p.y = damp(p.y, p.ty, 2.5, dt);
@@ -443,7 +462,7 @@ export class Stage {
     for (const l of this.lanes) l.removeFromParent();
     this.lanes = [];
     this.openLanes = [...open];
-    const y = this.worldId === 2 && this.orchard ? this.orchard.laneY : this.worldId === 3 && this.lake ? this.lake.laneY : this.worldId === 4 && this.grove ? this.grove.laneY : 0.17;
+    const y = this.worldId === 2 && this.orchard ? this.orchard.laneY : this.worldId === 3 && this.lake ? this.lake.laneY : this.worldId === 4 && this.grove ? this.grove.laneY : this.worldId === 5 && this.peaks ? this.peaks.laneY : 0.17;
     for (let r = 0; r < 5; r++) {
       if (open.includes(r)) continue;
       const m = add(this.board, cached('laneG', () => new THREE.PlaneGeometry(9.4, 0.98)), new THREE.MeshBasicMaterial({ color: this.worldId >= 2 ? 0x3a2410 : 0x3a1a0e, transparent: true, opacity: this.worldId >= 2 ? 0.5 : 0.42, depthWrite: false }), [0, y, rowZ(r)], { r: [-Math.PI / 2, 0, 0], cast: false, recv: false });

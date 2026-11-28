@@ -27,7 +27,12 @@ export type MusicId =
   | 'battle4' // World 4 battle: dreamy ciranda (surdo, ganzá, harp, guitar, flute lullaby)
   | 'boss4' // World 4 boss (Dona Aranha): sly A-minor tango (habanera pizz, sanfona, knitting clicks)
   | 'cine_night' // cutscene: the main theme as a lullaby on music box and celesta
-  | 'cine_aranha'; // cutscene: Dona Aranha's tango, slow and spooky
+  | 'cine_aranha' // cutscene: Dona Aranha's tango, slow and spooky
+  // World 5 — "Picos de Sorvete"
+  | 'battle5' // World 5 battle: sparkly D-major skating waltz (harp oom-pah-pah, glock, clarinet, sleigh bells)
+  | 'boss5' // World 5 boss (Barão Gélido): pompous D-minor minuet (pizz, marimba, violin, brass)
+  | 'cine_snow' // cutscene: the main theme as a slow skating waltz on celesta
+  | 'cine_barao'; // cutscene: the Barão's minuet, slow and frosty
 
 export type SfxId =
   // UI
@@ -85,7 +90,10 @@ export type SfxId =
   | 'cannon_fire' | 'cannon_hit' | 'ship_sink' | 'beetle_bump' | 'ball_break' | 'nibble' | 'ram_bump' | 'spoon_slam' | 'choc_bubble'
   // ── World 4 — "Bosque de Algodão-Doce" (night, lazy too) ──
   | 'star_shoot' | 'star_land' | 'yawn' | 'hypno' | 'snuff' | 'moth_flutter' | 'web_wrap' | 'spider_drop' | 'web_wall' | 'web_break'
-  | 'moon_on' | 'moon_off' | 'lua_power' | 'aranha_laugh' | 'owl_hoot';
+  | 'moon_on' | 'moon_off' | 'lua_power' | 'aranha_laugh' | 'owl_hoot'
+  // ── World 5 — "Picos de Sorvete" (lazy too) ──
+  | 'blizzard_wind' | 'freeze' | 'thaw' | 'ice_shoot' | 'ice_freeze' | 'scoop_drop' | 'skate' | 'flea_hop' | 'steam_puff'
+  | 'barao_blow' | 'barao_laugh' | 'sol_power';
 
 export type StingerId = 'victory' | 'defeat' | 'stars' | 'level_start' | 'world_clear';
 
@@ -112,6 +120,7 @@ export const MUSIC_IDS: MusicId[] = [
   'battle2', 'boss2', 'cine_orchard', 'cine_friend', 'cine_lagarta',
   'battle3', 'boss3', 'cine_lake', 'cine_captain',
   'battle4', 'boss4', 'cine_night', 'cine_aranha',
+  'battle5', 'boss5', 'cine_snow', 'cine_barao',
 ];
 
 export const SFX_IDS: SfxId[] = [
@@ -140,6 +149,9 @@ export const SFX_IDS: SfxId[] = [
   // World 4
   'star_shoot', 'star_land', 'yawn', 'hypno', 'snuff', 'moth_flutter', 'web_wrap', 'spider_drop', 'web_wall', 'web_break',
   'moon_on', 'moon_off', 'lua_power', 'aranha_laugh', 'owl_hoot',
+  // World 5
+  'blizzard_wind', 'freeze', 'thaw', 'ice_shoot', 'ice_freeze', 'scoop_drop', 'skate', 'flea_hop', 'steam_puff',
+  'barao_blow', 'barao_laugh', 'sol_power',
 ];
 
 export const STINGER_IDS: StingerId[] = ['victory', 'defeat', 'stars', 'level_start', 'world_clear'];
