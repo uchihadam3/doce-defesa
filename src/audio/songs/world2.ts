@@ -16,7 +16,8 @@
  *  - cine_lagarta: Dona Lagarta munching through the orchard — the boss crawl, low reeds and
  *    crunchy bites, comic and a little ominous.
  *
- * Everything stays warm on a phone speaker: no glock/jingle/cymbal sizzle, leads below ~1.4 kHz.
+ * Everything stays warm on a phone speaker: no glock/jingle/cymbal sizzle, leads at or below ~1.4 kHz
+ * (only the quiet dawn birds of cine_orchard go higher, still under 2.4 kHz).
  */
 import { arp, bassLine, comp, drum, pad, sambaFeel, Song, type SongData, waltz } from '../score';
 import { bassNote, type ChordSpan, guideTones, harmonyBelow, type MelNote, parseChords, parseLine } from '../theory';
@@ -67,14 +68,14 @@ export function battle2(): SongData {
   s.feel = sambaFeel(0.7);
   s.bright = true;
   // layer 0: the trio pé-de-serra (+ bass and viola)
-  const bass = s.ch('bass', 'bass', { vol: 0.6, rev: 0.12 });
-  const vio = s.ch('viola caipira', 'viola', { vol: 0.36, pan: -0.3, rev: 0.18 });
-  const sch = s.ch('sanfona chords', 'sanfona', { vol: 0.2, pan: 0.22, rev: 0.18 });
-  const zab = s.ch('zabumba', 'zab', { vol: 0.5, pan: -0.05, rev: 0.1 });
+  const bass = s.ch('bass', 'bass', { vol: 0.52, rev: 0.12 });
+  const vio = s.ch('viola caipira', 'viola', { vol: 0.42, pan: -0.3, rev: 0.18 });
+  const sch = s.ch('sanfona chords', 'sanfona', { vol: 0.25, pan: 0.22, rev: 0.18 });
+  const zab = s.ch('zabumba', 'zab', { vol: 0.44, pan: -0.05, rev: 0.1 });
   const tak = s.ch('bacalhau', 'zabtak', { vol: 0.32, pan: -0.05, rev: 0.1 });
-  const trm = s.ch('triangle muted', 'triwm', { vol: 0.2, pan: 0.38, rev: 0.12 });
-  const tro = s.ch('triangle open', 'triw', { vol: 0.15, pan: 0.38, rev: 0.15 });
-  const gz = s.ch('ganzá', 'ganza', { vol: 0.16, pan: -0.42, rev: 0.08 });
+  const trm = s.ch('triangle muted', 'triwm', { vol: 0.25, pan: 0.38, rev: 0.12 });
+  const tro = s.ch('triangle open', 'triw', { vol: 0.19, pan: 0.38, rev: 0.15 });
+  const gz = s.ch('ganzá', 'ganza', { vol: 0.19, pan: -0.42, rev: 0.08 });
   // layer 0.5: the sanfona sings
   const lead = s.ch('sanfona lead', 'sanfona', { vol: 0.56, pan: 0.04, rev: 0.22, layer: 0.5 });
   // layer 1: pífano second voice, palmas, zabumba fills
@@ -113,7 +114,7 @@ export function battle2(): SongData {
     drum(s, tk2, '.x.....x.x.....x', { t0, vel: 0.7, humanize: 0.3 });
     if (bar % 4 === 3) drum(s, zf, end ? 'X.x.X.x.XxXxX.X.' : '........X..x.x.x', { t0, vel: 0.85, d: 0.6 });
   }
-  s.gain = 0.86;
+  s.gain = 0.94;
   return s.build(0, 128);
 }
 
@@ -149,7 +150,7 @@ const LAG_P2_7 =
   'A4:1 B4:1 C5:1 D#5:1 E5:2 | G#5:3 F5:1 E5:2 | D5:1 E5:1 F5:1 E5:1 D#5:1 E5:1 | A5:3 F#5:1 E5:2 |' +
   'D5:1 F5:1 B5:2 A5:2 | G#5:1 A5:1 G#5:1 F5:1 E5:1 D5:1 | C5:2 B4:1 G#4:1 A4:2 |';
 const LAG_P2 = LAG_P2_7 + 'A4:2 r:4';
-const LAG_P2_END = LAG_P2_7 + 'B4:2 r:2 E4:1 G#4:1';
+const LAG_P2_END = LAG_P2_7 + 'B4:2 C5:1 B4:1 E4:1 G#4:1';
 const LAG_B =
   'C5:1 C5:1 r:1 A4:1 C5:1 E5:1 | G5:3 F5:1 E5:2 | B4:1 B4:1 r:1 G4:1 B4:1 D5:1 | F5:3 E5:1 C#5:2 |' +
   'A4:1 A4:1 r:1 F4:1 A4:1 C5:1 | Eb5:3 D5:1 B4:2 | E5:1 G5:1 B5:1 C6:1 B5:1 G5:1 | G#5:3 F5:1 D5:1 B4:1 |' +
@@ -237,7 +238,7 @@ export function boss2(): SongData {
     drum(s, rim, '..x.x.', { t0, step: 0.5, vel: 0.6, humanize: 0.2 });
     if (bar % 2 === 0) s.note(bd, t0, 1, 60, 0.6);
   }
-  s.gain = 0.92;
+  s.gain = 0.85;
   return s.build(0, 144);
 }
 
@@ -349,7 +350,7 @@ export function cineFriend(): SongData {
   waltz(s, pzb, pzc, all, { bassLo: 40, lo: 55, hi: 69, n: 3, vb: 0.7, vc: 0.4, chordD: 0.3, alt: true });
   arp(s, harp, [...B, ...C], { lo: 52, hi: 76, n: 4, step: 0.5, pattern: [0, 1, 2, 3, 2, 1], v: 0.3, d: 1.2 });
   pad(s, str, all, { lo: 52, hi: 69, n: 3, v: 0.28 });
-  s.gain = 0.62;
+  s.gain = 0.56;
   return s.build(3, 96);
 }
 

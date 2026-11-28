@@ -9,7 +9,7 @@
 import assert from 'node:assert/strict';
 import { peakOf } from './dsp';
 import { INSTS, type InstId, renderZone, zoneOf } from './instruments';
-import { hfRatio, loudness, mid, mixdown, seam, shrill, songBytes } from './mixdown';
+import { hfRatio, loudness, mid, mixdown, phoneLoudness, seam, shrill, songBytes } from './mixdown';
 import { chanGain } from './score';
 import { renderSfx, SFX } from './sfx';
 import { getSong, getStinger, NEXT, STINGERS, type StingerKey, TRACKS, type TrackId, WORLD2_TRACKS } from './songs';
@@ -87,24 +87,27 @@ export function selftest(log: (s: string) => void = console.log, o: { quick?: bo
 /** Offline mixdowns: World 2 against World 1 (levels, seams, spectra, memory). */
 function mixChecks(log: (s: string) => void): void {
   const SR = 16000;
-  const measure = (id: TrackId, I: number): { lu: number; hf: number; hole: number; spike: number } => {
+  const measure = (id: TrackId, I: number): { lu: number; ph: number; hf: number; hole: number; spike: number } => {
     const m = mixdown(getSong(id), I, { loops: 2, sr: SR });
     const x = mid(m);
     const a = m.loopAt;
     const b = m.loopAt + m.loopLen;
     for (let i = 0; i < x.length; i += 997) if (!Number.isFinite(x[i])) throw new Error('non-finite mix ' + id);
     const sm = seam(x, SR, b, a, b);
-    return { lu: loudness(x, SR, Math.floor(a * SR), Math.floor(b * SR)), hf: hfRatio(x.subarray(Math.floor(a * SR), Math.floor(b * SR)), SR), ...sm };
+    const ia = Math.floor(a * SR);
+    const ib = Math.floor(b * SR);
+    return { lu: loudness(x, SR, ia, ib), ph: phoneLoudness(x, SR, ia, ib), hf: hfRatio(x.subarray(ia, ib), SR), ...sm };
   };
   const row = (id: TrackId, I: number, r: ReturnType<typeof measure>): string =>
-    `${id} @${I}: ${r.lu.toFixed(1)} dB, ${(r.hf * 100).toFixed(2)}% >5k, seam hole ${r.hole.toFixed(1)} spike ${r.spike.toFixed(1)}`;
+    `${id} @${I}: ${r.lu.toFixed(1)} dB (phone ${r.ph.toFixed(1)}), ${(r.hf * 100).toFixed(2)}% >5k, seam hole ${r.hole.toFixed(1)} spike ${r.spike.toFixed(1)}`;
   const ok = (id: TrackId, I: number, r: ReturnType<typeof measure>): void => {
     assert.ok(r.lu > -45, `${id} @${I} is silent`);
     assert.ok(r.hole < 8, `${id} @${I}: a hole at the loop seam (${r.hole.toFixed(1)} dB)`);
     assert.ok(r.spike < 3, `${id} @${I}: a spike at the loop seam (${r.spike.toFixed(1)} dB)`);
     assert.ok(r.hf < 0.005, `${id} @${I}: too bright (${(r.hf * 100).toFixed(2)}% above 5 kHz)`);
   };
-  // battles: battle2 within 2 dB of battle1 at every intensity, and louder as intensity rises
+  // battles: battle2 within 2 dB of battle1 at every intensity — full-range and as heard on a phone
+  // speaker — and louder as intensity rises
   const b2: number[] = [];
   for (const I of [0, 0.55, 1]) {
     const r1 = measure('battle1', I);
@@ -112,6 +115,7 @@ function mixChecks(log: (s: string) => void): void {
     ok('battle2', I, r2);
     log(row('battle1', I, r1) + '  |  ' + row('battle2', I, r2));
     assert.ok(Math.abs(r2.lu - r1.lu) < 2, `battle2 @${I} is ${(r2.lu - r1.lu).toFixed(1)} dB off battle1`);
+    assert.ok(Math.abs(r2.ph - r1.ph) < 2, `battle2 @${I} is ${(r2.ph - r1.ph).toFixed(1)} dB off battle1 on a phone`);
     b2.push(r2.lu);
   }
   assert.ok(b2[0] < b2[1] && b2[1] < b2[2] + 0.5, 'battle2 layers build up');
@@ -123,18 +127,24 @@ function mixChecks(log: (s: string) => void): void {
     const rb = measure('battle1', I);
     ok('boss2', I, r2);
     log(row('boss1', I, r1) + '  |  ' + row('boss2', I, r2));
-    if (I > 0) assert.ok(r2.lu > r1.lu - 1.5 && r2.lu < rb.lu + 1.5, `boss2 @${I} level ${r2.lu.toFixed(1)} outside [boss1 ${r1.lu.toFixed(1)}, battle1 ${rb.lu.toFixed(1)}]`);
+    if (I > 0) {
+      assert.ok(r2.lu > r1.lu - 1.5 && r2.lu < rb.lu + 1.5, `boss2 @${I} level ${r2.lu.toFixed(1)} outside [boss1 ${r1.lu.toFixed(1)}, battle1 ${rb.lu.toFixed(1)}]`);
+      assert.ok(r2.ph > r1.ph - 1.5 && r2.ph < rb.ph + 1.5, `boss2 @${I} phone level ${r2.ph.toFixed(1)} outside [boss1 ${r1.ph.toFixed(1)}, battle1 ${rb.ph.toFixed(1)}]`);
+    }
     bs.push(r2.lu);
   }
   assert.ok(Math.abs(bs[2] - bs[1]) < 2.5, 'boss2 crawl → butterfly keeps its level');
   // cutscenes: within 2.5 dB of the World-1 cutscene average
   const ref = ['cine_wonder', 'cine_love', 'cine_danger', 'cine_sad', 'cine_hope'] as TrackId[];
-  const refLu = ref.map((id) => measure(id, 0.55).lu).reduce((a, b) => a + b, 0) / ref.length;
+  const refs = ref.map((id) => measure(id, 0.55));
+  const refLu = refs.reduce((a, r) => a + r.lu, 0) / ref.length;
+  const refPh = refs.reduce((a, r) => a + r.ph, 0) / ref.length;
   for (const id of ['cine_orchard', 'cine_friend', 'cine_lagarta'] as TrackId[]) {
     const r = measure(id, 0.55);
     ok(id, 0.55, r);
-    log(row(id, 0.55, r) + `  (World-1 cutscenes ${refLu.toFixed(1)} dB)`);
+    log(row(id, 0.55, r) + `  (World-1 cutscenes ${refLu.toFixed(1)} dB, phone ${refPh.toFixed(1)})`);
     assert.ok(Math.abs(r.lu - refLu) < 2.5, `${id} is ${(r.lu - refLu).toFixed(1)} dB off the other cutscenes`);
+    assert.ok(Math.abs(r.ph - refPh) < 2.5, `${id} is ${(r.ph - refPh).toFixed(1)} dB off the other cutscenes on a phone`);
   }
   // memory: what World 2's music adds on top of World 1's instrument zones
   const w1 = new Set<string>();

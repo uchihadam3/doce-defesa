@@ -36,7 +36,7 @@ export const TRACKS: Record<TrackId, () => SongData> = {
 /** The tracks most likely to be requested after each one (prefetched in the background). */
 export const NEXT: Record<TrackId, TrackId[]> = {
   menu: ['map', 'cine_wonder', 'battle1'],
-  map: ['battle1', 'shop'],
+  map: ['battle1', 'shop', 'battle2'],
   shop: ['map', 'battle1'],
   battle1: ['boss1', 'map'],
   boss1: ['map', 'cine_hope'],

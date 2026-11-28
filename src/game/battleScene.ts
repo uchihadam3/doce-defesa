@@ -292,7 +292,10 @@ export class BattleScene {
     if (danger) this.dangerT = 3;
     this.dangerT -= dt;
     const final = b.step?.final && !b.waitingNext;
-    audio.intensity(b.stepIndex < 0 || b.waitingNext ? 0.15 : final || this.dangerT > 0 ? 1 : 0.55);
+    let v = b.stepIndex < 0 || b.waitingNext ? 0.15 : final || this.dangerT > 0 ? 1 : 0.55;
+    // na música da Dona Lagarta, o máximo é a Borboleta-Rainha
+    if (b.level.boss === 'lagarta') v = b.boss?.lagPhase === 'fly' ? 1 : Math.min(0.7, v);
+    audio.intensity(v);
   }
 
   private react(evs: BattleEvent[]) {

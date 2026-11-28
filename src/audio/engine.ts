@@ -4,7 +4,8 @@
  *  - Instruments and SFX are rendered in pure JS (./instruments, ./sfx) by a time-sliced job
  *    queue (a few ms per slice, highest priority first) into AudioBuffers, lazily and in the
  *    background after unlock. Music tracks only wait for the zones they actually use, and the
- *    next likely tracks are prefetched.
+ *    next likely tracks are prefetched. World-2 sound effects are "lazy": they render only once a
+ *    World-2 track is requested (or one of them is played), so World 1 starts up as before.
  *  - Music is scheduled note by note (lookahead) as cheap buffer sources on mixer channels, so
  *    loops are seamless, intensity layers fade smoothly and memory stays small.
  *  - One shared convolution reverb (procedural impulse), a master compressor + limiter.

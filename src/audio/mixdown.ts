@@ -138,6 +138,22 @@ export function loudness(x: Float32Array, sr: number, from = 0, to = x.length): 
   return db(e / Math.max(1, to - from));
 }
 
+/**
+ * Level as heard on a phone speaker: little below ~300 Hz survives and the ear leans on 1–4 kHz
+ * (4th-order 300 Hz highpass + a presence bump), RMS in dB.
+ */
+export function phoneLoudness(x: Float32Array, sr: number, from = 0, to = x.length): number {
+  const h1 = new Bq('hp', 300, 0.54, sr);
+  const h2 = new Bq('hp', 300, 1.31, sr);
+  const pk = new Bq('peak', 2500, 0.8, sr, 4);
+  let e = 0;
+  for (let i = 0; i < to; i++) {
+    const y = pk.run(h2.run(h1.run(x[i])));
+    if (i >= from) e += y * y;
+  }
+  return db(e / Math.max(1, to - from));
+}
+
 /** Fraction of the energy above `fc` (4th-order highpass). */
 export function hfRatio(x: Float32Array, sr: number, fc = 5000): number {
   const a = new Bq('hp', fc, 0.54, sr);

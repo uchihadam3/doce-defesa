@@ -732,10 +732,11 @@ function choir(m: number): Rendered {
   return { data: L, right: R, sr, loop: [ls, le] };
 }
 
+/** Zabumba: a deep felt-mallet boom with enough skin "tum" (200–800 Hz) to read on a phone. */
 function zabumba(): Rendered {
-  return membrane(68, {
-    sr: 24000, dur: 0.9, modes: [[1, 1, 0.34], [1.59, 0.32, 0.15], [2.14, 0.18, 0.09], [2.65, 0.1, 0.06]],
-    glide: 0.14, glideTau: 0.035, thump: 0.85, thumpTau: 0.16, stick: 0.22, stickLp: 1000, drive: 1.15,
+  return membrane(76, {
+    sr: 24000, dur: 0.9, modes: [[1, 1, 0.3], [1.59, 0.45, 0.15], [2.14, 0.3, 0.09], [2.65, 0.2, 0.06], [3.2, 0.12, 0.04]],
+    glide: 0.14, glideTau: 0.035, thump: 0.7, thumpTau: 0.14, stick: 0.4, stickLp: 1500, drive: 1.25,
   });
 }
 
