@@ -279,7 +279,7 @@ export class Battle {
   /** força de quem está puxando (a soldado vale por duas) */
   private pull(s: SweetE) { return s.grabbers.reduce((m, g) => m + (g.kind === 'soldado' ? 2 : 1), 0); }
   /** a cada mundo os bichos ficam 10% mais resistentes (os chefes já são ajustados à mão) */
-  private toughness(boss?: boolean) { return boss ? 1 : 1 + 0.1 * (this.level.world - 1); }
+  private toughness(boss?: boolean) { return boss ? (this.level.world === 1 ? 1.2 : 1) : this.level.world === 1 ? 1.45 : 1 + 0.1 * (this.level.world - 1); }
   private grabbable(s: SweetE) { return SWEETS[s.type].weight > 0; }
 
   private spawnAnt(kind: AntKind, row: number, x: number): AntE {
