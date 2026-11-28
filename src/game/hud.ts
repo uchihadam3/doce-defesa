@@ -17,7 +17,7 @@ const CSS = `
 @keyframes hpop{40%{transform:scale(1.14)}}
 @keyframes hshake{20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
 .hud .oven{pointer-events:auto;display:flex;gap:6px;background:rgba(48,24,20,.74);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:6px;border-radius:16px;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.14),0 4px 14px rgba(0,0,0,.25)}
-.hud .card{--w:clamp(54px,8.4vmin,74px);position:relative;width:var(--w);border-radius:12px;background:linear-gradient(#fff7f2,#f2d6c8);overflow:hidden;display:flex;flex-direction:column;align-items:center;padding-bottom:3px;box-shadow:0 3px 0 #b8867a;cursor:pointer;transition:transform .12s;touch-action:none}
+.hud .card{--w:clamp(46px,8.4vmin,74px);position:relative;width:var(--w);border-radius:12px;background:linear-gradient(#fff7f2,#f2d6c8);overflow:hidden;display:flex;flex-direction:column;align-items:center;padding-bottom:3px;box-shadow:0 3px 0 #b8867a;cursor:pointer;transition:transform .12s;touch-action:none}
 .hud .card img{width:calc(var(--w) - 6px);height:calc(var(--w) - 6px);display:block;position:relative;z-index:1;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.2))}
 .hud .card span{font-size:calc(var(--w) * .2);font-weight:700;color:#5a2a1e;line-height:1;z-index:1;display:flex;align-items:center;gap:3px}
 .hud .card span i{width:.8em;height:.8em;border-radius:2px;background:#fff;box-shadow:inset -1px -1px 0 rgba(0,0,0,.15),0 0 0 1px #e8c0cc;display:inline-block}
@@ -78,6 +78,7 @@ const CSS = `
 .hud .boss .bar i{display:block;height:100%;width:100%;background:linear-gradient(#ff8a6a,#d8283a);transition:width .2s}
 @media (max-width:980px){.hud .recipe .st span{display:none}}
 /* celular em pé: forno embaixo */
+@media (orientation:landscape) and (max-height:520px){.hud .oven{padding:4px;gap:5px;border-radius:13px}.hud .card{--w:46px;border-radius:10px}}
 .hud.portrait .oven{position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%)}
 .hud.portrait .card{--w:inherit}
 .hud.portrait .oven{--w:clamp(48px,13.4vw,68px);gap:5px;padding:5px;max-width:calc(100vw - 16px)}
@@ -176,7 +177,7 @@ export class Hud {
       return { top: Math.min(0.22, top / h + 0.01), bottom: Math.min(0.26, bot / h + 0.01), left: 0.03, right: 0.03 };
     }
     const top = Math.max(this.ovenEl.getBoundingClientRect().bottom, (this.el.querySelector('.tr') as HTMLElement).getBoundingClientRect().bottom) + 4;
-    return { top: Math.min(0.24, top / h), bottom: 0.04, left: 0.02 + 0 / w, right: 0.02 };
+    return { top: Math.min(0.24, top / h), bottom: 0.075, left: 0.02 + 0 / w, right: 0.02 };
   }
   sugarPoint() { const r = (this.sugarEl.querySelector('.cube') as HTMLElement).getBoundingClientRect(); const o = this.el.getBoundingClientRect(); return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height / 2 }; }
 
