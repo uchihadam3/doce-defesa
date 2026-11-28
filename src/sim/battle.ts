@@ -279,7 +279,7 @@ export class Battle {
   /** força de quem está puxando (a soldado vale por duas) */
   private pull(s: SweetE) { return s.grabbers.reduce((m, g) => m + (g.kind === 'soldado' ? 2 : 1), 0); }
   /** a cada mundo os bichos ficam 10% mais resistentes (os chefes já são ajustados à mão) */
-  private toughness(boss?: boolean) { return boss ? (this.level.world === 1 ? 1.2 : 1) : this.level.world === 1 ? 1.45 : 1 + 0.1 * (this.level.world - 1); }
+  private toughness(boss?: boolean) { return boss ? 1 : this.level.world === 1 ? 1.45 : 1 + 0.1 * (this.level.world - 1); }
   private grabbable(s: SweetE) { return SWEETS[s.type].weight > 0; }
 
   private spawnAnt(kind: AntKind, row: number, x: number): AntE {
@@ -480,7 +480,15 @@ export class Battle {
         case 'fall': {
           s.retT += dt;
           s.y = Math.max(0, s.fromY - s.retT * s.retT * 9);
-          if (s.y <= 0) { s.state = 'return'; s.fromX = s.x; s.retT = 0; }
+          if (s.y <= 0) {
+            // o doce fica onde a formiga caiu: procura a casa livre mais perto dali
+            s.state = 'return'; s.fromX = s.x; s.retT = 0;
+            const want = Math.max(0, Math.min(COLS - 1, Math.round(s.x)));
+            for (let d = 0; d < COLS; d++) {
+              const c = [want - d, want + d].find((k) => k >= 0 && k < COLS && (!this.grid[s.row][k] || this.grid[s.row][k] === s));
+              if (c != null) { s.col = c; break; }
+            }
+          }
           continue;
         }
         case 'return': {

@@ -234,9 +234,9 @@ export const LEVELS: LevelDef[] = [
     newAnts: ['sargento'], boss: 'sargento', coins: 300,
     objective: { id: 'brigBoss3', text: 'Acerte o Sargento com 3 Brigadeiros' },
     steps: [
-      { name: 'Misturar', delay: 26, spawns: [S(0, 'operaria', undefined, 3), S(8, 'tampinha'), S(16, 'operaria', undefined, 4), S(24, 'mineira'), S(28, 'tampinha', undefined, 2)] },
-      { name: 'Untar', delay: 6, spawns: [S(0, 'operaria', undefined, 4), S(6, 'tampinha', undefined, 2), S(12, 'mineira'), S(16, 'operaria', undefined, 4), S(22, 'tampinha', undefined, 2), S(26, 'operaria', undefined, 4)] },
-      { name: 'Chega o Sargento', delay: 8, final: true, spawns: [S(0, 'sargento', 2), S(10, 'operaria', undefined, 3), S(24, 'tampinha', undefined, 2), S(40, 'mineira'), S(50, 'operaria', undefined, 4)] },
+      { name: 'Misturar', delay: 26, spawns: [S(0, 'operaria', undefined, 3), S(8, 'tampinha'), S(16, 'operaria', undefined, 3), S(24, 'mineira'), S(28, 'tampinha', undefined, 2)] },
+      { name: 'Untar', delay: 6, spawns: [S(0, 'operaria', undefined, 3), S(6, 'tampinha', undefined, 2), S(12, 'mineira'), S(16, 'operaria', undefined, 3), S(22, 'tampinha', undefined, 2), S(26, 'operaria', undefined, 3)] },
+      { name: 'Chega o Sargento', delay: 8, final: true, spawns: [S(0, 'sargento', 2), S(10, 'operaria', undefined, 2), S(24, 'tampinha', undefined, 2), S(40, 'mineira'), S(50, 'operaria', undefined, 3)] },
     ],
   },
   // ─────────── Mundo 2 · Pomar Cristalizado ───────────
