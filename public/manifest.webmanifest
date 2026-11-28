@@ -1,0 +1,20 @@
+{
+  "name": "Doce Defesa",
+  "short_name": "Doce Defesa",
+  "description": "Doce Defesa — até que a formiga nos separe. Um tower defense em 3D com doces brasileiros, formigas e um casal de noivinhos. Uchihadam Production.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#1c1110",
+  "theme_color": "#1c1110",
+  "lang": "pt-BR",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
