@@ -6,6 +6,7 @@ import type { AntKind, SweetId } from '../data/defs';
 import { add, cached, face, fluted, glossy, group, MAT, R, segment, SPH, sprinkleSphere, sprite, sprMat, std, taperTube, TEX, V3, lerp, SPRINKLE_COLORS, type Face } from './kit';
 import { buildAnt2, buildPopShot, buildSweet2 } from './models2';
 import { buildAnt3, buildSweet3 } from './models3';
+import { buildStarShot } from './models4';
 
 export interface SweetModel { root: THREE.Group; body: THREE.Group; p: Record<string, THREE.Object3D>; face: Face; face2?: Face; hat?: THREE.Object3D }
 
@@ -346,8 +347,9 @@ const churroGeo = () => cached('churroG', () => {
   return g;
 });
 export const CHURRO_MAT = glossy(0xc8843a, 0.45, 0.4);
-export function buildShot(kind: 'sprinkle' | 'coco' | 'pop' | 'churro') {
+export function buildShot(kind: 'sprinkle' | 'coco' | 'pop' | 'churro' | 'star') {
   if (kind === 'pop') return buildPopShot();
+  if (kind === 'star') return buildStarShot();
   const g = new THREE.Group();
   if (kind === 'churro') {
     add(g, churroGeo(), CHURRO_MAT);

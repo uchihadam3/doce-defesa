@@ -179,6 +179,14 @@ export const I = {
       '<circle cx="7" cy="16.8" r=".8" fill="#8a5028"/><circle cx="11" cy="16.8" r=".8" fill="#8a5028"/><circle cx="15" cy="16.8" r=".8" fill="#8a5028"/>' +
       '<path d="M2 21.4c2-1.2 4-1.2 6 0s4 1.2 6 0 4-1.2 6 0" stroke="#7a4426" stroke-width="1.4" fill="none" stroke-linecap="round"/>',
   ),
+  moon: S(
+    '<circle cx="12" cy="12" r="8.6" fill="#fff4c8" stroke="#c9a84a" stroke-width="1.3"/><circle cx="9" cy="9.6" r="1.6" fill="#f0dc98"/><circle cx="14.6" cy="14.4" r="2.1" fill="#f0dc98"/><circle cx="13.6" cy="8.4" r="1" fill="#f0dc98"/>' +
+      '<path d="M8.4 14.2c.8.9 2 1.3 3.2 1.1" stroke="#c9a84a" stroke-width="1" stroke-linecap="round" fill="none"/><path d="M2.4 5l1 1M21 4l-1 1.2M3 19.5l1.2-.6M20.6 19l-1-.6" stroke="#ffd36b" stroke-width="1.3" stroke-linecap="round"/>',
+  ),
+  candle: S(
+    '<path d="M12 2.6c2.2 2.4 2.6 4.4 0 6.4-2.6-2-2.2-4 0-6.4z" fill="#ffb84a" stroke="#d8641a" stroke-width="1"/><path d="M12 5.4c.9 1 .9 1.8 0 2.6-.9-.8-.9-1.6 0-2.6z" fill="#fff4c8"/>' +
+      '<rect x="9.4" y="10" width="5.2" height="11" rx="1.6" fill="#ff8ab8" stroke="#c23a7a" stroke-width="1.1"/><path d="M9.6 13l4.8-2M9.6 17l4.8-2" stroke="#fff" stroke-width="1.3" opacity=".8"/>',
+  ),
   woodSpoon: S(
     '<g transform="rotate(-35 12 12)"><rect x="10.8" y="9" width="2.4" height="14" rx="1.2" fill="#c8884a" stroke="#7a4a22" stroke-width="1"/><ellipse cx="12" cy="6" rx="4.4" ry="5.4" fill="#e0a868" stroke="#7a4a22" stroke-width="1.1"/><ellipse cx="11" cy="4.6" rx="1.4" ry="2" fill="#fff" opacity=".55"/></g>' +
       '<path d="M3 19l2-1M3.6 15.6l2.2.4M19 4l1.6-1.6M20.6 7.6l2-.6" stroke="#ffd36b" stroke-width="1.4" stroke-linecap="round"/>',

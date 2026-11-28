@@ -3,9 +3,9 @@
  * Unidades: posição em casas (coluna 0..8, linha 0..4), tempo em segundos, velocidade em casas/s.
  */
 
-export type SweetId = 'cupcake' | 'algodao' | 'paoDeMel' | 'brigadeiro' | 'beijinho' | 'casadinho' | 'limao' | 'pipoqueira' | 'jujuba' | 'pacoca' | 'brigPacoca' | 'rosquinha' | 'churros' | 'doceDeLeite' | 'bombom' | 'churrosChoc' | 'pipocaCaramelada' | 'bemCasado';
-export type AntKind = 'operaria' | 'tampinha' | 'mineira' | 'sargento' | 'batedora' | 'sauva' | 'soldado' | 'grilo' | 'lagarta' | 'vespa' | 'correicao' | 'besouro' | 'besourao';
-export type PowerKind = 'granulado' | 'tamandua' | 'colher';
+export type SweetId = 'cupcake' | 'algodao' | 'paoDeMel' | 'brigadeiro' | 'beijinho' | 'casadinho' | 'limao' | 'pipoqueira' | 'jujuba' | 'pacoca' | 'brigPacoca' | 'rosquinha' | 'churros' | 'doceDeLeite' | 'bombom' | 'churrosChoc' | 'pipocaCaramelada' | 'bemCasado' | 'vela' | 'estrela' | 'pirulito' | 'suspiro' | 'cupcakeVela' | 'tortaLimao' | 'algodaoEstrela';
+export type AntKind = 'operaria' | 'tampinha' | 'mineira' | 'sargento' | 'batedora' | 'sauva' | 'soldado' | 'grilo' | 'lagarta' | 'vespa' | 'correicao' | 'besouro' | 'besourao' | 'sombra' | 'mariposa' | 'aranhinha' | 'aranha';
+export type PowerKind = 'granulado' | 'tamandua' | 'colher' | 'lua';
 export type Tier = 0 | 1 | 2 | 3; // 0 = sem treino, 1 bronze, 2 prata, 3 ouro
 
 export interface SweetDef {
@@ -131,8 +131,51 @@ export const SWEETS: Record<SweetId, SweetDef> = {
     how: 'Nasce de um casamento: ponha um Doce de Leite em cima de um Pão de Mel.',
     tiers: ['', '', ''],
   },
+  // ── Mundo 4 · Bosque de Algodão-Doce (noite) ──
+  vela: {
+    id: 'vela', name: 'Vela de Aniversário', role: 'especial', cost: 25, bake: 7, weight: 0, card: true,
+    desc: 'Uma velinha acesa que ilumina as casas em volta. No escuro, ninguém consegue mirar nas formigas.',
+    how: 'Ilumina em volta: os atiradores só veem as formigas na luz.',
+    tiers: ['Ilumina mais longe', 'Fica pronta mais rápido', 'Ouro: a chama esquenta quem passa perto'],
+  },
+  estrela: {
+    id: 'estrela', name: 'Bala Estrela', role: 'ataque', cost: 125, bake: 8, weight: 2, card: true,
+    desc: 'Atira estrelinhas que encontram as formigas mesmo no escuro e iluminam onde caem.',
+    how: 'Enxerga no escuro e acende um pouquinho de luz onde a estrela cai.',
+    tiers: ['+25% de força', 'Atira 20% mais rápido', 'Ouro: a luz da estrela dura o dobro'],
+  },
+  pirulito: {
+    id: 'pirulito', name: 'Pirulito Hipnótico', role: 'controle', cost: 100, bake: 12, weight: 2, card: true,
+    desc: 'Gira, gira, gira… e as formigas na frente ficam hipnotizadas, andando para trás.',
+    how: 'Faz até 3 formigas da faixa voltarem por um tempinho. Precisa de luz para elas olharem.',
+    tiers: ['Hipnotiza por mais tempo', 'Gira de novo mais cedo', 'Ouro: hipnotiza até 5 formigas'],
+  },
+  suspiro: {
+    id: 'suspiro', name: 'Suspiro', role: 'controle', cost: 75, bake: 14, weight: 2, card: true,
+    desc: 'Um suspiro fofinho e sonolento. De tempos em tempos boceja e todo mundo em volta cochila.',
+    how: 'Faz as formigas perto dele (na faixa e nas vizinhas) dormirem um pouco, até no escuro.',
+    tiers: ['Sono mais longo', 'Boceja mais vezes', 'Ouro: boceja mais longe'],
+  },
+  cupcakeVela: {
+    id: 'cupcakeVela', name: 'Cupcake de Aniversário', role: 'especial', cost: 0, bake: 0, weight: 2,
+    desc: 'Cupcake + Vela, casados. Atira mais forte e ilumina bem longe.',
+    how: 'Nasce de um casamento: ponha uma Vela em cima de um Cupcake.',
+    tiers: ['', '', ''],
+  },
+  tortaLimao: {
+    id: 'tortaLimao', name: 'Torta de Limão', role: 'especial', cost: 0, bake: 0, weight: 2,
+    desc: 'Suspiro + Bala de Limão, casados. As formigas desviam do cheiro azedo e quem fica perto cochila.',
+    how: 'Nasce de um casamento: ponha uma Bala de Limão em cima de um Suspiro.',
+    tiers: ['', '', ''],
+  },
+  algodaoEstrela: {
+    id: 'algodaoEstrela', name: 'Algodão Estrelado', role: 'especial', cost: 0, bake: 0, weight: 2,
+    desc: 'Algodão-Doce + Bala Estrela, casados. Faz açúcar e de vez em quando solta uma estrela.',
+    how: 'Nasce de um casamento: ponha uma Bala Estrela em cima de um Algodão-Doce.',
+    tiers: ['', '', ''],
+  },
 };
-export const CARD_ORDER: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'];
+export const CARD_ORDER: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro'];
 /** casamentos: [a, b] em qualquer ordem → resultado */
 export const WEDDINGS: { a: SweetId; b: SweetId; out: SweetId; id: string }[] = [
   { a: 'brigadeiro', b: 'beijinho', out: 'casadinho', id: 'casadinho' },
@@ -140,6 +183,9 @@ export const WEDDINGS: { a: SweetId; b: SweetId; out: SweetId; id: string }[] = 
   { a: 'churros', b: 'brigadeiro', out: 'churrosChoc', id: 'churrosChoc' },
   { a: 'pipoqueira', b: 'doceDeLeite', out: 'pipocaCaramelada', id: 'pipocaCaramelada' },
   { a: 'paoDeMel', b: 'doceDeLeite', out: 'bemCasado', id: 'bemCasado' },
+  { a: 'cupcake', b: 'vela', out: 'cupcakeVela', id: 'cupcakeVela' },
+  { a: 'suspiro', b: 'limao', out: 'tortaLimao', id: 'tortaLimao' },
+  { a: 'algodao', b: 'estrela', out: 'algodaoEstrela', id: 'algodaoEstrela' },
 ];
 
 /** números de combate (com o treino aplicado em sim/battle.ts) */
@@ -168,6 +214,13 @@ export const STATS = {
   bombom: { dmg: 16, r: 1.3 },
   colher: { kills: 18, stun: 3, dmg: 8 },
   swim: 0.75, // velocidade das formigas na calda
+  // Mundo 4 (noite)
+  vela: { r: 1.7 },
+  estrela: { rate: 3.3, dmg: 2.8, flight: 0.9, light: 3, splash: 0.6 },
+  pirulito: { range: 2.6, cd: 7.5, time: 2.4, n: 3 },
+  suspiro: { every: 9, r: 1.45, sleep: 2.6 },
+  lua: { kills: 16, time: 8, stun: 2.2, dmg: 6 },
+  night: { cake: 2.4, dark: 15, moon: 6 },
 };
 
 export interface AntDef {
@@ -193,13 +246,17 @@ export const ANTS: Record<AntKind, AntDef> = {
   correicao: { id: 'correicao', name: 'Formiga-de-Correição', hp: 3, speed: 0.5, desc: 'Vêm em enxame de formiguinhas. Juntas carregam rápido: cada uma vale meia formiga.', counter: 'Ataques em área (Pipoqueira, Brigadeiro, Casadinho, poderes) limpam o enxame.' },
   besouro: { id: 'besouro', name: 'Besouro Rola-Bola', hp: 14, cap: 22, speed: 0.22, desc: 'Empurra uma bola de açúcar gigante que derruba os doces da frente como pinos de boliche.', counter: 'Quebre a bola antes que ela chegue (a pipoca cai por cima e acerta o besouro). Doces pesados seguram a bola.' },
   besourao: { id: 'besourao', name: 'Capitão Besourão', hp: 175, speed: 0.14, boss: true, desc: 'Navega na calda num barco de biscoito, atirando balas de açúcar nos seus doces. Quando o barco afunda, vem a pé.', counter: 'A casca segura tiro reto enquanto ele navega: use pipoca, churros e Brigadeiro. Sem o barco ele fica mais rápido, mas sem proteção.' },
+  sombra: { id: 'sombra', name: 'Formiga-Sombra', hp: 8, speed: 0.55, desc: 'Escura como a noite: no escuro corre muito. Na luz fica assustada e anda devagarinho.', counter: 'Ilumine a faixa com Velas: com luz ela quase para.' },
+  mariposa: { id: 'mariposa', name: 'Mariposa', hp: 5, speed: 0.5, desc: 'Não resiste a uma luz: voa até a vela mais próxima e apaga com as asas. Sem velas, vai no bolo.', counter: 'Ela voa: use Churros, Pipoqueira e Bala Estrela. Proteja as velas com atiradores na faixa.' },
+  aranhinha: { id: 'aranhinha', name: 'Aranhinha', hp: 6, speed: 0.3, desc: 'Desce do céu num fio de teia em cima de um doce e o enrola: o doce fica parado um tempinho.', counter: 'Enquanto ela está pendurada, os atiradores da faixa podem acertá-la (se tiver luz!).' },
+  aranha: { id: 'aranha', name: 'Dona Aranha', hp: 235, speed: 0.12, boss: true, desc: 'A tecelã do bosque. Tece teias que seguram os tiros, solta aranhinhas e, ferida, sobe pelo fio e apaga a lua.', counter: 'A Bala Estrela passa por cima das teias. Mantenha velas acesas: quando a lua some, só elas iluminam.' },
   lagarta: { id: 'lagarta', name: 'Dona Lagarta', hp: 265, speed: 0.12, boss: true, desc: 'Gulosa e enfeitiçada: come os doces da faixa, vira casulo e sai como Borboleta-Rainha.', counter: 'Enquanto rasteja, segure-a com muralhas e Brigadeiros. Como borboleta, ela voa trocando de faixa: espalhe atiradores e Pipoqueiras.' },
 };
 
 // ───────────────────────── fases ─────────────────────────
 export interface Spawn { t: number; kind: AntKind; row?: number; n?: number }
 export interface Step { name: string; delay: number; spawns: Spawn[]; final?: boolean }
-export interface Objective { id: 'noTheft' | 'algodoes3' | 'noLoss' | 'roll3' | 'weddings2' | 'brigBoss3' | 'dodge8' | 'leaves6' | 'boing10' | 'pacoca2' | 'tamandua2' | 'vespas6' | 'boias8' | 'bombom3' | 'weddings3' | 'colher2'; text: string }
+export interface Objective { id: 'noTheft' | 'algodoes3' | 'noLoss' | 'roll3' | 'weddings2' | 'brigBoss3' | 'dodge8' | 'leaves6' | 'boing10' | 'pacoca2' | 'tamandua2' | 'vespas6' | 'boias8' | 'bombom3' | 'weddings3' | 'colher2' | 'velas6' | 'mariposas5' | 'hypno8' | 'sleep10'; text: string }
 export interface Turn { row: number; col: number; to: number }
 export interface LevelDef {
   id: string; // '1-1'
@@ -221,6 +278,8 @@ export interface LevelDef {
   unlockColher?: boolean;
   cine?: string; // cutscene antes da primeira fase do mundo
   liquid?: number[]; // faixas de calda (precisam de Rosquinha Boia)
+  night?: boolean; // Mundo 4: escuro (só se vê na luz)
+  unlockLua?: boolean;
   grant?: SweetId[]; // receitas dadas ao entrar na fase
   unlockPower?: boolean;
   boss?: AntKind;
@@ -436,6 +495,72 @@ export const LEVELS: LevelDef[] = [
       { name: 'Chega o Capitão', delay: 10, final: true, spawns: [S(0, 'besourao', 2), S(14, 'correicao', undefined, 6), S(28, 'vespa', undefined, 2), S(42, 'besouro', undefined, 2), S(54, 'sauva', undefined, 3), S(66, 'vespa', undefined, 3)] },
     ],
   },
+  // ─────────── Mundo 4 · Bosque de Algodão-Doce (noite) ───────────
+  {
+    id: '4-1', world: 4, index: 1, name: 'Noite no Bosque', rows: [0, 1, 2, 3, 4], night: true, grant: ['vela'], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela'], startSugar: 125, sky: true,
+    tutorial: 'night', newAnts: ['sombra'], unlock: 'estrela', spatula: true, power: 'colher', coins: 430, cine: 'world4',
+    objective: { id: 'velas6', text: 'Acenda 6 Velas de Aniversário' },
+    steps: [
+      { name: 'Acender', delay: 26, spawns: [S(0, 'operaria', 2, 2), S(10, 'sombra', 1), S(16, 'operaria', undefined, 2), S(24, 'sombra', 3), S(30, 'tampinha', undefined, 2)] },
+      { name: 'Sonhar', delay: 6, spawns: [S(0, 'sombra', undefined, 2), S(6, 'operaria', undefined, 3), S(12, 'correicao', undefined, 5), S(18, 'sombra', undefined, 2), S(24, 'soldado'), S(28, 'grilo', undefined, 2)] },
+      { name: 'Contar Carneirinhos', delay: 6, spawns: [S(0, 'sombra', 0, 2), S(0, 'sombra', 4, 2), S(6, 'sauva', undefined, 2), S(12, 'operaria', undefined, 3), S(18, 'mineira'), S(22, 'sombra', undefined, 3), S(28, 'besouro')] },
+      { name: 'Madrugada', delay: 8, final: true, spawns: [S(0, 'sombra', 1, 3), S(0, 'sombra', 3, 3), S(6, 'soldado', 2, 2), S(12, 'correicao', undefined, 6), S(16, 'sombra', undefined, 3), S(20, 'mineira'), S(24, 'tampinha', undefined, 3), S(28, 'sombra', undefined, 3)] },
+    ],
+  },
+  {
+    id: '4-2', world: 4, index: 2, name: 'Asas na Luz', rows: [0, 1, 2, 3, 4], night: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela'], startSugar: 125, sky: true,
+    tutorial: 'estrela', newAnts: ['mariposa'], unlock: 'pirulito', spatula: true, power: 'colher', coins: 450,
+    objective: { id: 'mariposas5', text: 'Derrube 5 Mariposas' },
+    steps: [
+      { name: 'Acender', delay: 26, spawns: [S(0, 'operaria', undefined, 2), S(10, 'mariposa'), S(16, 'sombra', undefined, 2), S(24, 'mariposa'), S(30, 'tampinha', undefined, 2)] },
+      { name: 'Sonhar', delay: 6, spawns: [S(0, 'mariposa', undefined, 2), S(6, 'sombra', undefined, 3), S(12, 'vespa'), S(16, 'correicao', undefined, 6), S(22, 'mariposa'), S(26, 'soldado', undefined, 2), S(30, 'grilo', undefined, 2)] },
+      { name: 'Contar Carneirinhos', delay: 6, spawns: [S(0, 'sombra', 2, 3), S(4, 'mariposa', undefined, 2), S(10, 'sauva', undefined, 2), S(14, 'operaria', undefined, 3), S(18, 'mineira'), S(22, 'mariposa', undefined, 2), S(26, 'besouro'), S(30, 'sombra', undefined, 3)] },
+      { name: 'Madrugada', delay: 8, final: true, spawns: [S(0, 'mariposa', undefined, 3), S(2, 'sombra', 0, 3), S(2, 'sombra', 4, 3), S(8, 'soldado', undefined, 2), S(12, 'vespa', undefined, 2), S(16, 'mariposa', undefined, 2), S(20, 'correicao', undefined, 6), S(24, 'mineira'), S(28, 'sombra', undefined, 3), S(30, 'mariposa', undefined, 2)] },
+    ],
+  },
+  {
+    id: '4-3', world: 4, index: 3, name: 'Teia no Galho', rows: [0, 1, 2, 3, 4], night: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito'], startSugar: 125, sky: true,
+    tutorial: 'pirulito', newAnts: ['aranhinha'], unlock: 'suspiro', unlockLua: true, spatula: true, power: 'colher', coins: 470,
+    objective: { id: 'hypno8', text: 'Hipnotize 8 formigas com o Pirulito' },
+    steps: [
+      { name: 'Acender', delay: 26, spawns: [S(0, 'sombra', undefined, 2), S(8, 'aranhinha'), S(14, 'operaria', undefined, 3), S(20, 'mariposa'), S(26, 'aranhinha'), S(30, 'tampinha', undefined, 2)] },
+      { name: 'Sonhar', delay: 6, spawns: [S(0, 'sombra', undefined, 3), S(4, 'aranhinha'), S(10, 'soldado', undefined, 2), S(14, 'mariposa', undefined, 2), S(18, 'correicao', undefined, 6), S(24, 'aranhinha'), S(28, 'grilo', undefined, 3)] },
+      { name: 'Contar Carneirinhos', delay: 6, spawns: [S(0, 'besouro', undefined, 2), S(4, 'aranhinha', undefined, 2), S(10, 'sombra', undefined, 3), S(14, 'sauva', undefined, 2), S(18, 'mariposa', undefined, 2), S(22, 'mineira'), S(26, 'operaria', undefined, 3), S(30, 'aranhinha')] },
+      { name: 'Madrugada', delay: 8, final: true, spawns: [S(0, 'sombra', 1, 3), S(0, 'sombra', 3, 3), S(4, 'aranhinha', undefined, 2), S(8, 'soldado', undefined, 2), S(12, 'mariposa', undefined, 2), S(16, 'correicao', undefined, 6), S(20, 'besouro'), S(24, 'aranhinha', undefined, 2), S(28, 'sombra', undefined, 3), S(30, 'tampinha', undefined, 3)] },
+    ],
+  },
+  {
+    id: '4-4', world: 4, index: 4, name: 'Hora de Dormir', rows: [0, 1, 2, 3, 4], night: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro'], startSugar: 150, sky: true,
+    tutorial: 'suspiro', newAnts: [], spatula: true, power: 'lua', coins: 490,
+    objective: { id: 'sleep10', text: 'Faça 10 formigas cochilarem com o Suspiro' },
+    steps: [
+      { name: 'Acender', delay: 26, spawns: [S(0, 'correicao', undefined, 6), S(8, 'sombra', undefined, 2), S(14, 'mariposa', undefined, 2), S(20, 'aranhinha'), S(26, 'soldado', undefined, 2)] },
+      { name: 'Sonhar', delay: 6, spawns: [S(0, 'sombra', 1, 3), S(0, 'sombra', 3, 3), S(6, 'aranhinha', undefined, 2), S(10, 'mariposa', undefined, 2), S(14, 'besouro', undefined, 2), S(20, 'mineira'), S(22, 'operaria', undefined, 3), S(28, 'grilo', undefined, 3)] },
+      { name: 'Contar Carneirinhos', delay: 6, spawns: [S(0, 'soldado', undefined, 3), S(4, 'correicao', undefined, 6), S(8, 'mariposa', undefined, 2), S(12, 'aranhinha', undefined, 2), S(16, 'sombra', undefined, 3), S(20, 'vespa', undefined, 2), S(24, 'mineira'), S(28, 'sauva', undefined, 3)] },
+      { name: 'Madrugada', delay: 8, final: true, spawns: [S(0, 'sombra', 0, 3), S(0, 'sombra', 2, 3), S(0, 'sombra', 4, 3), S(6, 'aranhinha', undefined, 2), S(10, 'mariposa', undefined, 3), S(14, 'soldado', undefined, 2), S(18, 'besouro', undefined, 2), S(22, 'correicao', undefined, 6), S(26, 'mineira'), S(28, 'sombra', undefined, 3)] },
+    ],
+  },
+  {
+    id: '4-5', world: 4, index: 5, name: 'Casamento ao Luar', rows: [0, 1, 2, 3, 4], night: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro'], startSugar: 175, sky: true,
+    tutorial: 'weds4', newAnts: [], spatula: true, power: 'lua', coins: 510,
+    objective: { id: 'weddings3', text: 'Faça 3 casamentos nesta fase' },
+    steps: [
+      { name: 'Acender', delay: 28, spawns: [S(0, 'sombra', undefined, 3), S(8, 'mariposa', undefined, 2), S(14, 'aranhinha'), S(20, 'correicao', undefined, 6), S(26, 'soldado', undefined, 2)] },
+      { name: 'Sonhar', delay: 6, spawns: [S(0, 'besouro', undefined, 2), S(4, 'sombra', undefined, 3), S(10, 'aranhinha', undefined, 2), S(14, 'mariposa', undefined, 2), S(18, 'vespa', undefined, 2), S(22, 'mineira'), S(26, 'tampinha', undefined, 3), S(30, 'sombra', undefined, 3)] },
+      { name: 'Contar Carneirinhos', delay: 6, spawns: [S(0, 'soldado', undefined, 3), S(4, 'correicao', undefined, 6), S(8, 'aranhinha', undefined, 2), S(12, 'mariposa', undefined, 3), S(16, 'sombra', undefined, 3), S(20, 'mineira'), S(24, 'sauva', undefined, 3), S(28, 'grilo', undefined, 3)] },
+      { name: 'Madrugada', delay: 8, final: true, spawns: [S(0, 'sombra', 1, 3), S(0, 'sombra', 3, 3), S(4, 'mariposa', undefined, 3), S(8, 'aranhinha', undefined, 2), S(12, 'besouro', undefined, 2), S(16, 'soldado', undefined, 3), S(20, 'correicao', undefined, 6), S(24, 'vespa', undefined, 2), S(28, 'mineira'), S(30, 'sombra', undefined, 3)] },
+    ],
+  },
+  {
+    id: '4-6', world: 4, index: 6, name: 'A Dona Aranha', rows: [0, 1, 2, 3, 4], night: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro'], startSugar: 200, sky: true,
+    newAnts: ['aranha'], boss: 'aranha', spatula: true, power: 'lua', coins: 640,
+    objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou derrubado' },
+    steps: [
+      { name: 'Acender', delay: 28, spawns: [S(0, 'sombra', undefined, 3), S(8, 'mariposa'), S(14, 'aranhinha'), S(20, 'correicao', undefined, 5), S(26, 'soldado')] },
+      { name: 'Sonhar', delay: 6, spawns: [S(0, 'sombra', undefined, 2), S(4, 'mariposa'), S(8, 'besouro'), S(14, 'aranhinha'), S(20, 'mineira'), S(22, 'grilo', undefined, 2)] },
+      { name: 'A Dona Aranha', delay: 10, final: true, spawns: [S(0, 'aranha', 2), S(16, 'sombra', undefined, 2), S(30, 'mariposa'), S(44, 'correicao', undefined, 5), S(56, 'sombra', undefined, 2), S(70, 'mariposa', undefined, 2)] },
+    ],
+  },
 ];
 export const LEVEL_BY_ID = new Map(LEVELS.map((l) => [l.id, l]));
 
@@ -443,14 +568,14 @@ export interface WorldDef { n: number; name: string; board: string; open: boolea
 export const WORLDS: WorldDef[] = [
   { n: 1, name: 'Confeitaria da Vovó', board: 'Waffle no balcão', open: true, color: ['#ffb8d0', '#c07a34'] },
   { n: 2, name: 'Pomar Cristalizado', board: 'Tábua de frutas', open: true, color: ['#ffd36b', '#e8613a'] },
-  { n: 21, name: 'Fábrica de Chiclete', board: 'Esteira', open: false, secret: true, color: ['#ff9ad8', '#9a4ad8'] },
   { n: 3, name: 'Lago de Chocolate', board: 'Barra de chocolate', open: true, color: ['#c88a5a', '#4a2414'] },
-  { n: 4, name: 'Bosque de Algodão-Doce', board: 'Nuvem à noite', open: false, color: ['#c8a8ff', '#4a3a8a'] },
+  { n: 4, name: 'Bosque de Algodão-Doce', board: 'Nuvem à noite', open: true, color: ['#c8a8ff', '#4a3a8a'] },
   { n: 5, name: 'Picos de Sorvete', board: 'Degraus de sorvete', open: false, color: ['#a8f0ff', '#4a9ac8'] },
-  { n: 51, name: 'Caverna de Rapadura', board: 'Bolo no meio', open: false, secret: true, color: ['#d8a85a', '#6a4a1a'] },
   { n: 6, name: 'Vulcão de Caramelo', board: 'Caramelo quente', open: false, color: ['#ffb84a', '#c8401a'] },
   { n: 7, name: 'Vila dos Biscoitos', board: 'Biscoitos', open: false, color: ['#f0c890', '#a8703a'] },
   { n: 8, name: 'Formigueiro Real', board: 'Túneis', open: false, color: ['#d86a5a', '#5a1a1a'] },
+  { n: 21, name: 'Fábrica de Chiclete', board: 'Esteira', open: false, secret: true, color: ['#ff9ad8', '#9a4ad8'] },
+  { n: 51, name: 'Caverna de Rapadura', board: 'Bolo no meio', open: false, secret: true, color: ['#d8a85a', '#6a4a1a'] },
   { n: 81, name: 'O Banquete Proibido', board: 'Mesa giratória', open: false, secret: true, color: ['#ffd36b', '#8a1a4a'] },
 ];
 
