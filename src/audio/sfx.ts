@@ -2621,4 +2621,127 @@ export const SFX: Record<SfxId, SfxDef> = {
       return done(warm(o, 2600));
     },
   },
+  // ── Mundo Secreto II — Caverna de Rapadura ──
+  cave_rumble: {
+    gain: 0.42, vary: 0.05, variants: 2, limit: 1, rev: 0.4, lazy: true,
+    render: () => {
+      const o = buf(1.6);
+      // the cave ceiling groans: a deep rumble and trickling pebbles
+      noise(o, 0, 1.4, E.hump(1.4, 0.3), { type: 'lp', f: 220, gain: 0.8, color: 'brown' });
+      tone(o, 0, 1.2, (t) => 45 + 6 * Math.sin(2 * Math.PI * 3 * t), E.hump(1.2, 0.3), { wave: 'sine', gain: 0.35 });
+      grains(o, 0.3, 1.0, 14, 0.25, 500, 1500, 1.5);
+      return done(warm(o, 2000));
+    },
+  },
+  rock_fall: {
+    gain: 0.45, vary: 0.06, variants: 3, limit: 4, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // a chunk of rapadura hits the floor: thud + crumble
+      tone(o, 0, 0.25, glide(110, 50, 0.2), E.perc(0.002, 0.09), { wave: 'sine', gain: 0.7 });
+      noise(o, 0, 0.2, E.perc(0.002, 0.06), { type: 'lp', f: 700, gain: 0.6, color: 'brown' });
+      grains(o, 0.03, 0.3, 10, 0.35, 600, 1800, 1.5);
+      return done(warm(o, 2600));
+    },
+  },
+  twist_shoot: {
+    gain: 0.28, vary: 0.07, variants: 3, limit: 5, rev: 0.1, lazy: true,
+    render: () => {
+      const o = buf(0.25);
+      // a candy wrapper flick: paper rustle + a little "tic"
+      noise(o, 0, 0.1, E.perc(0.002, 0.04), { type: 'bp', f: 2200, q: 1.2, gain: 0.3 });
+      tone(o, 0, 0.08, glide(700, 500, 0.06), E.perc(0.001, 0.03), { wave: 'tri', lp: 2200, gain: 0.3 });
+      return done(warm(o, 3400));
+    },
+  },
+  screech: {
+    gain: 0.3, vary: 0.06, variants: 2, limit: 2, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // a little bat squeak (kept soft and below 2.5 kHz)
+      for (let i = 0; i < 3; i++) tone(o, i * 0.12, 0.1, glide(1400, 1900, 0.08), E.hump(0.1, 0.3), { wave: 'sine', gain: 0.3 });
+      noise(o, 0, 0.4, E.hump(0.4, 0.3), { type: 'bp', f: 1200, q: 2, gain: 0.08, color: 'pink' });
+      return done(warm(o, 2600));
+    },
+  },
+  horn_hit: {
+    gain: 0.4, vary: 0.05, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // the rhino beetle's headbutt: BONK
+      tone(o, 0, 0.2, settle(260, 180, 0.02), E.perc(0.002, 0.07), { h: [1, 0.6, 0.3], gain: 0.6 });
+      noise(o, 0, 0.1, E.perc(0.002, 0.03), { type: 'lp', f: 900, gain: 0.4 });
+      return done(warm(o, 2800));
+    },
+  },
+  horn_break: {
+    gain: 0.4, vary: 0.05, variants: 1, limit: 2, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // the horn cracks off: crack + clatter
+      noise(o, 0, 0.05, E.perc(0.001, 0.015), { type: 'bp', f: 1600, q: 1, gain: 0.7 });
+      grains(o, 0.02, 0.4, 8, 0.4, 700, 2000, 1.5);
+      tone(o, 0.05, 0.3, glide(500, 200, 0.25), E.perc(0.005, 0.1), { wave: 'tri', lp: 1600, gain: 0.25 });
+      return done(warm(o, 3000));
+    },
+  },
+  worm_pop: {
+    gain: 0.34, vary: 0.06, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.45);
+      // the worm pops out of the ground: dirt burst + a rubbery "bloop"
+      noise(o, 0, 0.2, E.perc(0.004, 0.06), { type: 'lp', f: 1000, gain: 0.55, color: 'brown' });
+      tone(o, 0.02, 0.2, glide(180, 420, 0.15), E.hump(0.2, 0.4), { wave: 'sine', gain: 0.35 });
+      return done(warm(o, 2600));
+    },
+  },
+  jaw_bite: {
+    gain: 0.38, vary: 0.06, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // CHOMP on the hard taffy, then a dizzy "boing-oing"
+      noise(o, 0, 0.08, E.perc(0.001, 0.025), { type: 'bp', f: 1200, q: 1, gain: 0.6 });
+      tone(o, 0.12, 0.35, (t) => 300 * (1 + 0.1 * Math.sin(2 * Math.PI * 12 * t)), E.perc(0.01, 0.15), { wave: 'sine', gain: 0.35 });
+      return done(warm(o, 2800));
+    },
+  },
+  mole_dig: {
+    gain: 0.45, vary: 0.04, variants: 1, limit: 1, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(1.0);
+      // Dona Toupeira digs down fast: scratchy dirt flurry
+      for (let i = 0; i < 8; i++) noise(o, i * 0.08, 0.1, E.perc(0.003, 0.04), { type: 'bp', f: 600 + (i % 3) * 200, q: 0.8, gain: 0.45, color: 'brown' });
+      tone(o, 0, 0.8, glide(160, 60, 0.7), E.hump(0.8, 0.3), { wave: 'sine', gain: 0.3 });
+      return done(warm(o, 2400));
+    },
+  },
+  mole_up: {
+    gain: 0.5, vary: 0.04, variants: 1, limit: 1, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(1.0);
+      // she bursts out: a big earthy WHUMP and pebbles
+      tone(o, 0, 0.4, glide(90, 45, 0.3), E.perc(0.003, 0.15), { wave: 'sine', gain: 0.7 });
+      noise(o, 0, 0.4, E.perc(0.004, 0.12), { type: 'lp', f: 600, gain: 0.7, color: 'brown' });
+      grains(o, 0.1, 0.6, 14, 0.35, 500, 1600, 1.5);
+      return done(warm(o, 2400));
+    },
+  },
+  mole_laugh: {
+    gain: 0.42, vary: 0.04, variants: 1, limit: 1, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(1.3);
+      // a low, cheeky granny chuckle
+      for (let i = 0; i < 4; i++) voice(o, i * 0.24, 0.18, (t) => 190 - i * 8 + 30 * t, E.hump(0.18, 0.3, 1), VOW.o, { gain: 0.5, breath: 0.25 });
+      return done(warm(o, 3200));
+    },
+  },
+  cave_drip: {
+    gain: 0.25, vary: 0.1, variants: 3, limit: 2, rev: 0.6, lazy: true,
+    render: () => {
+      const o = buf(0.8);
+      // a single water drop echoing in the cave
+      tone(o, 0, 0.15, glide(1300, 700, 0.1), E.perc(0.001, 0.05), { wave: 'sine', gain: 0.4 });
+      return done(warm(o, 3000));
+    },
+  },
 };

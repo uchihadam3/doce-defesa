@@ -122,7 +122,9 @@ export type SfxId =
   // ── World 8 — "Formigueiro Real" (lazy too) ──
   | 'tunnel_in' | 'tunnel_out' | 'glare' | 'nut_throw' | 'nut_crack' | 'royal_decree' | 'rainha_laugh' | 'wing_buzz' | 'rice_power'
   // ── Mundo Secreto I — Fábrica de Chiclete ──
-  | 'belt_move' | 'gum_blow' | 'bubble_trap' | 'bubble_pop' | 'gum_splat' | 'confete_shoot' | 'pudim_throw' | 'pudim_splat' | 'wind_up' | 'forklift' | 'gaf_hop' | 'gaf_lever' | 'gaf_laugh' | 'factory_horn';
+  | 'belt_move' | 'gum_blow' | 'bubble_trap' | 'bubble_pop' | 'gum_splat' | 'confete_shoot' | 'pudim_throw' | 'pudim_splat' | 'wind_up' | 'forklift' | 'gaf_hop' | 'gaf_lever' | 'gaf_laugh' | 'factory_horn'
+  // ── Mundo Secreto II — Caverna de Rapadura ──
+  | 'cave_rumble' | 'rock_fall' | 'twist_shoot' | 'screech' | 'horn_hit' | 'horn_break' | 'worm_pop' | 'jaw_bite' | 'mole_dig' | 'mole_up' | 'mole_laugh' | 'cave_drip';
 
 export type StingerId = 'victory' | 'defeat' | 'stars' | 'level_start' | 'world_clear';
 
@@ -192,6 +194,7 @@ export const SFX_IDS: SfxId[] = [
   // World 8
   'tunnel_in', 'tunnel_out', 'glare', 'nut_throw', 'nut_crack', 'royal_decree', 'rainha_laugh', 'wing_buzz', 'rice_power',
   'belt_move', 'gum_blow', 'bubble_trap', 'bubble_pop', 'gum_splat', 'confete_shoot', 'pudim_throw', 'pudim_splat', 'wind_up', 'forklift', 'gaf_hop', 'gaf_lever', 'gaf_laugh', 'factory_horn',
+  'cave_rumble', 'rock_fall', 'twist_shoot', 'screech', 'horn_hit', 'horn_break', 'worm_pop', 'jaw_bite', 'mole_dig', 'mole_up', 'mole_laugh', 'cave_drip',
 ];
 
 export const STINGER_IDS: StingerId[] = ['victory', 'defeat', 'stars', 'level_start', 'world_clear'];
