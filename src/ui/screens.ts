@@ -1,0 +1,1546 @@
+/**
+ * Doce Defesa — todas as telas fora da batalha (DOM + CSS): portão, estúdio, título, menu, jornadas,
+ * opções, créditos, mapa, encomenda, armazém, álbum, pausa, resultado e os cartões de novidade.
+ * Cada tela é uma camada `position:fixed; inset:0` dentro de `root`, por cima do cenário 3D.
+ */
+import './ui.css';
+import studioLogo from '../assets/uchihadam-production.webp';
+import type { SaveData } from '../core/save';
+import { listSlots, shopLevel, totalStars } from '../core/save';
+import type { Settings } from '../core/settings';
+import type { AntKind, LevelDef, ShopId, ShopItem, SweetId, WorldDef } from '../data/defs';
+import { ANTS, CARD_ORDER, LEVELS, SHOP, SWEETS, TIER_PRICES, WORLDS } from '../data/defs';
+import { icon, medal, type IconName } from './icons';
+import { logoHTML } from './logo';
+
+export type SfxFn = (id: string) => void;
+export interface ScreenDeps {
+  sfx: SfxFn;
+  thumb: (id: SweetId | AntKind | 'casadinho') => string;
+  version: string;
+}
+type SlotRow = ReturnType<typeof listSlots>[number];
+type ThumbId = SweetId | AntKind;
+
+// ───────────────────────────── utilidades ─────────────────────────────
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt = (n: number) => Math.round(n).toLocaleString('pt-BR');
+const pick = <T,>(a: T[]): T => a[Math.floor(Math.random() * a.length)];
+// foco automático só para quem está usando o teclado (no toque, o anel de foco só atrapalha)
+let usingKeys = false;
+if (typeof window !== 'undefined') {
+  window.addEventListener('keydown', (e) => { if (e.key === 'Tab' || e.key.startsWith('Arrow') || e.key === 'Enter') usingKeys = true; }, true);
+  window.addEventListener('pointerdown', () => (usingKeys = false), true);
+}
+const autoFocus = (scope: HTMLElement) => {
+  if (usingKeys) (scope.querySelector('[data-focus]') as HTMLElement | null)?.focus({ preventScroll: true });
+};
+function el(html: string): HTMLElement {
+  const t = document.createElement('template');
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild as HTMLElement;
+}
+function fmtTime(s: number): string {
+  const m = Math.floor((s || 0) / 60);
+  if (m < 60) return `${Math.max(1, m)} min`;
+  return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}min`;
+}
+const stars3 = (n: number) => [0, 1, 2].map((k) => icon(k < n ? 'star' : 'starEmpty')).join('');
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+interface BOpts { cls?: string; ic?: IconName; s?: string; attrs?: string; aria?: string }
+/** botão de bala: data-a = ação; data-s = som do clique ('' = nenhum, padrão ui_click) */
+function B(a: string, label: string, o: BOpts = {}): string {
+  return `<button type="button" class="b ${o.cls ?? ''}" data-a="${a}"${o.s !== undefined ? ` data-s="${o.s}"` : ''}${o.aria ? ` aria-label="${esc(o.aria)}"` : ''}${o.attrs ? ' ' + o.attrs : ''}>${o.ic ? icon(o.ic) : ''}${label ? `<span class="t">${label}</span>` : ''}</button>`;
+}
+const RB = (a: string, ic: IconName, aria: string, cls = 'choc', s?: string) => B(a, '', { cls: `round ${cls}`, ic, aria, s });
+
+// cores da miniatura reserva (quando o render 3D ainda não existe)
+const TH: Record<string, [string, string, boolean?]> = {
+  cupcake: ['#ffd1e0', '#ff6f9e'], algodao: ['#fde6ff', '#e294d4'], paoDeMel: ['#e8a86a', '#8a4a22'], brigadeiro: ['#8a5236', '#3a1a0e'],
+  beijinho: ['#ffffff', '#ecd6c0', true], casadinho: ['#ffc8dc', '#6a3a22'],
+  operaria: ['#ee6a52', '#8a1f14'], tampinha: ['#ff9a7a', '#b8342a'], mineira: ['#ffd36b', '#c07a1a'], sargento: ['#c4483a', '#4a1410'],
+};
+const nameOf = (id: ThumbId) => (id in SWEETS ? SWEETS[id as SweetId].name : ANTS[id as AntKind].name);
+const shortAnt = (k: AntKind) => ANTS[k].name.replace(/^Formiga /, '').replace(/^Sargento .*/, 'Sargento');
+const ROLE: Record<string, [string, string]> = { ataque: ['Ataque', 'pink'], açúcar: ['Açúcar', 'gold'], defesa: ['Defesa', 'dim'], controle: ['Controle', 'mint'], especial: ['Especial', 'pink'] };
+const TIER_NAMES = ['Bronze', 'Prata', 'Ouro'];
+const SECRET_NEED: Record<number, number> = { 21: 15, 51: 60, 81: 150 };
+const SECRET_NUM: Record<number, string> = { 21: 'I', 51: 'II', 81: 'III' };
+const SHOP_ART: Partial<Record<ShopId, IconName>> = { auto: 'tongs', sugar1: 'jar', sugar2: 'jar', power1: 'sprinkles', power2: 'sprinkles', 'hat:cupcake': 'bow', 'hat:algodao': 'flowers', 'hat:paoDeMel': 'chefHat', 'hat:brigadeiro': 'bowTie' };
+const SAY_HI = ['Olá, querida! Tudo fresquinho hoje.', 'Entra, entra! Tem novidade no balcão.', 'Moedinha bem gasta é doce garantido!', 'Hoje eu caprichei, viu?'];
+const SAY_BUY = ['Ótima escolha!', 'Vai ficar uma delícia!', 'Hum, que capricho!', 'Leva com carinho, viu?', 'Essa receita é de família!'];
+const SAY_NO = ['Ih, faltam moedinhas...', 'Junta mais um pouquinho, tá?', 'Ainda não dá, meu bem.'];
+
+// ───────────────────────────── a classe ─────────────────────────────
+interface Modal { el: HTMLElement; esc?: () => void }
+type ShopTab = ShopItem['tab'];
+
+export class Screens {
+  private root: HTMLElement;
+  private deps: ScreenDeps;
+  private cur: HTMLElement | null = null;
+  private curEsc: (() => void) | null = null;
+  private clean: (() => void)[] = [];
+  private modals: Modal[] = [];
+  private toasts: HTMLElement;
+
+  constructor(root: HTMLElement, deps: ScreenDeps) {
+    this.root = root;
+    this.deps = deps;
+    this.toasts = el('<div class="dd-toasts" role="status" aria-live="polite"></div>');
+    root.appendChild(this.toasts);
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const top = this.modals[this.modals.length - 1];
+      const f = top ? top.esc : this.curEsc;
+      if (f) {
+        e.preventDefault();
+        this.deps.sfx('ui_back');
+        f();
+      }
+    });
+  }
+
+  // ───────── infraestrutura ─────────
+  private sfx(id: string) {
+    try { this.deps.sfx(id); } catch { /* som é opcional */ }
+  }
+
+  private mount(cls: string, html: string, onEsc?: () => void): HTMLElement {
+    this.clear();
+    const s = el(`<div class="dd dd-screen ${cls}">${html}</div>`);
+    this.root.insertBefore(s, this.toasts.parentNode === this.root ? this.toasts : null);
+    this.cur = s;
+    this.curEsc = onEsc ?? null;
+    this.watchThumbs(s, this.clean);
+    requestAnimationFrame(() => {
+      if (this.cur === s) autoFocus(s);
+    });
+    return s;
+  }
+
+  /** Remove a tela atual (com uma saída rápida). */
+  clear(): void {
+    for (const f of this.clean.splice(0)) {
+      try { f(); } catch { /* nada */ }
+    }
+    const c = this.cur;
+    this.cur = null;
+    this.curEsc = null;
+    if (!c) return;
+    c.classList.add('out');
+    let gone = false;
+    const rm = () => {
+      if (gone) return;
+      gone = true;
+      c.remove();
+    };
+    c.addEventListener('animationend', (e) => { if (e.target === c) rm(); });
+    setTimeout(rm, 700);
+  }
+
+  private modal(cls: string, html: string, onEsc?: () => void): Modal {
+    const m: Modal = { el: el(`<div class="dd dd-modal ${cls}">${html}</div>`), esc: onEsc };
+    this.root.insertBefore(m.el, this.toasts.parentNode === this.root ? this.toasts : null);
+    this.modals.push(m);
+    this.watchThumbs(m.el, null);
+    requestAnimationFrame(() => autoFocus(m.el));
+    return m;
+  }
+  private closeModal(m: Modal) {
+    const i = this.modals.indexOf(m);
+    if (i >= 0) this.modals.splice(i, 1);
+    m.el.classList.add('out');
+    setTimeout(() => m.el.remove(), 260);
+  }
+
+  /** liga cliques (por delegação) às ações data-a, com som de clique e de passar o mouse */
+  private wire(scope: HTMLElement, acts: Record<string, (t: HTMLElement, e: Event) => void>) {
+    let last = 0;
+    let hover: Element | null = null;
+    scope.addEventListener('click', (e) => {
+      const t = (e.target as Element).closest<HTMLElement>('[data-a]');
+      if (!t || !scope.contains(t)) return;
+      const fn = acts[t.dataset.a!];
+      if (!fn) return;
+      e.stopPropagation();
+      const now = performance.now();
+      if (now - last < 230) return; // toque duplo sem querer
+      last = now;
+      const s = t.dataset.s;
+      if (s !== '') this.sfx(s || 'ui_click');
+      if (t.classList.contains('b')) {
+        t.classList.remove('boing');
+        void t.offsetWidth;
+        t.classList.add('boing');
+      }
+      fn(t, e);
+    });
+    scope.addEventListener('pointerover', (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const t = (e.target as Element).closest('[data-a]');
+      if (t && t !== hover) {
+        hover = t;
+        if (!(t as HTMLButtonElement).disabled) this.sfx('ui_hover');
+      } else if (!t) hover = null;
+    });
+  }
+
+  /** miniatura: render 3D se houver, senão um círculo colorido com a inicial */
+  private th(id: ThumbId, cls = '', sil = false): string {
+    let url = '';
+    try { url = this.deps.thumb(id) || ''; } catch { url = ''; }
+    const c = TH[id] ?? ['#ffd1e0', '#ff5c8a'];
+    if (url) return `<span class="th ${cls}${sil ? ' sil' : ''}"><img src="${url}" alt="" draggable="false"></span>`;
+    return `<span class="th fb${c[2] ? ' lt' : ''} ${cls}${sil ? ' sil' : ''}" data-id="${id}" style="--c1:${c[0]};--c2:${c[1]}"><b>${sil ? '?' : esc((id in ANTS ? shortAnt(id as AntKind) : nameOf(id)).charAt(0))}</b></span>`;
+  }
+  /** troca as miniaturas reserva pelo render 3D assim que ele ficar pronto */
+  private watchThumbs(scope: HTMLElement, clean: (() => void)[] | null) {
+    let n = 0;
+    const iv = setInterval(() => {
+      const left = scope.querySelectorAll<HTMLElement>('.th.fb[data-id]');
+      if (!left.length || ++n > 30 || !scope.isConnected) return clearInterval(iv);
+      left.forEach((t) => {
+        let url = '';
+        try { url = this.deps.thumb(t.dataset.id as ThumbId) || ''; } catch { /* ainda não */ }
+        if (!url) return;
+        t.classList.remove('fb', 'lt');
+        t.removeAttribute('data-id');
+        t.removeAttribute('style');
+        t.innerHTML = `<img src="${url}" alt="" draggable="false">`;
+      });
+    }, 700);
+    clean?.push(() => clearInterval(iv));
+  }
+
+  private skipper(s: HTMLElement) {
+    const st = {
+      done: false,
+      wait: async (ms: number) => {
+        const end = performance.now() + ms;
+        while (!st.done && performance.now() < end) await sleep(40);
+      },
+    };
+    const f = () => (st.done = true);
+    const t = setTimeout(() => {
+      s.addEventListener('click', f);
+      window.addEventListener('keydown', f);
+    }, 300);
+    this.clean.push(() => {
+      clearTimeout(t);
+      window.removeEventListener('keydown', f);
+    });
+    return st;
+  }
+
+  private bump(e: Element | null, cls = 'shake') {
+    if (!e) return;
+    e.classList.remove(cls);
+    void (e as HTMLElement).offsetWidth;
+    e.classList.add(cls);
+    setTimeout(() => e.classList.remove(cls), 600);
+  }
+
+  private countTo(target: HTMLElement, from: number, to: number, ms: number, tick?: () => void) {
+    if (reduced() || ms <= 0 || from === to) {
+      target.textContent = fmt(to);
+      return;
+    }
+    const t0 = performance.now();
+    let lastTick = 0;
+    const step = (now: number) => {
+      const k = Math.min(1, (now - t0) / ms);
+      const e = 1 - Math.pow(1 - k, 3);
+      target.textContent = fmt(from + (to - from) * e);
+      if (tick && now - lastTick > 85 && k < 1) {
+        lastTick = now;
+        tick();
+      }
+      if (k < 1 && target.isConnected) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  // ───────────────────────────── avisos ─────────────────────────────
+  toast(msg: string): void {
+    if (this.toasts.parentNode !== this.root) this.root.appendChild(this.toasts);
+    const t = el(`<div class="dd-toast">${icon('heart')}<span>${esc(msg)}</span></div>`);
+    this.toasts.appendChild(t);
+    while (this.toasts.children.length > 3) this.toasts.firstElementChild!.remove();
+    setTimeout(() => {
+      t.classList.add('out');
+      setTimeout(() => t.remove(), 320);
+    }, 2700);
+  }
+
+  confirm(text: string, yes = 'Sim', no = 'Não'): Promise<boolean> {
+    return new Promise((res) => {
+      let done = false;
+      const end = (v: boolean) => {
+        if (done) return;
+        done = true;
+        this.closeModal(m);
+        res(v);
+      };
+      const m = this.modal('', `<div class="dialog cream-card" role="alertdialog" aria-modal="true"><p>${esc(text)}</p><div class="row">${B('no', esc(no), { cls: 'cream', s: 'ui_back' })}${B('yes', esc(yes), { cls: 'pink', attrs: 'data-focus' })}</div></div>`, () => end(false));
+      this.sfx('ui_open');
+      this.wire(m.el, { yes: () => end(true), no: () => end(false) });
+      m.el.addEventListener('click', (e) => {
+        if (e.target === m.el) {
+          this.sfx('ui_close');
+          end(false);
+        }
+      });
+    });
+  }
+
+  loading(text = 'Assando'): void {
+    const t = esc(text.replace(/(\.\.\.|…)$/, ''));
+    this.mount('loading', `<div class="whisk"><div class="spoon">${icon('whisk')}</div><div class="bowl"></div></div><p>${t}<i>.</i><i>.</i><i>.</i></p>`);
+  }
+
+  // ───────────────────────────── abertura ─────────────────────────────
+  gate(): Promise<void> {
+    const s = this.mount('gate', `${logoHTML('', true)}<div class="tap"><div class="tap-btn">${icon('play')}</div><p>Toque para começar</p><small>${icon('speaker')}Fica mais doce com som</small></div>`);
+    return new Promise((res) => {
+      let done = false;
+      const go = (e: Event) => {
+        if (done) return;
+        done = true;
+        e.preventDefault();
+        s.removeEventListener('click', go);
+        window.removeEventListener('keydown', key);
+        this.sfx('ui_click');
+        if (this.cur === s) this.clear();
+        res();
+      };
+      const key = (e: KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ') go(e);
+      };
+      s.addEventListener('click', go);
+      window.addEventListener('keydown', key);
+      this.clean.push(() => window.removeEventListener('keydown', key));
+    });
+  }
+
+  async studio(): Promise<void> {
+    const s = this.mount('studio', `<canvas></canvas><div class="emblem"><img alt="Uchihadam Production" src="${studioLogo}" draggable="false"><div class="sweep"></div></div>`);
+    (s.querySelector('.emblem') as HTMLElement).style.setProperty('--logo', `url("${studioLogo}")`);
+    const skip = this.skipper(s);
+    const stop = reduced() ? () => {} : embers(s.querySelector('canvas')!);
+    this.clean.push(stop);
+    await skip.wait(450);
+    if (!skip.done) {
+      this.sfx('studio_logo');
+      s.classList.add('play');
+      await skip.wait(6000);
+    }
+    if (this.cur === s) this.clear();
+    await sleep(skip.done ? 200 : 500);
+  }
+
+  title(): Promise<void> {
+    const rm = reduced();
+    const s = this.mount('title', `<div class="glow"></div><canvas></canvas>${logoHTML(rm ? 'shiny' : 'anim')}<div class="press">${icon('heart')}<span>Toque para jogar</span></div><div class="foot"><span>Uchihadam Production</span><span>v${esc(this.deps.version)}</span></div>`);
+    const logo = s.querySelector('.dlogo') as HTMLElement;
+    const stop = rm ? () => {} : sprinkleRain(s.querySelector('canvas')!, () => (logo.isConnected ? logo.querySelector('svg')!.getBoundingClientRect() : null));
+    this.clean.push(stop);
+    return new Promise((res) => {
+      let ready = false;
+      let done = false;
+      const timers: number[] = [];
+      const setReady = () => {
+        if (ready) return;
+        ready = true;
+        s.classList.add('ready');
+      };
+      const tap = (e: Event) => {
+        e.preventDefault();
+        if (!ready) {
+          // pula a animação, mas espera mais um toque
+          timers.forEach(clearTimeout);
+          logo.classList.remove('anim');
+          logo.classList.add('shiny');
+          setReady();
+          return;
+        }
+        if (done) return;
+        done = true;
+        this.sfx('ui_click');
+        if (this.cur === s) this.clear();
+        res();
+      };
+      const key = (e: KeyboardEvent) => {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') tap(e);
+      };
+      timers.push(window.setTimeout(() => this.sfx('title_reveal'), rm ? 0 : 180));
+      timers.push(window.setTimeout(setReady, rm ? 300 : 3300));
+      setTimeout(() => {
+        s.addEventListener('click', tap);
+        window.addEventListener('keydown', key);
+      }, 250);
+      this.clean.push(() => {
+        timers.forEach(clearTimeout);
+        window.removeEventListener('keydown', key);
+      });
+    });
+  }
+
+  // ───────────────────────────── menu principal ─────────────────────────────
+  menu(o: { canContinue: boolean; installable: boolean; onContinue(): void; onNew(): void; onLoad(): void; onOptions(): void; onAlmanac?(): void; onCredits(): void; onInstall(): void }): void {
+    const s = this.mount(
+      'menu',
+      `${logoHTML('shiny bob')}
+      <div class="stack">
+        ${o.canContinue ? B('cont', 'Continuar', { cls: 'big pink', ic: 'play', attrs: 'data-focus' }) : ''}
+        ${B('new', 'Nova jornada', { cls: o.canContinue ? 'cream' : 'big pink', ic: o.canContinue ? 'plus' : 'play', attrs: o.canContinue ? '' : 'data-focus' })}
+        ${B('load', 'Carregar jornada', { cls: 'cream', ic: 'copy' })}
+      </div>
+      <div class="chips" style="--n:${2 + (o.onAlmanac ? 1 : 0) + (o.installable ? 1 : 0)}">
+        ${B('opt', 'Opções', { cls: 'tile choc', ic: 'gear' })}
+        ${o.onAlmanac ? B('alm', 'Álbum', { cls: 'tile choc', ic: 'book' }) : ''}
+        ${B('cred', 'Créditos', { cls: 'tile choc', ic: 'heart' })}
+        ${o.installable ? B('inst', 'Instalar', { cls: 'tile mint', ic: 'download' }) : ''}
+      </div>
+      <div class="studio-tag">Uchihadam Production</div><div class="ver">v${esc(this.deps.version)}</div>`,
+    );
+    this.wire(s, {
+      cont: () => o.onContinue(),
+      new: () => o.onNew(),
+      load: () => o.onLoad(),
+      opt: () => o.onOptions(),
+      alm: () => o.onAlmanac?.(),
+      cred: () => o.onCredits(),
+      inst: () => o.onInstall(),
+    });
+  }
+
+  // ───────────────────────────── jornadas ─────────────────────────────
+  /**
+   * `h.list` é opcional (padrão: listSlots() do save.ts) — usado pela prévia.
+   * Confirmações (apagar / sobrescrever) ficam com quem chama `pick` e `del`.
+   */
+  slots(mode: 'new' | 'load', h: { pick(slot: number): void; del(slot: number): Promise<void> | void; exportCode(slot: number): string; importCode(code: string, slot: number): boolean; back(): void; list?(): SlotRow[] }): void {
+    const list = () => (h.list ? h.list() : listSlots());
+    let rows = list();
+    const s = this.mount(
+      'slots',
+      `<div class="topbar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<div class="ttl"><span class="eyebrow">${mode === 'new' ? 'Escolha um cantinho' : 'Suas jornadas'}</span><h1>${mode === 'new' ? 'Nova jornada' : 'Carregar jornada'}</h1></div></div>
+      <div class="list"></div>
+      <p class="note">O progresso fica salvo neste aparelho. Use “Copiar código” para guardar uma cópia.</p>`,
+      () => h.back(),
+    );
+    const listEl = s.querySelector('.list') as HTMLElement;
+    const card = (r: SlotRow) => {
+      const d = r.data;
+      const n = r.slot + 1;
+      if (!d) {
+        return `<div class="slot cream-card empty" data-slot="${r.slot}">
+          <div class="hd"><div class="num">${n}</div><div><h3>Jornada ${n}</h3><small>Vazia</small></div></div>
+          <div class="empty-art">${icon('heartLine')}</div>
+          <div class="acts">${B('pick', 'Nova jornada', { cls: 'sm mint', ic: 'plus', attrs: `data-slot="${r.slot}"` })}</div>
+          <div class="tools">${B('paste', 'Colar código', { cls: 'xs cream', ic: 'paste', attrs: `data-slot="${r.slot}"` })}</div>
+        </div>`;
+      }
+      const lv = LEVELS.find((l) => l.id === d.current);
+      const when = new Date(d.updated || d.created).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+      const maxStars = LEVELS.length * 3;
+      return `<div class="slot cream-card" data-slot="${r.slot}">
+        <div class="hd"><div class="num">${n}</div><div><h3>Jornada ${n}</h3><small>Última vez: ${esc(when)}</small></div></div>
+        <div class="stats">
+          <span class="st">${icon('star')}${r.stars}/${maxStars}</span>
+          <span class="st">${icon('coin')}${fmt(d.coins)}</span>
+          <span class="st clock">${icon('clock')}${fmtTime(d.playTime)}</span>
+          <span class="st">${icon('cake')}${d.unlocked.length} receitas</span>
+        </div>
+        <div class="where">${lv ? `Fase <b>${lv.id}</b> · ${esc(lv.name)}` : 'Tudo vencido!'}</div>
+        <div class="acts">${B('pick', mode === 'new' ? 'Recomeçar' : 'Jogar', { cls: `sm ${mode === 'new' ? 'cream' : 'pink'}`, ic: mode === 'new' ? 'restart' : 'play', attrs: `data-slot="${r.slot}"` })}${B('del', '', { cls: 'round sm choc', ic: 'trash', aria: `Apagar jornada ${n}`, attrs: `data-slot="${r.slot}"` })}</div>
+        <div class="tools">${B('copy', 'Copiar código', { cls: 'xs cream', ic: 'copy', attrs: `data-slot="${r.slot}"` })}${B('paste', 'Colar código', { cls: 'xs cream', ic: 'paste', attrs: `data-slot="${r.slot}"` })}</div>
+      </div>`;
+    };
+    const render = () => {
+      rows = list();
+      listEl.innerHTML = rows.map(card).join('');
+      (listEl.querySelector('[data-a="pick"]') as HTMLElement | null)?.setAttribute('data-focus', '');
+    };
+    render();
+    const slotOf = (t: HTMLElement) => Number(t.dataset.slot);
+    const has = (n: number) => !!rows.find((r) => r.slot === n)?.data;
+    this.wire(s, {
+      back: () => h.back(),
+      pick: (t) => h.pick(slotOf(t)),
+      del: async (t) => {
+        await h.del(slotOf(t));
+        if (this.cur === s) render();
+      },
+      copy: async (t) => {
+        const code = h.exportCode(slotOf(t));
+        if (!code) return;
+        try {
+          await navigator.clipboard.writeText(code);
+          this.toast('Código copiado! Guarde num lugar seguro.');
+        } catch {
+          this.showCode(code);
+        }
+      },
+      paste: async (t) => {
+        const n = slotOf(t);
+        const code = await this.askCode();
+        if (!code) return;
+        if (has(n) && !(await this.confirm(`Colar o código por cima da Jornada ${n + 1}?`, 'Colar', 'Cancelar'))) return;
+        if (h.importCode(code, n)) {
+          this.sfx('unlock');
+          render();
+          this.toast('Jornada recuperada!');
+        } else {
+          this.sfx('ui_deny');
+          this.toast('Esse código não funcionou. Confira e tente de novo.');
+        }
+      },
+    });
+  }
+
+  private showCode(code: string) {
+    const m = this.modal('', `<div class="dialog cream-card"><p>Copie este código</p><textarea readonly>${esc(code)}</textarea><small>Guarde num lugar seguro: com ele você recupera a jornada.</small><div class="row">${B('ok', 'Pronto', { cls: 'pink', attrs: 'data-focus' })}</div></div>`, () => this.closeModal(m));
+    this.sfx('ui_open');
+    const ta = m.el.querySelector('textarea') as HTMLTextAreaElement;
+    setTimeout(() => ta.select(), 300);
+    this.wire(m.el, { ok: () => this.closeModal(m) });
+  }
+
+  private askCode(): Promise<string | null> {
+    return new Promise((res) => {
+      let done = false;
+      const end = (v: string | null) => {
+        if (done) return;
+        done = true;
+        this.closeModal(m);
+        res(v);
+      };
+      const canRead = !!navigator.clipboard?.readText;
+      const m = this.modal('', `<div class="dialog cream-card"><p>Cole o código da jornada</p><textarea placeholder="DD1:..." spellcheck="false" autocomplete="off"></textarea><div class="row">${canRead ? B('clip', 'Colar', { cls: 'sm cream', ic: 'paste' }) : ''}${B('no', 'Cancelar', { cls: 'sm cream', s: 'ui_back' })}${B('ok', 'Usar código', { cls: 'sm pink' })}</div></div>`, () => end(null));
+      this.sfx('ui_open');
+      const ta = m.el.querySelector('textarea') as HTMLTextAreaElement;
+      setTimeout(() => ta.focus(), 250);
+      this.wire(m.el, {
+        clip: async () => {
+          try {
+            ta.value = (await navigator.clipboard.readText()).trim();
+          } catch {
+            this.toast('Não consegui ler. Cole com o dedo na caixinha.');
+          }
+        },
+        no: () => end(null),
+        ok: () => {
+          const v = ta.value.trim();
+          if (!v) return this.bump(ta);
+          end(v);
+        },
+      });
+    });
+  }
+
+  // ───────────────────────────── opções ─────────────────────────────
+  options(st: Settings, h: { change(s: Settings): void; back(): void; fullscreen?(): void }): void {
+    const cur: Settings = { ...st };
+    const range = (k: 'music' | 'sfx', ic: IconName, label: string) =>
+      `<div class="opt">${icon(ic)}<span class="lbl">${label}</span><div class="ctl"><input class="range" type="range" min="0" max="100" step="1" value="${Math.round(cur[k] * 100)}" data-k="${k}" aria-label="${label}" style="--v:${Math.round(cur[k] * 100)}%"><span class="val">${Math.round(cur[k] * 100)}</span></div></div>`;
+    const tog = (k: 'shake' | 'hints', ic: IconName, label: string) =>
+      `<div class="opt">${icon(ic)}<span class="lbl">${label}</span><div class="ctl"><button type="button" class="tog${cur[k] ? ' on' : ''}" data-a="tog" data-k="${k}" data-s="" role="switch" aria-checked="${cur[k]}" aria-label="${label}"><span class="tx">${cur[k] ? 'SIM' : 'NÃO'}</span></button></div></div>`;
+    const Q: [Settings['quality'], string][] = [['alta', 'Alta'], ['media', 'Média'], ['baixa', 'Baixa']];
+    const s = this.mount(
+      'options',
+      `<div class="panel">
+        <div class="head">${RB('back', 'back', 'Voltar', 'cream', 'ui_back')}<h1>Opções</h1></div>
+        <div class="grid">
+          ${range('music', 'music', 'Música')}
+          ${range('sfx', 'speaker', 'Efeitos')}
+          <div class="opt">${icon('diamond')}<span class="lbl">Qualidade</span><div class="ctl"><div class="seg" role="radiogroup" aria-label="Qualidade">${Q.map(([v, l]) => `<button type="button" role="radio" class="${cur.quality === v ? 'on' : ''}" aria-checked="${cur.quality === v}" data-a="q" data-v="${v}" data-s="">${l}</button>`).join('')}</div></div></div>
+          ${tog('shake', 'shake', 'Tremor de tela')}
+          ${tog('hints', 'bulb', 'Dicas')}
+          ${h.fullscreen ? `<div class="opt">${icon('fullscreen')}<span class="lbl">Tela cheia</span><div class="ctl">${B('fs', 'Alternar', { cls: 'xs cream' })}</div></div>` : ''}
+        </div>
+      </div>`,
+      () => h.back(),
+    );
+    const push = () => h.change({ ...cur });
+    s.querySelectorAll<HTMLInputElement>('.range').forEach((r) => {
+      const k = r.dataset.k as 'music' | 'sfx';
+      const val = r.parentElement!.querySelector('.val') as HTMLElement;
+      r.addEventListener('input', () => {
+        const v = Number(r.value);
+        r.style.setProperty('--v', `${v}%`);
+        val.textContent = String(v);
+        cur[k] = v / 100;
+        push();
+      });
+      r.addEventListener('change', () => {
+        if (k === 'sfx') this.sfx('ui_tab');
+      });
+    });
+    this.wire(s, {
+      back: () => h.back(),
+      q: (t) => {
+        cur.quality = t.dataset.v as Settings['quality'];
+        s.querySelectorAll<HTMLElement>('.seg button').forEach((b) => {
+          b.classList.toggle('on', b === t);
+          b.setAttribute('aria-checked', String(b === t));
+        });
+        this.sfx('ui_toggle');
+        push();
+      },
+      tog: (t) => {
+        const k = t.dataset.k as 'shake' | 'hints';
+        cur[k] = !cur[k];
+        t.classList.toggle('on', cur[k]);
+        t.setAttribute('aria-checked', String(cur[k]));
+        t.querySelector('.tx')!.textContent = cur[k] ? 'SIM' : 'NÃO';
+        this.sfx('ui_toggle');
+        push();
+      },
+      fs: () => h.fullscreen?.(),
+    });
+  }
+
+  // ───────────────────────────── créditos ─────────────────────────────
+  credits(o: { dedication: string; back(): void }): void {
+    const L = (a: string, b: string) => `<div class="cl"><span>${a}</span><b>${b}</b></div>`;
+    const s = this.mount(
+      'credits',
+      `<div class="bar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<span class="hint">Segure para acelerar</span></div>
+      <div class="frame"><div class="roll">
+        ${logoHTML('shiny')}
+        <div class="cl"><span>Uma produção</span><img src="${studioLogo}" alt="Uchihadam Production" draggable="false"></div>
+        ${L('Direção e design', 'Uchihadam Production')}
+        ${L('Programação, arte 3D, animação, música e sons', 'Gerados em tempo real<small>tudo nasce enquanto você joga</small>')}
+        <div class="cl"><span>Personagens</span><div class="names"><b>Cravo e Canela</b><b>Dona Cocada</b><b>Sargento Colherada</b><b>Rainha Formigona</b></div></div>
+        ${L('Feito com', 'three.js · Web Audio · TypeScript')}
+        <div class="dedic">${icon('heart')}<p>${esc(o.dedication)}</p><small>Obrigado por jogar · v${esc(this.deps.version)}</small></div>
+      </div></div>`,
+      () => o.back(),
+    );
+    this.wire(s, { back: () => o.back() });
+    const frame = s.querySelector('.frame') as HTMLElement;
+    const roll = s.querySelector('.roll') as HTMLElement;
+    const dedic = s.querySelector('.dedic') as HTMLElement;
+    let y = frame.clientHeight * 0.8;
+    let fast = false;
+    let run = true;
+    let t0 = performance.now();
+    const fs = parseFloat(getComputedStyle(s).fontSize) || 16;
+    const loop = (now: number) => {
+      if (!run) return;
+      const dt = Math.min(0.05, (now - t0) / 1000);
+      t0 = now;
+      const end = -(dedic.offsetTop + dedic.offsetHeight / 2 - frame.clientHeight / 2);
+      if (y > end) y = Math.max(end, y - dt * fs * (fast ? 14 : 2.4));
+      roll.style.transform = `translateY(${y.toFixed(1)}px)`;
+      requestAnimationFrame(loop);
+    };
+    if (reduced()) y = 0;
+    requestAnimationFrame(loop);
+    const on = () => (fast = true);
+    const off = () => (fast = false);
+    frame.addEventListener('pointerdown', on);
+    window.addEventListener('pointerup', off);
+    window.addEventListener('pointercancel', off);
+    frame.addEventListener('wheel', (e) => (y -= e.deltaY), { passive: true });
+    this.clean.push(() => {
+      run = false;
+      window.removeEventListener('pointerup', off);
+      window.removeEventListener('pointercancel', off);
+    });
+  }
+
+  // ───────────────────────────── mapa ─────────────────────────────
+  map(save: SaveData, h: { play(levelId: string): void; shop(): void; almanac(): void; menu(): void; world?(n: number): void }): void {
+    const total = totalStars(save);
+    let wi = Math.max(0, WORLDS.findIndex((w) => w.n === 1));
+    const s = this.mount(
+      'map',
+      `<div class="topbar">
+        ${RB('menu', 'back', 'Voltar ao menu', 'choc', 'ui_back')}
+        <span class="pill" title="Estrelas">${icon('star')}<b>${total}</b></span>
+        <span class="pill" title="Moedas">${icon('coin')}<b>${fmt(save.coins)}</b></span>
+        <span class="spacer"></span>
+        ${B('alm', 'Álbum', { cls: 'sm cream lbl-b', ic: 'book', aria: 'Álbum' })}
+        ${B('shop', 'Armazém', { cls: 'sm gold lbl-b', ic: 'shop', aria: 'Armazém da Dona Cocada' })}
+      </div>
+      <div class="area"><div class="stage"></div></div>
+      <div class="pager">${RB('prev', 'back', 'Mundo anterior', 'cream', 'page')}<div class="info"><span class="wn"></span><div class="dots">${WORLDS.map((w, i) => `<button type="button" class="dot${w.open ? ' open' : ''}${w.secret ? ' secret' : ''}" data-a="dot" data-k="${i}" data-s="page" aria-label="${w.secret ? 'Mundo secreto' : `Mundo ${w.n}`}"></button>`).join('')}</div></div>${RB('next', 'next', 'Próximo mundo', 'cream', 'page')}</div>`,
+      () => h.menu(),
+    );
+    const stage = s.querySelector('.stage') as HTMLElement;
+    const wn = s.querySelector('.wn') as HTMLElement;
+    const render = (notify: boolean) => {
+      const w = WORLDS[wi];
+      stage.innerHTML = w.n === 1 ? this.worldOne(save) : postcard(w, total);
+      wn.textContent = w.secret ? `Mundo secreto ${SECRET_NUM[w.n] ?? ''}` : `Mundo ${w.n} · ${w.name}`;
+      s.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === wi));
+      (s.querySelector('[data-a="prev"]') as HTMLElement).classList.toggle('off', wi === 0);
+      (s.querySelector('[data-a="next"]') as HTMLElement).classList.toggle('off', wi === WORLDS.length - 1);
+      if (notify) h.world?.(w.n);
+    };
+    const go = (k: number) => {
+      const n = Math.max(0, Math.min(WORLDS.length - 1, k));
+      if (n === wi) return;
+      wi = n;
+      render(true);
+    };
+    render(false);
+    this.wire(s, {
+      menu: () => h.menu(),
+      alm: () => h.almanac(),
+      shop: () => h.shop(),
+      prev: () => go(wi - 1),
+      next: () => go(wi + 1),
+      dot: (t) => go(Number(t.dataset.k)),
+      lvl: (t) => {
+        const id = t.dataset.id!;
+        if (t.classList.contains('locked')) {
+          this.sfx('ui_deny');
+          this.bump(t.querySelector('.disc'));
+          this.toast('Vença a fase anterior para abrir esta.');
+          return;
+        }
+        this.sfx('ui_click');
+        h.play(id);
+      },
+    });
+    // deslizar o dedo troca de mundo
+    const area = s.querySelector('.area') as HTMLElement;
+    let sx = 0, sy = 0, sw = false;
+    area.addEventListener('pointerdown', (e) => {
+      sx = e.clientX;
+      sy = e.clientY;
+      sw = true;
+    });
+    area.addEventListener('pointerup', (e) => {
+      if (!sw) return;
+      sw = false;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        this.sfx('page');
+        go(wi + (dx < 0 ? 1 : -1));
+      }
+    });
+  }
+
+  private worldOne(save: SaveData): string {
+    const lv = LEVELS.filter((l) => l.world === 1);
+    const won = (id: string) => (save.levels[id]?.stars ?? 0) > 0;
+    const open = (i: number) => i === 0 || won(lv[i - 1].id);
+    const nextIdx = lv.findIndex((l, i) => open(i) && !won(l.id));
+    const got = lv.reduce((m, l) => m + (save.levels[l.id]?.stars ?? 0), 0);
+    const nodes = lv
+      .map((l, i) => {
+        const [lx, ly] = MAP_LS[i] ?? MAP_LS[MAP_LS.length - 1];
+        const [px, py] = MAP_PT[i] ?? MAP_PT[MAP_PT.length - 1];
+        const locked = !open(i);
+        const boss = !!l.boss;
+        const n = save.levels[l.id]?.stars ?? 0;
+        const cls = ['node', locked ? 'locked' : '', won(l.id) ? 'won' : '', i === nextIdx ? 'next' : '', boss ? 'boss' : ''].join(' ');
+        return `<button type="button" class="${cls}" style="--lx:${lx / 10}%;--ly:${ly / 5}%;--px:${(px / 6).toFixed(2)}%;--py:${py / 10}%;--i:${i}" data-a="lvl" data-id="${l.id}" data-s="" aria-label="Fase ${l.id}: ${esc(l.name)}${locked ? ' (trancada)' : ''}"${i === nextIdx ? ' data-focus' : ''}>
+          ${i === nextIdx ? '<span class="here">Jogar!</span>' : ''}
+          <span class="disc">${boss ? `<span class="crown">${icon('crown')}</span><span class="spoon">${icon('spoon')}</span>` : ''}${locked ? icon('lock') : `<b>${l.index}</b>`}</span>
+          ${locked ? '' : `<span class="stars">${stars3(n)}</span>`}
+          <span class="nm">${l.id} · ${esc(l.name)}</span>
+        </button>`;
+      })
+      .join('');
+    return `${runnerSVG('ls', 1000, 500, MAP_LS, DECOR_LS)}${runnerSVG('pt', 600, 1000, MAP_PT, DECOR_PT)}
+      <div class="wname"><span class="ribbon">Confeitaria da Vovó</span><span class="prog">${icon('star')}${got}/${lv.length * 3}</span></div>
+      ${nodes}`;
+  }
+
+  // ───────────────────────────── a encomenda ─────────────────────────────
+  levelCard(level: LevelDef, save: SaveData, h: { start(loadout: SweetId[]): void; back(): void }): void {
+    const MAX = 6;
+    const avail = level.cards.filter((c) => save.unlocked.includes(c));
+    const sel = new Set<SweetId>(avail.slice(0, MAX));
+    const kinds: AntKind[] = [];
+    for (const st of level.steps) for (const sp of st.spawns) if (!kinds.includes(sp.kind)) kinds.push(sp.kind);
+    if (level.boss && !kinds.includes(level.boss)) kinds.push(level.boss);
+    const best = save.levels[level.id]?.stars ?? 0;
+    const bug = (k: AntKind) => {
+      const isNew = level.newAnts.includes(k) && !save.seenAnts.includes(k);
+      return `<div class="bug">${this.th(k)}<span>${esc(shortAnt(k))}</span>${isNew ? '<span class="tag pink">Novo!</span>' : ''}</div>`;
+    };
+    const rcp = (id: SweetId) =>
+      `<button type="button" class="rcp${sel.has(id) ? ' on' : ''}" data-a="rcp" data-id="${id}" data-s="" aria-pressed="${sel.has(id)}">${this.th(id)}<span class="nm">${esc(SWEETS[id].name)}</span><span class="cost">${icon('sugar')}${SWEETS[id].cost}</span><span class="chk">${icon('check')}</span></button>`;
+    const s = this.mount(
+      'lvl',
+      `<div class="card cream-card" role="dialog" aria-label="Fase ${level.id}">
+        <span class="x">${RB('back', 'close', 'Fechar', 'cream', 'ui_back')}</span>
+        <div class="head"><span class="eyebrow">A encomenda · Fase ${level.id}</span><h1>${esc(level.name)}</h1><div class="best" aria-label="${best} de 3 estrelas">${stars3(best)}</div></div>
+        <div class="left">
+          <div class="sec"><h3>${icon('ant')}Quem vem aí</h3><div class="bugs">${kinds.map(bug).join('')}</div></div>
+          <div class="obj">${icon('star')}<p><small>Desafio</small>${esc(level.objective.text)}</p></div>
+        </div>
+        <div class="right">
+          <div class="sec"><h3>${icon('oven')}Receitas do dia <span class="cnt"></span></h3><div class="recipes">${avail.map(rcp).join('')}</div></div>
+        </div>
+        <div class="go">${B('go', 'Assar e começar!', { cls: 'big pink', ic: 'oven', attrs: 'data-focus' })}</div>
+      </div>`,
+      () => h.back(),
+    );
+    const cnt = s.querySelector('.cnt') as HTMLElement;
+    const goB = s.querySelector('[data-a="go"]') as HTMLButtonElement;
+    const upd = () => {
+      cnt.textContent = `${sel.size}/${Math.min(MAX, Math.max(avail.length, 1))}`;
+      goB.classList.toggle('off', sel.size === 0);
+    };
+    upd();
+    this.wire(s, {
+      back: () => h.back(),
+      rcp: (t) => {
+        const id = t.dataset.id as SweetId;
+        if (sel.has(id)) {
+          if (sel.size <= 1) {
+            this.sfx('ui_deny');
+            this.bump(t);
+            this.toast('Leve pelo menos uma receita!');
+            return;
+          }
+          sel.delete(id);
+        } else {
+          if (sel.size >= MAX) {
+            this.sfx('ui_deny');
+            this.bump(t);
+            this.toast(`O forno só cabe ${MAX} receitas.`);
+            return;
+          }
+          sel.add(id);
+        }
+        this.sfx('ui_toggle');
+        t.classList.toggle('on', sel.has(id));
+        t.setAttribute('aria-pressed', String(sel.has(id)));
+        this.bump(t, 'boing');
+        upd();
+      },
+      go: (t) => {
+        if (!sel.size) {
+          this.bump(t);
+          return;
+        }
+        h.start(avail.filter((c) => sel.has(c)));
+      },
+    });
+  }
+
+  // ───────────────────────────── armazém ─────────────────────────────
+  shop(save: SaveData, h: { buy(id: ShopId): boolean; toggleHat(id: SweetId): void; back(): void }): void {
+    let tab: ShopTab = 'doces';
+    let page = 0;
+    let per = 4;
+    const TABS: [ShopTab, string, IconName][] = [['doces', 'Doces', 'cake'], ['cozinha', 'Cozinha', 'oven'], ['enfeites', 'Enfeites', 'bow']];
+    const s = this.mount(
+      'shop',
+      `<div class="topbar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<div class="ttl"><span class="eyebrow">Armazém da</span><h1>Dona Cocada</h1></div><span class="spacer"></span><span class="pill coins-big">${icon('coin')}<b class="cn">${fmt(save.coins)}</b></span></div>
+      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(SAY_HI))}</div></div>
+      <div class="tabs" role="tablist">${TABS.map(([k, l, ic]) => `<button type="button" role="tab" class="tab${k === tab ? ' on' : ''}" data-a="tab" data-k="${k}" data-s="ui_tab">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
+      <div class="items"></div>
+      <div class="pg"></div>`,
+      () => h.back(),
+    );
+    const items = s.querySelector('.items') as HTMLElement;
+    const pg = s.querySelector('.pg') as HTMLElement;
+    const coinsEl = s.querySelector('.cn') as HTMLElement;
+    const coc = s.querySelector('.cocada') as HTMLElement;
+    const bubble = s.querySelector('.bubble') as HTMLElement;
+    let shown = save.coins;
+    let mood = 0;
+    const say = (txt: string, cls: 'happy' | 'deny' | '' = '') => {
+      bubble.textContent = txt;
+      this.bump(bubble, 'say');
+      if (cls) {
+        coc.classList.remove('happy', 'deny');
+        void coc.offsetWidth;
+        coc.classList.add(cls);
+        clearTimeout(mood);
+        mood = window.setTimeout(() => coc.classList.remove('happy', 'deny'), cls === 'happy' ? 1600 : 700);
+      }
+    };
+    const fs = () => parseFloat(getComputedStyle(s).fontSize) || 16;
+    const layout = () => {
+      const r = items.getBoundingClientRect();
+      const f = fs();
+      const gap = 0.65 * f;
+      const [mw, mh] = tab === 'doces' ? [15.5, 13.6] : [13, 8.6];
+      const cols = Math.max(1, Math.min(4, Math.floor((r.width + gap) / (mw * f + gap))));
+      const rows = Math.max(1, Math.min(3, Math.floor((r.height + gap) / (mh * f + gap))));
+      per = cols * rows;
+      items.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+      items.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+    };
+    const list = () => SHOP.filter((i) => i.tab === tab);
+    const price = (it: ShopItem, lvl: number) => (it.tab === 'doces' ? TIER_PRICES[lvl] : it.prices[lvl]);
+    const buyB = (it: ShopItem, p: number) => B('buy', fmt(p), { cls: `sm gold${save.coins < p ? ' cant' : ''}`, ic: 'coin', s: '', aria: `Comprar por ${p} moedas`, attrs: `data-id="${it.id}"` });
+    const card = (it: ShopItem, k: number) => {
+      const lvl = shopLevel(save, it.id);
+      if (it.tab === 'doces') {
+        const id = it.needs!;
+        const sw = SWEETS[id];
+        if (!save.unlocked.includes(id)) {
+          return `<div class="item cream-card locked" style="--k:${k}"><div class="ih">${this.th(id, '', true)}<div><h3>???</h3><span class="tag dim">${icon('lock')}Em breve</span></div></div><p class="desc">Ganhe esta receita nas fases para poder treinar.</p></div>`;
+        }
+        const tiers = sw.tiers
+          .map((t, j) => {
+            const st = j < lvl ? 'done' : j === lvl ? 'next' : 'later';
+            return `<div class="tier ${st}">${medal((j + 1) as 1 | 2 | 3, j < lvl)}<span>${esc(cap(t.replace(/^Ouro:\s*/, '')))}</span>${j < lvl ? icon('check', 'ok') : ''}</div>`;
+          })
+          .join('');
+        return `<div class="item cream-card${lvl >= 3 ? ' owned' : ''}" style="--k:${k}">
+          <div class="ih">${this.th(id)}<div><h3>${esc(sw.name)}</h3><span class="tag ${ROLE[sw.role][1]}">${ROLE[sw.role][0]}</span></div></div>
+          <div class="tiers">${tiers}</div>
+          <div class="foot">${lvl < 3 ? `<span class="lbl">Treino ${TIER_NAMES[lvl]}</span>${buyB(it, price(it, lvl))}` : `<span class="tag mint">${icon('check')}Treino completo!</span>`}</div>
+        </div>`;
+      }
+      const art = SHOP_ART[it.id] ?? 'sparkle';
+      const hatFor = it.tab === 'enfeites' ? it.needs! : null;
+      const lockedSoon = (hatFor && !save.unlocked.includes(hatFor)) || (it.needsPower && !save.power);
+      if (lockedSoon) {
+        return `<div class="item cream-card locked" style="--k:${k}"><div class="ih"><span class="art">${icon(art)}</span><div><h3>???</h3><span class="tag dim">${icon('lock')}Em breve</span></div></div><p class="desc">${hatFor ? 'Um enfeite para uma receita que você ainda vai ganhar.' : 'Uma novidade para um poder que ainda vai aparecer.'}</p></div>`;
+      }
+      const owned = lvl >= 1;
+      const need = it.id === 'sugar2' && shopLevel(save, 'sugar1') < 1 ? SHOP.find((x) => x.id === 'sugar1')!.name : null;
+      let foot: string;
+      if (owned && hatFor) {
+        const on = !!save.hats[hatFor];
+        foot = `<span class="lbl">${on ? 'Usando' : 'Guardado'}</span><button type="button" class="tog${on ? ' on' : ''}" data-a="hat" data-id="${hatFor}" data-s="" role="switch" aria-checked="${on}" aria-label="Usar ${esc(it.name)}"><span class="tx">${on ? 'SIM' : 'NÃO'}</span></button>`;
+      } else if (owned) {
+        foot = `<span class="tag mint">${icon('check')}Comprado</span>`;
+      } else if (need) {
+        foot = `<span class="tag dim">${icon('lock')}Precisa: ${esc(need)}</span>`;
+      } else {
+        foot = `<span class="lbl">${hatFor ? `Para ${esc(SWEETS[hatFor].name.replace(' Granulado', ''))}` : ''}</span>${buyB(it, price(it, 0))}`;
+      }
+      return `<div class="item cream-card${owned ? ' owned' : ''}" style="--k:${k}">
+        <div class="ih"><span class="art">${icon(art)}</span><div><h3>${esc(it.name)}</h3></div></div>
+        <p class="desc">${esc(it.desc)}</p>
+        <div class="foot">${foot}</div>
+      </div>`;
+    };
+    const render = () => {
+      layout();
+      const all = list();
+      const pages = Math.max(1, Math.ceil(all.length / per));
+      page = Math.max(0, Math.min(page, pages - 1));
+      items.innerHTML = all.slice(page * per, page * per + per).map(card).join('');
+      pg.innerHTML = pages > 1 ? `${RB('pprev', 'back', 'Página anterior', 'cream', 'page')}<span class="pdots">${Array.from({ length: pages }, (_, i) => `<i class="${i === page ? 'on' : ''}"></i>`).join('')}</span>${RB('pnext', 'next', 'Próxima página', 'cream', 'page')}` : '';
+      if (pages > 1) {
+        (pg.querySelector('[data-a="pprev"]') as HTMLElement).classList.toggle('off', page === 0);
+        (pg.querySelector('[data-a="pnext"]') as HTMLElement).classList.toggle('off', page === pages - 1);
+      }
+    };
+    requestAnimationFrame(render);
+    let rt = 0;
+    const onResize = () => {
+      clearTimeout(rt);
+      rt = window.setTimeout(render, 120);
+    };
+    window.addEventListener('resize', onResize);
+    this.clean.push(() => window.removeEventListener('resize', onResize));
+    this.wire(s, {
+      back: () => h.back(),
+      tab: (t) => {
+        const k = t.dataset.k as ShopTab;
+        if (k === tab) return;
+        tab = k;
+        page = 0;
+        s.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b === t));
+        render();
+      },
+      pprev: () => {
+        page--;
+        render();
+      },
+      pnext: () => {
+        page++;
+        render();
+      },
+      buy: (t) => {
+        const id = t.dataset.id as ShopId;
+        const before = save.coins;
+        const r = t.getBoundingClientRect();
+        let ok = false;
+        try { ok = h.buy(id); } catch { ok = false; }
+        if (ok) {
+          this.sfx('ui_buy');
+          this.sfx('coins');
+          say(pick(SAY_BUY), 'happy');
+          this.countTo(coinsEl, shown, save.coins, 700);
+          shown = save.coins;
+          this.bump(coinsEl.parentElement, 'bump');
+          confetti(s, { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight, n: 40, spread: 2.2, power: 0.8 });
+          if (before === save.coins) coinsEl.textContent = fmt(save.coins);
+          render();
+        } else {
+          this.sfx('ui_deny');
+          this.bump(t);
+          say(pick(SAY_NO), 'deny');
+        }
+      },
+      hat: (t) => {
+        const id = t.dataset.id as SweetId;
+        h.toggleHat(id);
+        this.sfx('ui_toggle');
+        const on = !!save.hats[id];
+        say(on ? 'Que chique! Ficou lindo.' : 'Guardei com cuidado.', on ? 'happy' : '');
+        render();
+      },
+    });
+  }
+
+  // ───────────────────────────── álbum ─────────────────────────────
+  almanac(save: SaveData, h: { back(): void }): void {
+    type Tab = 'doces' | 'bichos' | 'casamentos';
+    let tab: Tab = 'doces';
+    let sel = 0;
+    const WEDS: { a: SweetId; b: SweetId; r: SweetId }[] = [{ a: 'brigadeiro', b: 'beijinho', r: 'casadinho' }];
+    const MYSTERY = 5;
+    const knowSweet = (id: SweetId) => save.unlocked.includes(id) || save.seenSweets.includes(id);
+    const knowAnt = (k: AntKind) => save.seenAnts.includes(k);
+    const knowWed = (w: (typeof WEDS)[number]) => save.weddings.some((x) => x === w.r || (x.includes(w.a) && x.includes(w.b)));
+    const ANT_ORDER = Object.keys(ANTS) as AntKind[];
+    const TABS: [Tab, string, IconName][] = [['doces', 'Doces', 'cake'], ['bichos', 'Bichos', 'ant'], ['casamentos', 'Casamentos', 'wedding']];
+    const s = this.mount(
+      'alm',
+      `<div class="topbar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<div class="ttl"><span class="eyebrow">Caderno da Vovó</span><h1>Álbum</h1></div></div>
+      <div class="tabs" role="tablist">${TABS.map(([k, l, ic]) => `<button type="button" role="tab" class="tab${k === tab ? ' on' : ''}" data-a="tab" data-k="${k}" data-s="ui_tab">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
+      <div class="body"><div class="grid panel"></div><div class="detail cream-card"></div></div>
+      <p class="count"></p>`,
+      () => h.back(),
+    );
+    const grid = s.querySelector('.grid') as HTMLElement;
+    const det = s.querySelector('.detail') as HTMLElement;
+    const count = s.querySelector('.count') as HTMLElement;
+    const stat = (ic: IconName, t: string) => `<span class="stat">${icon(ic)}${t}</span>`;
+    const speed = (v: number) => (v < 0.2 ? 'Bem lenta' : v < 0.5 ? 'Passo normal' : 'Muito rápida');
+    const renderGrid = () => {
+      if (tab === 'doces') {
+        grid.innerHTML = CARD_ORDER.map((id, k) => `<button type="button" class="ent${knowSweet(id) ? '' : ' unk'}${k === sel ? ' on' : ''}" data-a="ent" data-k="${k}" data-s="ui_tab" style="--k:${k}">${this.th(id, '', !knowSweet(id))}<span class="nm">${knowSweet(id) ? esc(SWEETS[id].name) : '???'}</span></button>`).join('');
+        count.textContent = `${CARD_ORDER.filter(knowSweet).length} de ${CARD_ORDER.length} receitas descobertas`;
+      } else if (tab === 'bichos') {
+        grid.innerHTML = ANT_ORDER.map((k2, k) => `<button type="button" class="ent${knowAnt(k2) ? '' : ' unk'}${k === sel ? ' on' : ''}" data-a="ent" data-k="${k}" data-s="ui_tab" style="--k:${k}">${this.th(k2, '', !knowAnt(k2))}<span class="nm">${knowAnt(k2) ? esc(shortAnt(k2)) : '???'}</span>${ANTS[k2].boss && knowAnt(k2) ? '<span class="tag gold">Chefão</span>' : ''}</button>`).join('');
+        count.textContent = `${ANT_ORDER.filter(knowAnt).length} de ${ANT_ORDER.length} bichos encontrados`;
+      } else {
+        const known = WEDS.map(
+          (w, k) =>
+            `<button type="button" class="ent wed${knowWed(w) ? '' : ' unk'}${k === sel ? ' on' : ''}" data-a="ent" data-k="${k}" data-s="ui_tab" style="--k:${k}"><span class="pair">${this.th(w.a, '', !knowWed(w))}${icon('heart')}${this.th(w.b, '', !knowWed(w))}</span><span class="nm">${knowWed(w) ? esc(SWEETS[w.r].name) : '???'}</span></button>`,
+        );
+        const myst = Array.from({ length: MYSTERY }, (_, j) => {
+          const k = WEDS.length + j;
+          return `<button type="button" class="ent wed unk${k === sel ? ' on' : ''}" data-a="ent" data-k="${k}" data-s="ui_tab" style="--k:${k}"><span class="pair"><span class="th fb sil"><b>?</b></span>${icon('heart')}<span class="th fb sil"><b>?</b></span></span><span class="nm">???</span></button>`;
+        });
+        grid.innerHTML = known.concat(myst).join('');
+        count.textContent = `${WEDS.filter(knowWed).length} de ${WEDS.length + MYSTERY} casamentos descobertos`;
+      }
+    };
+    const unknown = (title: string, txt: string, big: string) => {
+      det.className = 'detail cream-card unk';
+      det.innerHTML = `<div class="big">${big}</div><h2>${title}</h2><div class="txt"><p>${txt}</p></div>`;
+    };
+    const renderDetail = () => {
+      det.className = 'detail cream-card';
+      void det.offsetWidth;
+      if (tab === 'doces') {
+        const id = CARD_ORDER[sel];
+        const sw = SWEETS[id];
+        if (!knowSweet(id)) return unknown('???', 'Continue jogando para descobrir esta receita.', this.th(id, '', true));
+        const lvl = shopLevel(save, `tier:${id}`);
+        det.innerHTML = `<div class="big">${this.th(id)}</div><h2>${esc(sw.name)}</h2>
+          <div class="tags"><span class="tag ${ROLE[sw.role][1]}">${ROLE[sw.role][0]}</span>${lvl ? `<span class="tag gold">Treino ${TIER_NAMES[lvl - 1]}</span>` : ''}</div>
+          <div class="stats">${stat('sugar', `${sw.cost} de açúcar`)}${stat('oven', `Forno ${sw.bake}s`)}${stat('weight', `Peso ${sw.weight}`)}</div>
+          <div class="txt"><p>${esc(sw.desc)}</p><div class="tip">${icon('bulb')}<p><b>Como usar</b>${esc(sw.how)}</p></div></div>`;
+      } else if (tab === 'bichos') {
+        const k = ANT_ORDER[sel];
+        const a = ANTS[k];
+        if (!knowAnt(k)) return unknown('???', 'Ainda não apareceu por aqui. Fique de olho na mesa!', this.th(k, '', true));
+        det.innerHTML = `<div class="big">${this.th(k)}</div><h2>${esc(a.name)}</h2>
+          <div class="tags">${a.boss ? '<span class="tag gold">Chefão</span>' : '<span class="tag dim">Formiga</span>'}</div>
+          <div class="stats">${stat('heart', `Vida ${a.hp}`)}${a.cap ? stat('shield', `Tampinha ${a.cap}`) : ''}${stat('clock', speed(a.speed))}</div>
+          <div class="txt"><p>${esc(a.desc)}</p><div class="tip">${icon('bulb')}<p><b>Como vencer</b>${esc(a.counter)}</p></div></div>`;
+      } else {
+        const w = WEDS[sel];
+        if (!w || !knowWed(w)) return unknown('Casamento secreto', 'Alguns doces nasceram um para o outro. Experimente juntar receitas diferentes no tabuleiro!', `<span class="th fb sil" style="width:100%;height:100%"><b>?</b></span>`);
+        const r = SWEETS[w.r];
+        det.innerHTML = `<div class="big pair">${this.th(w.r)}</div><h2>${esc(r.name)}</h2>
+          <div class="tags"><span class="tag pink">${icon('heart')}${esc(SWEETS[w.a].name)} + ${esc(SWEETS[w.b].name)}</span></div>
+          <div class="txt"><p>${esc(r.desc)}</p><div class="tip">${icon('bulb')}<p><b>Como casar</b>${esc(r.how)}</p></div></div>`;
+      }
+    };
+    renderGrid();
+    renderDetail();
+    this.wire(s, {
+      back: () => h.back(),
+      tab: (t) => {
+        const k = t.dataset.k as Tab;
+        if (k === tab) return;
+        tab = k;
+        sel = 0;
+        s.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b === t));
+        renderGrid();
+        renderDetail();
+      },
+      ent: (t) => {
+        sel = Number(t.dataset.k);
+        grid.querySelectorAll('.ent').forEach((b) => b.classList.toggle('on', b === t));
+        renderDetail();
+      },
+    });
+  }
+
+  // ───────────────────────────── pausa ─────────────────────────────
+  pause(h: { resume(): void; restart(): void; checkpoint?(): void; options(): void; quit(): void }): void {
+    const s = this.mount(
+      'pause',
+      `<div class="panel" role="dialog" aria-label="Pausa">
+        <div class="ribbon">Pausa</div>
+        ${B('resume', 'Continuar', { cls: 'big pink', ic: 'play', attrs: 'data-focus' })}
+        ${B('restart', 'Recomeçar', { cls: 'cream', ic: 'restart' })}
+        ${h.checkpoint ? B('cp', 'Voltar da bandeira', { cls: 'cream', ic: 'flag' }) : ''}
+        ${B('opt', 'Opções', { cls: 'cream', ic: 'gear' })}
+        ${B('quit', 'Sair para o mapa', { cls: 'choc', ic: 'map' })}
+      </div>`,
+      () => h.resume(),
+    );
+    this.wire(s, {
+      resume: () => h.resume(),
+      restart: async () => {
+        if (await this.confirm('Recomeçar a fase do comecinho?', 'Recomeçar', 'Voltar')) h.restart();
+      },
+      cp: () => h.checkpoint?.(),
+      opt: () => h.options(),
+      quit: async () => {
+        if (await this.confirm('Sair para o mapa? O que foi feito nesta fase se perde.', 'Sair', 'Ficar')) h.quit();
+      },
+    });
+  }
+
+  // ───────────────────────────── resultado ─────────────────────────────
+  result(
+    o: { win: boolean; stars: number; prevStars: number; coins: number; objText: string; objDone: boolean; whole: boolean; unlock?: SweetId; unlockPower?: boolean; levelName: string },
+    h: { next?(): void; retry(): void; checkpoint?(): void; map(): void },
+  ): void {
+    const coinRow = `<div class="r coins">${icon('coin')}<span>Moedas</span><span class="v">+<b class="cv">0</b></span></div>`;
+    let html: string;
+    if (o.win) {
+      const st = [0, 1, 2].map((k) => `<div class="s">${icon('starEmpty')}${icon('star', 'full')}${k >= o.prevStars && k < o.stars ? '<span class="tag pink nova">Nova!</span>' : ''}</div>`).join('');
+      const prize = [
+        o.unlock ? `<div class="r prize">${this.th(o.unlock)}<span><small>Nova receita</small>${esc(SWEETS[o.unlock].name)}</span></div>` : '',
+        o.unlockPower ? `<div class="r prize">${icon('sprinkles')}<span><small>Novo poder</small>Chuva de Granulado</span></div>` : '',
+      ].join('');
+      html = `<div class="card cream-card">
+        <div class="ribbon">Encomenda entregue!</div>
+        <div class="lname">${esc(o.levelName)}</div>
+        <div class="stars">${st}</div>
+        <div class="rows">
+          ${coinRow}
+          <div class="r ${o.objDone ? 'ok' : 'no'}">${icon(o.objDone ? 'check' : 'close', 'mark')}<span>${esc(o.objText)}</span></div>
+          <div class="r ${o.whole ? 'ok' : 'no'}">${icon(o.whole ? 'cake' : 'close', 'mark')}<span>${o.whole ? 'Bolo inteirinho!' : 'Levaram fatias do bolo'}</span></div>
+          ${prize}
+        </div>
+        <div class="btns">
+          ${o.win && h.next ? B('next', 'Próxima fase', { cls: 'big pink', ic: 'play', attrs: 'data-focus' }) : ''}
+          ${B('retry', 'Jogar de novo', { cls: h.next ? 'cream' : 'big pink', ic: 'restart', attrs: h.next ? '' : 'data-focus' })}
+          ${B('map', 'Mapa', { cls: 'choc', ic: 'map' })}
+        </div>
+      </div>`;
+    } else {
+      html = `<div class="card cream-card">
+        <div class="ribbon choc">Ah, não!</div>
+        <div class="lname">${esc(o.levelName)}</div>
+        <div class="sad">${icon('cakeSad')}</div>
+        <p class="msg">As formigas levaram o bolo. Respira, ajeita os doces e tenta de novo: você consegue!</p>
+        ${o.coins > 0 ? `<div class="rows">${coinRow}</div>` : ''}
+        <div class="btns">
+          ${B('retry', 'Tentar de novo', { cls: 'big pink', ic: 'restart', attrs: 'data-focus' })}
+          ${h.checkpoint ? B('cp', 'Voltar da última bandeira', { cls: 'cream', ic: 'flag' }) : ''}
+          ${B('map', 'Mapa', { cls: 'choc', ic: 'map' })}
+        </div>
+      </div>`;
+    }
+    const s = this.mount(`result ${o.win ? 'win' : 'lose'}`, html);
+    this.wire(s, {
+      next: () => h.next?.(),
+      retry: () => h.retry(),
+      cp: () => h.checkpoint?.(),
+      map: () => h.map(),
+    });
+    // a sequência: estrelas uma a uma, depois as linhas, depois as moedas contando
+    const rm = reduced();
+    let alive = true;
+    this.clean.push(() => (alive = false));
+    const wait = (ms: number) => sleep(rm ? 0 : ms);
+    (async () => {
+      await wait(o.win ? 550 : 700);
+      const starEls = [...s.querySelectorAll<HTMLElement>('.stars .s')];
+      for (let k = 0; k < Math.min(3, o.stars) && alive; k++) {
+        starEls[k].classList.add('lit');
+        this.sfx('star');
+        const r = starEls[k].getBoundingClientRect();
+        if (!rm) confetti(s, { x: (r.left + r.width / 2) / innerWidth, y: (r.top + r.height / 2) / innerHeight, n: 18, spread: 6.2, power: 0.55, colors: ['#ffd34d', '#ffe9a0', '#fff'] });
+        await wait(480);
+      }
+      if (!alive) return;
+      if (o.win && o.stars > 0) confetti(s, { x: 0.5, y: 0.25, n: 110 });
+      for (const r of s.querySelectorAll<HTMLElement>('.r')) {
+        if (!alive) return;
+        r.classList.add('show');
+        if (r.classList.contains('coins')) {
+          const cv = r.querySelector('.cv') as HTMLElement;
+          this.countTo(cv, 0, o.coins, Math.min(1400, 400 + o.coins * 3), () => this.sfx('coin'));
+          await wait(400);
+        } else if (r.classList.contains('prize')) {
+          this.sfx('unlock');
+          this.bump(r, 'pop-in');
+          await wait(380);
+        } else await wait(220);
+      }
+    })();
+  }
+
+  // ───────────────────────────── novidades ─────────────────────────────
+  private reveal(kind: string, inner: string, opts: { sfx?: string; party?: boolean; hearts?: boolean } = {}): Promise<void> {
+    return new Promise((res) => {
+      let done = false;
+      const end = () => {
+        if (done) return;
+        done = true;
+        this.closeModal(m);
+        res();
+      };
+      const hearts = opts.hearts && !reduced()
+        ? `<div class="hearts">${Array.from({ length: 14 }, (_, i) => icon('heart').replace('<i class="ic"', `<i class="ic" style="left:${(i * 7.3 + Math.random() * 5).toFixed(1)}%;--s:${(1 + Math.random() * 1.4).toFixed(2)}em;--t:${(4 + Math.random() * 3).toFixed(1)}s;--dl:${(Math.random() * 4).toFixed(1)}s;--dx:${((Math.random() - 0.5) * 8).toFixed(1)}em"`)).join('')}</div>`
+        : '';
+      const m = this.modal(`reveal ${kind}`, `<div class="rays"></div>${hearts}<div class="rc cream-card" role="dialog" aria-modal="true">${inner}</div>`, end);
+      this.sfx(opts.sfx ?? 'ui_open');
+      if (opts.party) setTimeout(() => confetti(m.el, { x: 0.5, y: 0.42, n: 120 }), 350);
+      this.wire(m.el, { ok: end });
+      setTimeout(() => {
+        m.el.addEventListener('click', (e) => {
+          if (e.target === m.el) end();
+        });
+      }, 1200);
+    });
+  }
+
+  newAnt(kind: AntKind): Promise<void> {
+    const a = ANTS[kind];
+    const stats = `<div class="stats"><span class="stat">${icon('heart')}Vida ${a.hp}</span>${a.cap ? `<span class="stat">${icon('shield')}Tampinha ${a.cap}</span>` : ''}<span class="stat">${icon('clock')}${a.speed < 0.2 ? 'Bem lenta' : a.speed < 0.5 ? 'Passo normal' : 'Muito rápida'}</span></div>`;
+    return this.reveal(
+      'ant',
+      `<div class="ribbon ${a.boss ? 'gold' : 'choc'}">${a.boss ? 'Chefão!' : 'Novo bicho!'}</div>
+      <div class="hero">${this.th(kind)}</div>
+      <h2>${esc(a.name)}</h2>${stats}
+      <p class="desc">${esc(a.desc)}</p>
+      <div class="tip">${icon('bulb')}<p><b>Como vencer</b>${esc(a.counter)}</p></div>
+      ${B('ok', 'Entendi!', { cls: 'pink', attrs: 'data-focus' })}`,
+      { sfx: 'ui_open' },
+    );
+  }
+
+  newSweet(id: SweetId): Promise<void> {
+    const sw = SWEETS[id];
+    return this.reveal(
+      'sweet',
+      `<div class="ribbon mint">Nova receita!</div>
+      <div class="hero">${this.th(id)}</div>
+      <h2>${esc(sw.name)}</h2>
+      <div class="stats"><span class="tag ${ROLE[sw.role][1]}">${ROLE[sw.role][0]}</span>${sw.cost ? `<span class="stat">${icon('sugar')}${sw.cost}</span>` : ''}${sw.bake ? `<span class="stat">${icon('oven')}Forno ${sw.bake}s</span>` : ''}</div>
+      <p class="desc">${esc(sw.desc)}</p>
+      <div class="tip">${icon('bulb')}<p><b>Como usar</b>${esc(sw.how)}</p></div>
+      ${B('ok', 'Oba!', { cls: 'pink', attrs: 'data-focus' })}`,
+      { sfx: 'unlock', party: true },
+    );
+  }
+
+  wedding(a: SweetId, b: SweetId): Promise<void> {
+    const r = SWEETS.casadinho;
+    return this.reveal(
+      'wed',
+      `<div class="ribbon">Casamento!</div>
+      <div class="eq">${this.th(a)}${icon('plus')}${this.th(b)}${icon('equals')}<span class="res-wrap">${this.th('casadinho', 'res')}</span></div>
+      <h2>${esc(SWEETS[a].name)} + ${esc(SWEETS[b].name)} = ${esc(r.name)}</h2>
+      <p class="desc">${esc(r.desc)}</p>
+      ${B('ok', 'Que lindo!', { cls: 'pink', ic: 'heart', attrs: 'data-focus' })}`,
+      { sfx: 'unlock', party: true, hearts: true },
+    );
+  }
+}
+
+// ───────────────────────────── mapa: desenho ─────────────────────────────
+const MAP_LS: [number, number][] = [[95, 385], [255, 250], [425, 365], [585, 215], [745, 335], [895, 175]];
+const MAP_PT: [number, number][] = [[165, 880], [425, 750], [185, 600], [420, 455], [180, 315], [400, 150]];
+
+function smooth(pts: [number, number][]): string {
+  const f = (n: number) => n.toFixed(1);
+  let d = `M${f(pts[0][0])} ${f(pts[0][1])}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] ?? pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] ?? p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${f(c1[0])} ${f(c1[1])} ${f(c2[0])} ${f(c2[1])} ${f(p2[0])} ${f(p2[1])}`;
+  }
+  return d;
+}
+
+let svgUid = 0;
+function runnerSVG(cls: string, w: number, h: number, nodes: [number, number][], decor: string): string {
+  const id = `rn${++svgUid}`;
+  const first = nodes[0], last = nodes[nodes.length - 1];
+  const pre: [number, number] = cls === 'ls' ? [first[0] - 120, first[1] + 90] : [first[0] - 70, first[1] + 140];
+  const post: [number, number] = cls === 'ls' ? [last[0] + 70, last[1] - 70] : [last[0] + 60, last[1] - 70];
+  const d = smooth([pre, ...nodes, post]);
+  const P = (stroke: string, width: number, extra = '') => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+  return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <defs><pattern id="${id}g" patternUnits="userSpaceOnUse" width="26" height="26" patternTransform="rotate(10)"><rect width="26" height="26" fill="#ffe8ef"/><rect width="13" height="26" fill="#ff9fc0" opacity=".45"/><rect width="26" height="13" fill="#ff9fc0" opacity=".45"/></pattern></defs>
+    ${decor}
+    ${P('rgba(40,12,8,.38)', 84, 'transform="translate(0 12)"')}
+    ${P('#fff8f2', 88, 'stroke-dasharray="6 6" stroke-linecap="butt"')}
+    ${P('#fff8f2', 78)}
+    ${P(`url(#${id}g)`, 70)}
+    ${P('#ffffff', 58, 'stroke-dasharray="9 7" stroke-linecap="butt" opacity=".95"')}
+    ${P(`url(#${id}g)`, 53)}
+    ${P('#ff5c8a', 8, 'stroke-dasharray="0 39"')}
+    ${P('#3fc47e', 8, 'stroke-dasharray="0 39" stroke-dashoffset="-13"')}
+    ${P('#ffb92e', 8, 'stroke-dasharray="0 39" stroke-dashoffset="-26"')}
+  </svg>`;
+}
+
+// enfeites desenhados ao redor da trilha
+const cup = (x: number, y: number, s: number) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="26" rx="34" ry="7" fill="rgba(40,12,8,.28)"/><path d="M-26 -6h52l-6 26a7 7 0 0 1-7 5h-26a7 7 0 0 1-7-5z" fill="#fff" stroke="#e8a4b8" stroke-width="3"/><path d="M26 0c13 0 13 17 0 17" fill="none" stroke="#fff" stroke-width="6"/><path d="M-22 4h44" stroke="#ff8fb3" stroke-width="5"/><circle cx="0" cy="12" r="3" fill="#ff8fb3"/><ellipse cy="-6" rx="26" ry="5" fill="#8a4a2e"/><path d="M-8 -16c-5-7 5-9 0-17M8 -16c-5-7 5-9 0-17" stroke="#fff" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round"/></g>`;
+const cupcake = (x: number, y: number, s: number) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="28" rx="26" ry="6" fill="rgba(40,12,8,.28)"/><path d="M-20 2h40l-6 24h-28z" fill="#ff9fc0" stroke="#c23a66" stroke-width="2.5"/><path d="M-12 4l2 20M0 4v20M12 4l-2 20" stroke="#c23a66" stroke-width="2" opacity=".5"/><path d="M-24 4c-6-10 4-18 10-16 0-12 20-14 26-4 10-4 18 8 12 20z" fill="#fff6fa" stroke="#e8a4b8" stroke-width="2.5"/><circle cx="2" cy="-18" r="7" fill="#e8213f"/><circle cx="0" cy="-20" r="2" fill="#fff" opacity=".8"/><path d="M-12 -2l4-2M6 -6l3 3M-4 -10l3-1M14 -2l3-2" stroke="#4fcf8a" stroke-width="2.5" stroke-linecap="round"/></g>`;
+const cherries = (x: number, y: number, s: number) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="0" cy="18" rx="22" ry="5" fill="rgba(40,12,8,.25)"/><path d="M-9 6c2-14 8-24 18-30M9 8c0-14-2-24 0-32" stroke="#5a8a3a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M4 -26c8-6 16-2 18 2-8 4-14 2-18-2z" fill="#6ab04a"/><circle cx="-10" cy="8" r="11" fill="#e8213f"/><circle cx="10" cy="10" r="11" fill="#d01a35"/><circle cx="-14" cy="4" r="3" fill="#fff" opacity=".75"/><circle cx="6" cy="6" r="3" fill="#fff" opacity=".7"/></g>`;
+const cubes = (x: number, y: number, s: number) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="20" rx="30" ry="6" fill="rgba(40,12,8,.25)"/>${[[-14, 4], [14, 6], [0, -12]]
+    .map(([cx, cy]) => `<g transform="translate(${cx} ${cy})"><path d="M0 -12l13 6-13 6-13-6z" fill="#fff"/><path d="M-13 -6l13 6v14l-13-6z" fill="#ffe1ec"/><path d="M13 -6L0 0v14l13-6z" fill="#f4b6cc"/></g>`)
+    .join('')}</g>`;
+const lolly = (x: number, y: number, s: number) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cx="4" cy="44" rx="18" ry="4" fill="rgba(40,12,8,.25)"/><rect x="-2.5" y="0" width="5" height="44" rx="2.5" fill="#fff"/><circle r="22" fill="#7ad8f0" stroke="#fff" stroke-width="4"/><path d="M0 0m-14 0a14 14 0 1 0 28 0a9 9 0 1 0-18 0a4 4 0 1 0 8 0" fill="none" stroke="#fff" stroke-width="4"/></g>`;
+const macaron = (x: number, y: number, s: number, c = '#c8a8ff') =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="16" rx="26" ry="6" fill="rgba(40,12,8,.25)"/><ellipse cy="6" rx="22" ry="9" fill="${c}"/><rect x="-20" y="-3" width="40" height="7" rx="3" fill="#fff4ee"/><ellipse cy="-6" rx="22" ry="9" fill="${c}"/><ellipse cx="-7" cy="-9" rx="7" ry="2.5" fill="#fff" opacity=".55"/></g>`;
+const sprinkleBits = (pts: [number, number, number][]) =>
+  pts.map(([x, y, r], i) => `<rect x="${x - 2.5}" y="${y - 7}" width="5" height="14" rx="2.5" fill="${['#ff5c8a', '#4fcf8a', '#ffb92e', '#7ab8ff', '#c88aff'][i % 5]}" transform="rotate(${r} ${x} ${y})" opacity=".9"/>`).join('');
+const DECOR_LS =
+  cup(395, 105, 1.1) + cupcake(905, 410, 1.15) + cherries(615, 440, 1.1) + cubes(110, 235, 0.9) + lolly(745, 95, 1) + macaron(255, 445, 1) + macaron(300, 470, 0.8, '#9ff0c8') +
+  sprinkleBits([[200, 120, 20], [520, 90, 70], [660, 120, -30], [850, 300, 40], [40, 470, -20], [500, 460, 60], [960, 260, 10], [330, 175, -50], [560, 300, 30], [690, 470, -60]]);
+const DECOR_PT =
+  cup(470, 905, 1.1) + cupcake(480, 310, 1.15) + cherries(135, 470, 1.1) + cubes(470, 600, 0.9) + lolly(120, 140, 1) + macaron(330, 990, 0.9) + macaron(540, 165, 0.8, '#9ff0c8') +
+  sprinkleBits([[60, 700, 20], [540, 450, 70], [300, 520, -30], [70, 240, 40], [560, 780, -20], [290, 380, 60], [80, 960, 10], [300, 220, -50], [530, 1000, 30], [300, 680, -60]]);
+
+function postcard(w: WorldDef, total: number): string {
+  if (w.secret) {
+    const need = SECRET_NEED[w.n] ?? 0;
+    const pct = need ? Math.min(100, (total / need) * 100) : 0;
+    return `<div class="postcard secret"><div class="q">?</div><span class="eyebrow">Mundo secreto ${SECRET_NUM[w.n] ?? ''}</span><div class="need"><p>${total >= need ? 'Você tem estrelas de sobra... mas o caminho ainda está escondido.' : `Junte ${need} estrelas para descobrir`}</p><div class="meter"><i style="width:${pct.toFixed(0)}%"></i></div><p>${icon('star')} ${total}/${need}</p></div></div>`;
+  }
+  return `<div class="postcard" style="--w1:${w.color[0]};--w2:${w.color[1]}"><div class="lockb">${icon('lock')}</div><span class="eyebrow">Mundo ${w.n}</span><h2>${esc(w.name)}</h2><p>Tabuleiro: ${esc(w.board)}</p><span class="tag dark">Em breve</span></div>`;
+}
+
+// ───────────────────────────── Dona Cocada ─────────────────────────────
+function cocadaSVG(): string {
+  const flakes: string[] = [];
+  let seed = 7;
+  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+  for (let i = 0; i < 46; i++) {
+    const x = 48 + rnd() * 104, y = 56 + rnd() * 148;
+    if (x > 64 && x < 136 && y > 126) continue; // avental
+    if (y < 124 && x > 62 && x < 138 && y > 76) continue; // rosto
+    const a = rnd() * 180;
+    flakes.push(`<rect x="${x.toFixed(0)}" y="${y.toFixed(0)}" width="7" height="2.4" rx="1.2" fill="${rnd() > 0.5 ? '#e2b47a' : '#fff'}" transform="rotate(${a.toFixed(0)} ${x.toFixed(0)} ${y.toFixed(0)})"/>`);
+  }
+  return `<svg viewBox="0 0 200 232">
+    <ellipse cx="100" cy="222" rx="72" ry="9" fill="rgba(30,10,6,.35)"/>
+    <g class="body">
+      <ellipse cx="76" cy="214" rx="17" ry="8" fill="#8a4a2e"/><ellipse cx="124" cy="214" rx="17" ry="8" fill="#8a4a2e"/>
+      <path d="M44 146c-20 8-24 26-18 38" stroke="#d9a868" stroke-width="20" stroke-linecap="round" fill="none"/><path d="M44 146c-20 8-24 26-18 38" stroke="#fbefd6" stroke-width="13" stroke-linecap="round" fill="none"/>
+      <path d="M40 94C36 62 60 48 100 48s64 14 60 46l4 86c2 24-24 32-64 32s-66-8-64-32z" fill="#fbefd6" stroke="#d9a868" stroke-width="4" stroke-linejoin="round"/>
+      <path d="M38 176c18 16 106 16 124 0 2 22-24 32-62 32s-64-10-62-32z" fill="#efc98e" opacity=".8"/>
+      ${flakes.join('')}
+      <path d="M64 130h72l7 64c-22 11-64 11-86 0z" fill="#ff8fb3" stroke="#c23a66" stroke-width="3" stroke-linejoin="round"/>
+      ${Array.from({ length: 9 }, (_, i) => `<circle cx="${66 + i * 8.5}" cy="130" r="4.4" fill="#fff"/>`).join('')}
+      <path d="M64 132L50 104M136 132l14-28" stroke="#ff8fb3" stroke-width="5" stroke-linecap="round"/>
+      <path d="M100 178c-9-6-13-10-13-14 0-3 2-5 5-5 3 0 5 2 8 5 3-3 5-5 8-5 3 0 5 2 5 5 0 4-4 8-13 14z" fill="#fff" opacity=".95"/>
+      <path d="M74 150h52" stroke="#fff" stroke-width="2.5" stroke-dasharray="4 4" opacity=".7"/>
+      <g>${[[60, 56, 13], [76, 46, 14], [94, 41, 15], [112, 43, 14], [128, 49, 13], [141, 59, 11], [50, 66, 10]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#f4f2f8" stroke="#bcb8cc" stroke-width="2.5"/>`).join('')}
+        <circle cx="100" cy="22" r="17" fill="#f4f2f8" stroke="#bcb8cc" stroke-width="2.5"/><path d="M88 18c4-6 16-8 22-2" stroke="#d8d4e4" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <g transform="translate(117 14)"><circle r="5" cx="0" cy="-6" fill="#ff8fb3"/><circle r="5" cx="6" cy="-1" fill="#ff8fb3"/><circle r="5" cx="3" cy="6" fill="#ff8fb3"/><circle r="5" cx="-4" cy="5" fill="#ff8fb3"/><circle r="5" cx="-6" cy="-2" fill="#ff8fb3"/><circle r="3.4" fill="#ffd34d"/></g></g>
+      <ellipse cx="70" cy="112" rx="9" ry="6" fill="#ff9aa8" opacity=".6"/><ellipse cx="130" cy="112" rx="9" ry="6" fill="#ff9aa8" opacity=".6"/>
+      <g class="eyes-open"><circle cx="83" cy="96" r="5.2" fill="#3a1a0e"/><circle cx="117" cy="96" r="5.2" fill="#3a1a0e"/><circle cx="85" cy="94" r="1.8" fill="#fff"/><circle cx="119" cy="94" r="1.8" fill="#fff"/></g>
+      <g class="eyes-happy" fill="none" stroke="#3a1a0e" stroke-width="3.4" stroke-linecap="round"><path d="M77 98q6-8 12 0"/><path d="M111 98q6-8 12 0"/></g>
+      <g fill="rgba(255,255,255,.28)" stroke="#c9840f" stroke-width="3.5"><circle cx="83" cy="96" r="13.5"/><circle cx="117" cy="96" r="13.5"/></g>
+      <path d="M96.5 94q3.5-3 7 0" stroke="#c9840f" stroke-width="3" fill="none"/><path d="M69.5 92l-10-4M130.5 92l10-4" stroke="#c9840f" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M73 78q9-6 18-1M109 77q9-5 18 1" stroke="#a8a4b8" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <path d="M90 114q10 10 20 0" stroke="#8a3a2a" stroke-width="3.2" fill="#c84a5a" stroke-linecap="round" stroke-linejoin="round"/>
+      <g class="arm-r"><path d="M158 140c18-4 26-18 26-32" stroke="#d9a868" stroke-width="20" stroke-linecap="round" fill="none"/><path d="M158 140c18-4 26-18 26-32" stroke="#fbefd6" stroke-width="13" stroke-linecap="round" fill="none"/>
+        <g transform="translate(184 98) rotate(-20)"><ellipse rx="7" ry="12" fill="#c07a4a" stroke="#8a4a2e" stroke-width="2"/><rect x="-2.5" y="10" width="5" height="22" rx="2.5" fill="#c07a4a" stroke="#8a4a2e" stroke-width="1.5"/></g></g>
+    </g>
+  </svg>`;
+}
+
+// ───────────────────────────── efeitos (canvas) ─────────────────────────────
+function fitCanvas(cv: HTMLCanvasElement): CanvasRenderingContext2D {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = cv.clientWidth || window.innerWidth, h = cv.clientHeight || window.innerHeight;
+  cv.width = Math.round(w * dpr);
+  cv.height = Math.round(h * dpr);
+  const g = cv.getContext('2d')!;
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return g;
+}
+
+/** brasas subindo atrás do emblema do estúdio */
+function embers(cv: HTMLCanvasElement): () => void {
+  let g = fitCanvas(cv);
+  let run = true;
+  const P: { x: number; y: number; vx: number; vy: number; l: number; s: number; d: number }[] = [];
+  let t0 = performance.now();
+  const onR = () => (g = fitCanvas(cv));
+  window.addEventListener('resize', onR);
+  const loop = (now: number) => {
+    if (!run) return;
+    requestAnimationFrame(loop);
+    const dt = Math.min(2.5, (now - t0) / 16.7);
+    t0 = now;
+    const W = cv.clientWidth, H = cv.clientHeight;
+    g.clearRect(0, 0, W, H);
+    for (let k = 0; k < 2; k++) if (P.length < 150) P.push({ x: W * (0.25 + Math.random() * 0.5), y: H * (0.55 + Math.random() * 0.5), vx: (Math.random() - 0.5) * 0.6, vy: -0.5 - Math.random() * 1.5, l: 1, s: 0.8 + Math.random() * 2.2, d: 0.004 + Math.random() * 0.004 });
+    g.globalCompositeOperation = 'lighter';
+    for (const p of P) {
+      p.x += (p.vx + Math.sin(p.y * 0.02) * 0.3) * dt;
+      p.y += p.vy * dt;
+      p.l -= p.d * dt;
+      const a = Math.max(0, p.l);
+      g.fillStyle = `rgba(255,${110 + Math.floor(a * 110)},${40 + Math.floor(a * 30)},${a * 0.8})`;
+      g.beginPath();
+      g.arc(p.x, p.y, p.s * (0.4 + a * 0.6), 0, Math.PI * 2);
+      g.fill();
+    }
+    g.globalCompositeOperation = 'source-over';
+    for (let i = P.length - 1; i >= 0; i--) if (P[i].l <= 0) P.splice(i, 1);
+  };
+  requestAnimationFrame(loop);
+  return () => {
+    run = false;
+    window.removeEventListener('resize', onR);
+  };
+}
+
+/** granulado caindo devagar + brilhinhos em volta do logo (tela de título) */
+function sprinkleRain(cv: HTMLCanvasElement, logoRect: () => DOMRect | null): () => void {
+  let g = fitCanvas(cv);
+  let run = true;
+  const C = ['#ff8fb3', '#ffd36b', '#8fe3b0', '#9ac8ff', '#c8a8ff', '#ffffff'];
+  const W0 = () => cv.clientWidth, H0 = () => cv.clientHeight;
+  const S = Array.from({ length: 46 }, () => ({ x: Math.random() * W0(), y: Math.random() * H0(), v: 0.35 + Math.random() * 0.7, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.04, c: C[Math.floor(Math.random() * C.length)], s: 0.6 + Math.random() * 0.8 }));
+  const T: { x: number; y: number; l: number; s: number }[] = [];
+  const start = performance.now();
+  let t0 = start;
+  const onR = () => (g = fitCanvas(cv));
+  window.addEventListener('resize', onR);
+  const loop = (now: number) => {
+    if (!run) return;
+    requestAnimationFrame(loop);
+    const dt = Math.min(2.5, (now - t0) / 16.7);
+    t0 = now;
+    const W = W0(), H = H0();
+    g.clearRect(0, 0, W, H);
+    for (const p of S) {
+      p.y += p.v * dt;
+      p.r += p.vr * dt;
+      if (p.y > H + 20) {
+        p.y = -20;
+        p.x = Math.random() * W;
+      }
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(p.r);
+      g.globalAlpha = 0.35 + p.s * 0.3;
+      g.fillStyle = p.c;
+      const l = 9 * p.s, w = 3.2 * p.s;
+      g.beginPath();
+      g.roundRect(-w / 2, -l / 2, w, l, w / 2);
+      g.fill();
+      g.restore();
+    }
+    // brilhos depois que o logo pousou
+    const r = now - start > 2600 ? logoRect() : null;
+    if (r && Math.random() < 0.12 * dt) T.push({ x: r.left + Math.random() * r.width, y: r.top + r.height * (0.1 + Math.random() * 0.75), l: 1, s: 4 + Math.random() * 7 });
+    g.globalAlpha = 1;
+    for (const t of T) {
+      t.l -= 0.022 * dt;
+      const k = Math.sin(Math.max(0, t.l) * Math.PI);
+      const s = t.s * k;
+      g.fillStyle = `rgba(255,250,235,${k})`;
+      g.beginPath();
+      g.moveTo(t.x, t.y - s);
+      g.quadraticCurveTo(t.x, t.y, t.x + s, t.y);
+      g.quadraticCurveTo(t.x, t.y, t.x, t.y + s);
+      g.quadraticCurveTo(t.x, t.y, t.x - s, t.y);
+      g.quadraticCurveTo(t.x, t.y, t.x, t.y - s);
+      g.fill();
+    }
+    for (let i = T.length - 1; i >= 0; i--) if (T[i].l <= 0) T.splice(i, 1);
+  };
+  requestAnimationFrame(loop);
+  return () => {
+    run = false;
+    window.removeEventListener('resize', onR);
+  };
+}
+
+/** confete (e granulado) estourando de um ponto; x/y em fração da tela */
+function confetti(host: HTMLElement, o: { x?: number; y?: number; n?: number; spread?: number; power?: number; colors?: string[] } = {}): void {
+  if (reduced() || !host.isConnected) return;
+  const cv = document.createElement('canvas');
+  cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:6';
+  host.appendChild(cv);
+  const g = fitCanvas(cv);
+  const W = cv.clientWidth, H = cv.clientHeight;
+  const cx = (o.x ?? 0.5) * W, cy = (o.y ?? 0.4) * H;
+  const C = o.colors ?? ['#ff5c8a', '#ff8fb3', '#ffd34d', '#8fe3b0', '#9ac8ff', '#c8a8ff', '#ffffff'];
+  const spread = o.spread ?? 1.6;
+  const pw = (o.power ?? 1) * Math.min(1.4, Math.max(0.7, H / 700));
+  const P = Array.from({ length: o.n ?? 80 }, () => {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * spread;
+    const v = (6 + Math.random() * 10) * pw;
+    return { x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4, c: C[Math.floor(Math.random() * C.length)], w: 4 + Math.random() * 5, h: 7 + Math.random() * 7, k: Math.random() < 0.3 };
+  });
+  let t0 = performance.now();
+  const end = t0 + 3200;
+  const loop = (now: number) => {
+    const dt = Math.min(2.5, (now - t0) / 16.7);
+    t0 = now;
+    g.clearRect(0, 0, W, H);
+    for (const p of P) {
+      p.vy += 0.32 * dt;
+      p.vx *= Math.pow(0.985, dt);
+      p.vy *= Math.pow(0.985, dt);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.r += p.vr * dt;
+      g.save();
+      g.translate(p.x, p.y);
+      g.rotate(p.r);
+      g.fillStyle = p.c;
+      g.globalAlpha = Math.max(0, Math.min(1, (end - now) / 700));
+      if (p.k) {
+        g.beginPath();
+        g.arc(0, 0, p.w / 1.6, 0, Math.PI * 2);
+        g.fill();
+      } else g.fillRect(-p.w / 2, (-p.h / 2) * Math.abs(Math.cos(p.r * 1.7)), p.w, p.h * Math.abs(Math.cos(p.r * 1.7)) + 1);
+      g.restore();
+    }
+    if (now < end && cv.isConnected) requestAnimationFrame(loop);
+    else cv.remove();
+  };
+  requestAnimationFrame(loop);
+}

@@ -101,7 +101,7 @@ export class Hud {
   onPower = () => {};
   onCardDown: (id: SweetId, e: PointerEvent) => void = () => {};
 
-  constructor(root: HTMLElement, public b: Battle, thumb: (id: string) => string) {
+  constructor(root: HTMLElement, public b: Battle, public thumb: (id: string) => string) {
     if (!injected) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); injected = true; }
     const el = document.createElement('div');
     el.className = 'hud';
@@ -125,7 +125,7 @@ export class Hud {
       card.className = 'card';
       card.dataset.id = c.id;
       card.title = SWEETS[c.id].name;
-      card.innerHTML = `<img alt="${SWEETS[c.id].name}" src="${thumb(c.id)}"><span><i></i>${c.cost}</span><div class="bake"></div>`;
+      card.innerHTML = `<img alt="${SWEETS[c.id].name}"${thumb(c.id) ? ` src="${thumb(c.id)}"` : ''}><span><i></i>${c.cost}</span><div class="bake"></div>`;
       card.addEventListener('pointerdown', (e) => { e.preventDefault(); this.onCardDown(c.id, e); });
       this.ovenEl.appendChild(card);
       this.cards.set(c.id, card);
@@ -197,6 +197,8 @@ export class Hud {
     }
     for (const c of b.cards) {
       const el = this.cards.get(c.id)!;
+      const img = el.querySelector('img') as HTMLImageElement;
+      if (!img.getAttribute('src')) { const t = this.thumb(c.id); if (t) img.src = t; }
       const bake = el.querySelector('.bake') as HTMLElement;
       const u = c.cd > 0 ? c.cd / c.bake : 0;
       bake.style.transform = `scaleY(${u})`;
