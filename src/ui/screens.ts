@@ -100,6 +100,7 @@ const SAY_HI = ['Olá, querida! Tudo fresquinho hoje.', 'Entra, entra! Tem novid
 const SAY_ORCHARD = ['Chegou fruta cristalizada do Pomar, fresquinha!', 'Lá no pomar até as laranjas brilham de açúcar, viu?', 'Cuidado com a Dona Lagarta: ela é gulosa que só!', 'Paçoca com Brigadeiro? Casamento de festa junina!'];
 const SAY_LAKE = ['Rosquinha boia na calda, viu? Doce não sabe nadar!', 'Dizem que tem um besouro capitão naquele lago...', 'Doce de leite grudento segura qualquer formiga!', 'Bombom surpresa: cuidado ao pegar, hein!'];
 const SAY_VILLAGE = ['Bueiro destampado é porta aberta para formiga!', 'Wafer pesadinho tampa qualquer bueiro, viu?', 'Biscoito da Sorte nunca diz a mesma coisa duas vezes.', 'A Madame Centopeia tem cem tênis... e nenhum par igual!'];
+const SAY_ANTHILL = ['Olho de Sogra encara a formiga até ela ficar sem graça!', 'Cuidado com os túneis: formiga some aqui e aparece ali!', 'Arroz de casamento traz sorte... e espanta formiga!', 'Dizem que a Rainha tem um coração mole debaixo da coroa.'];
 const SAY_VOLCANO = ['Guarda-chuva de chocolate não derrete, pode confiar!', 'Quindim gosta de calor, viu? Deixa a bolha cair nele.', 'Cupim é guloso que só: proteja os doces da frente.', 'Dizem que o General Escorpião usa medalha até para dormir.'];
 const SAY_SNOW = ['Chocolate quente esquenta até coração de picolé!', 'Cuidado com a nevasca: doce congelado não trabalha.', 'Dizem que o Barão Gélido patina de cartola...', 'Casquinha boa tem bola de sobra para derrubar formiga.'];
 const SAY_NIGHT = ['De noite, vela acesa é melhor que lanterna!', 'Suspiro bem feito dá até sono, né?', 'Dizem que a Dona Aranha tricota de madrugada...', 'Estrela de açúcar enxerga no escuro, viu?'];
@@ -648,7 +649,7 @@ export class Screens {
         <div class="cl"><span>Uma produção</span><img src="${studioLogo}" alt="Uchihadam Production" draggable="false"></div>
         ${L('Direção e design', 'Uchihadam Production')}
         ${L('Programação, arte 3D, animação, música e sons', 'Gerados em tempo real<small>tudo nasce enquanto você joga</small>')}
-        <div class="cl"><span>Personagens</span><div class="names"><b>Cravo e Canela</b><b>Dona Cocada</b><b>Sargento Colherada</b><b>Rainha Formigona</b></div></div>
+        <div class="cl"><span>Personagens</span><div class="names"><b>Cravo e Canela</b><b>A Princesinha</b><b>Dona Cocada</b><b>Sargento Colherada</b><b>Dona Lagarta</b><b>Capitão Besourão</b><b>Dona Aranha</b><b>Barão Gélido</b><b>General Escorpião</b><b>Madame Centopeia</b><b>Rainha Formiga</b></div></div>
         ${L('Feito com', 'three.js · Web Audio · TypeScript')}
         <div class="dedic">${icon('heart')}<p>${esc(o.dedication)}</p><small>Obrigado por jogar · v${esc(this.deps.version)}</small></div>
       </div></div>`,
@@ -829,7 +830,7 @@ export class Screens {
     // poder e ferramenta da fase
     const pk: PowerKind | undefined = level.power;
     const perks = [
-      pk && (pk === 'tamandua' ? hasTamandua(save) : pk === 'colher' ? !!save.colher : pk === 'lua' ? !!save.lua : pk === 'sol' ? !!save.sol : pk === 'chuva' ? !!save.chuva : pk === 'trem' ? !!save.trem : save.power) ? `<span class="perk power">${icon(POWER_INFO[pk].ic)}<span>Poder: ${POWER_INFO[pk].name}</span></span>` : '',
+      pk && (pk === 'tamandua' ? hasTamandua(save) : pk === 'colher' ? !!save.colher : pk === 'lua' ? !!save.lua : pk === 'sol' ? !!save.sol : pk === 'chuva' ? !!save.chuva : pk === 'trem' ? !!save.trem : pk === 'arroz' ? !!save.arroz : save.power) ? `<span class="perk power">${icon(POWER_INFO[pk].ic)}<span>Poder: ${POWER_INFO[pk].name}</span></span>` : '',
       level.spatula ? `<span class="perk tool">${icon('spatula')}<span>Espátula liberada</span></span>` : '',
     ].join('');
     const pips = Array.from({ length: MAX }, () => '<i></i>').join('');
@@ -913,10 +914,11 @@ export class Screens {
     const snow = (save.levels['4-6']?.stars ?? 0) > 0;
     const hot = (save.levels['5-6']?.stars ?? 0) > 0;
     const town = (save.levels['6-6']?.stars ?? 0) > 0;
+    const royal = (save.levels['7-6']?.stars ?? 0) > 0;
     const s = this.mount(
       'shop',
       `<div class="topbar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<div class="ttl"><span class="eyebrow">Armazém da</span><h1>Dona Cocada</h1></div><span class="spacer"></span><span class="pill coins-big">${icon('coin')}<b class="cn">${fmt(save.coins)}</b></span></div>
-      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(town ? SAY_HI.concat(SAY_VILLAGE, SAY_VILLAGE) : hot ? SAY_HI.concat(SAY_VOLCANO, SAY_VOLCANO) : snow ? SAY_HI.concat(SAY_SNOW, SAY_SNOW) : night ? SAY_HI.concat(SAY_NIGHT, SAY_NIGHT) : lake ? SAY_HI.concat(SAY_LAKE, SAY_LAKE) : orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
+      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(royal ? SAY_HI.concat(SAY_ANTHILL, SAY_ANTHILL) : town ? SAY_HI.concat(SAY_VILLAGE, SAY_VILLAGE) : hot ? SAY_HI.concat(SAY_VOLCANO, SAY_VOLCANO) : snow ? SAY_HI.concat(SAY_SNOW, SAY_SNOW) : night ? SAY_HI.concat(SAY_NIGHT, SAY_NIGHT) : lake ? SAY_HI.concat(SAY_LAKE, SAY_LAKE) : orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
       <div class="tabs" role="tablist">${TABS.map(([k, l, ic]) => `<button type="button" role="tab" class="tab${k === tab ? ' on' : ''}" data-a="tab" data-k="${k}" data-s="ui_tab">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
       <div class="items"></div>
       <div class="pg"></div>`,
@@ -1347,9 +1349,9 @@ export class Screens {
     return this.reveal(
       `power ${kind}`,
       `<div class="ribbon gold">Novo poder!</div>
-      <div class="hero art">${kind === 'tamandua' ? tamanduaSVG() : `<span class="big-ic">${icon(kind === 'colher' ? 'woodSpoon' : kind === 'lua' ? 'moon' : kind === 'sol' ? 'sun' : kind === 'chuva' ? 'raincloud' : kind === 'trem' ? 'train' : 'sprinkles')}</span>`}</div>
+      <div class="hero art">${kind === 'tamandua' ? tamanduaSVG() : `<span class="big-ic">${icon(kind === 'colher' ? 'woodSpoon' : kind === 'lua' ? 'moon' : kind === 'sol' ? 'sun' : kind === 'chuva' ? 'raincloud' : kind === 'trem' ? 'train' : kind === 'arroz' ? 'rice' : 'sprinkles')}</span>`}</div>
       <h2>${esc(p.name)}!</h2>
-      <p class="desc">${kind === 'tamandua' ? 'Um amigo comilão de formigas veio ajudar a proteger o bolo.' : kind === 'colher' ? 'A colher de pau da vovó! Uma batida na mesa e todos os bichos do chão ficam tontos.' : kind === 'lua' ? 'A Lua Cheia aparece, clareia o bosque inteiro e ofusca todos os bichos.' : kind === 'sol' ? 'O Sol de Verão aparece de óculos escuros: derrete o gelo, para a nevasca e deixa os bichos suando e lentos.' : kind === 'chuva' ? 'Uma nuvem cor-de-rosa chove groselha geladinha: esfria o vulcão, solta os doces grudados e deixa os bichos lentos.' : kind === 'trem' ? 'Piuí! O trenzinho de biscoito passa por uma faixa e atropela todos os bichos dela.' : 'Uma nuvem de granulado que cai em cima das formigas.'}</p>
+      <p class="desc">${kind === 'tamandua' ? 'Um amigo comilão de formigas veio ajudar a proteger o bolo.' : kind === 'colher' ? 'A colher de pau da vovó! Uma batida na mesa e todos os bichos do chão ficam tontos.' : kind === 'lua' ? 'A Lua Cheia aparece, clareia o bosque inteiro e ofusca todos os bichos.' : kind === 'sol' ? 'O Sol de Verão aparece de óculos escuros: derrete o gelo, para a nevasca e deixa os bichos suando e lentos.' : kind === 'chuva' ? 'Uma nuvem cor-de-rosa chove groselha geladinha: esfria o vulcão, solta os doces grudados e deixa os bichos lentos.' : kind === 'trem' ? 'Piuí! O trenzinho de biscoito passa por uma faixa e atropela todos os bichos dela.' : kind === 'arroz' ? 'Vivam os noivos! Uma chuva de arroz e corações cai em todo o tabuleiro, empurra os bichos para trás e deixa todos tontos.' : 'Uma nuvem de granulado que cai em cima das formigas.'}</p>
       <div class="tip">${icon('bulb')}<p><b>Como usar</b>${esc(p.how)}</p></div>
       ${B('ok', 'Oba!', { cls: 'pink', attrs: 'data-focus' })}`,
       { sfx: 'unlock', party: true },
@@ -1678,6 +1680,44 @@ const DECOR7_PT =
   lollyTree(540, 280, 0.9, '#ff6f9a') + lollyTree(60, 560, 0.85, '#8fe388') + lollyTree(540, 980, 0.8, '#b48cff') +
   caneLamp(320, 420, 0.9) + caneLamp(80, 760, 0.85) + caneLamp(530, 760, 0.85);
 
+// ── Mundo 8 · Formigueiro Real ──
+const MAP8_LS: [number, number][] = [[100, 300], [255, 400], [410, 290], [570, 390], [730, 280], [895, 210]];
+const MAP8_PT: [number, number][] = [[400, 960], [190, 820], [400, 670], [190, 520], [400, 370], [300, 190]];
+function tunnelSVG(cls: string, w: number, h: number, nodes: [number, number][], decor: string): string {
+  const d = smooth([ext(nodes[0], nodes[1], 0.55), ...nodes, ext(nodes[nodes.length - 1], nodes[nodes.length - 2], 0.45)]);
+  const P = (stroke: string, width: number, extra = '', cap = 'round') => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="${cap}" stroke-linejoin="round" ${extra}/>`;
+  return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    ${decor}
+    ${P('rgba(20,8,0,.45)', 108, 'transform="translate(0 12)"')}
+    ${P('#3a200e', 106)}
+    ${P('#7a4a26', 90)}
+    ${P('#a8703e', 70)}
+    ${P('#c8904e', 8, 'stroke-dasharray="3 24" opacity=".8"')}
+    ${P('#e8203a', 10, 'stroke-dasharray="0 56" stroke-dashoffset="-28"')}
+    ${P('#ffd84d', 5, 'stroke-dasharray="0 56" stroke-dashoffset="-28"')}
+  </svg>`;
+}
+/** cogumelo que brilha (lampião do formigueiro) */
+const glowShroom = (x: number, y: number, s: number, c: string) => `<g transform="translate(${x} ${y}) scale(${s})"><circle cy="-22" r="40" fill="${c}" opacity=".18"/><rect x="-6" y="-14" width="12" height="30" rx="5" fill="#f4e4c8" stroke="#a88a60" stroke-width="2"/><path d="M-28 -12q0-30 28-30t28 30z" fill="${c}" stroke="rgba(40,20,0,.4)" stroke-width="2.4"/><circle cx="-10" cy="-24" r="4" fill="#fff" opacity=".8"/><circle cx="8" cy="-30" r="3" fill="#fff" opacity=".7"/><circle cx="14" cy="-18" r="2.6" fill="#fff" opacity=".7"/></g>`;
+/** pote de mel guardado na despensa da Rainha */
+const honeyJar = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-22" y="-34" width="44" height="46" rx="14" fill="#ffb02a" stroke="#8a4a0a" stroke-width="3"/><rect x="-24" y="-42" width="48" height="12" rx="5" fill="#e8203a" stroke="#8a1020" stroke-width="2.4"/><path d="M-14 -24q4 12 0 22" stroke="#fff4c0" stroke-width="5" stroke-linecap="round" fill="none" opacity=".7"/><path d="M10 -30v16" stroke="#ffd84d" stroke-width="6" stroke-linecap="round"/></g>`;
+/** estandarte real pendurado na parede de terra */
+const banner = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-26" y="-58" width="52" height="5" rx="2.5" fill="#ffd84d"/><path d="M-20 -54h40v58l-20-12-20 12z" fill="#c8204a" stroke="#6a0a20" stroke-width="2.4" stroke-linejoin="round"/><path d="M-10 -30l4-10 6 7 6-7 4 10z" fill="#ffd84d"/><circle cy="-14" r="5" fill="#fff" opacity=".85"/></g>`;
+const rootCurl = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0q30 20 10 50t20 50" fill="none" stroke="#5a3418" stroke-width="7" stroke-linecap="round"/><path d="M10 50q-20 6-28 26" fill="none" stroke="#5a3418" stroke-width="4" stroke-linecap="round"/></g>`;
+const glints8 = (pts: [number, number, number][]) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ffe8a0" opacity=".85"/>`).join('');
+const DECOR8_LS =
+  rootCurl(240, 0, 1) + rootCurl(660, 0, 0.9) + rootCurl(980, 10, 0.8) +
+  banner(470, 150, 1.1) + banner(820, 470, 1) + banner(110, 470, 0.9) +
+  glowShroom(60, 200, 1.1, '#8fe3c8') + glowShroom(330, 500, 1, '#c8a8ff') + glowShroom(640, 170, 0.9, '#ffb8d0') + glowShroom(1010, 340, 1, '#8fe3c8') +
+  honeyJar(330, 210, 0.9) + honeyJar(990, 470, 0.85) + honeyJar(700, 470, 0.8) +
+  glints8([[160, 120, 2.6], [420, 60, 2.2], [560, 260, 2.4], [880, 110, 2.6], [760, 360, 2], [240, 300, 2.2], [940, 260, 2.4]]);
+const DECOR8_PT =
+  rootCurl(80, 0, 1) + rootCurl(480, 0, 0.9) +
+  banner(120, 300, 1) + banner(520, 600, 0.95) + banner(110, 1000, 0.9) +
+  glowShroom(540, 290, 1, '#8fe3c8') + glowShroom(70, 600, 0.95, '#c8a8ff') + glowShroom(540, 900, 0.9, '#ffb8d0') + glowShroom(300, 470, 0.7, '#ffd36b') +
+  honeyJar(530, 760, 0.85) + honeyJar(80, 780, 0.8) + honeyJar(530, 1060, 0.8) +
+  glints8([[200, 120, 2.6], [460, 180, 2.2], [300, 600, 2.4], [80, 450, 2.6], [520, 460, 2.2], [300, 900, 2.4], [460, 1040, 2.2]]);
+
 interface WorldArt {
   ls: [number, number][];
   pt: [number, number][];
@@ -1718,6 +1758,11 @@ const WORLD_ART: Record<number, WorldArt> = {
     ls: MAP7_LS, pt: MAP7_PT, decorLs: DECOR7_LS, decorPt: DECOR7_PT, path: cookieSVG,
     boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug centi">${icon('centipede')}</span><span class="fly">${icon('train')}</span>`,
     sky: '<div class="sun" aria-hidden="true"></div>',
+  },
+  8: {
+    ls: MAP8_LS, pt: MAP8_PT, decorLs: DECOR8_LS, decorPt: DECOR8_PT, path: tunnelSVG,
+    boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug queen">${icon('queen')}</span><span class="fly">${icon('rice')}</span>`,
+    sky: '<div class="glow8" aria-hidden="true"></div>',
   },
 };
 

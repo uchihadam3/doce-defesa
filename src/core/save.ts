@@ -28,6 +28,7 @@ export interface SaveData {
   sol?: boolean; // poder do Mundo 5
   chuva?: boolean; // poder do Mundo 6
   trem?: boolean; // poder do Mundo 7
+  arroz?: boolean; // poder do Mundo 8
   flags: Record<string, boolean>; // cenas vistas, dicas etc.
   loadout: SweetId[];
 }

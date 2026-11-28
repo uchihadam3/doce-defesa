@@ -931,3 +931,18 @@
 .node.boss .spoon.bug.centi { animation: centi-walk 1.6s ease-in-out infinite; }
 @keyframes centi-walk { 0%, 100% { transform: translateX(0) rotate(-3deg); } 50% { transform: translateX(.15em) rotate(3deg); } }
 @media (prefers-reduced-motion: reduce) { .node.boss .spoon.bug.centi { animation: none; } }
+
+/* ═══════════════════ Mundo 8 · Formigueiro Real (subterrâneo, à luz de cogumelos) ═══════════════════ */
+.map[data-world="8"] { background: radial-gradient(ellipse at 50% 0%, rgba(255, 200, 120, .35), rgba(255, 200, 120, 0) 60%), linear-gradient(#2a160a, #4a2a14 40%, #6a3e1e 75%, #3a200e); }
+.map[data-world="8"] .wname .ribbon { background: linear-gradient(#e8405a, #9a1030); text-shadow: 0 .08em 0 #4a0010; filter: drop-shadow(0 .2em 0 #4a0010); }
+.map[data-world="8"] .node:not(.won):not(.locked):not(.boss) .disc { background: radial-gradient(circle at 38% 30%, #fff0c8, #e8a85a 45%, #a8602a); box-shadow: 0 .32em 0 #5a2a0a, 0 .55em .8em rgba(0, 0, 0, .45), inset 0 -.3em 0 rgba(0, 0, 0, .1), inset 0 0 0 .22em rgba(255, 255, 255, .5); }
+.map[data-world="8"] .node:not(.won):not(.locked):not(.boss) .disc b { text-shadow: 0 .07em 0 #5a2a0a; }
+.map[data-world="8"] .node.boss:not(.won):not(.locked) .disc { background: radial-gradient(circle at 38% 30%, #ffe0f0, #e0407a 45%, #8a1040); box-shadow: 0 .36em 0 #4a0020, 0 .6em .9em rgba(0, 0, 0, .5), inset 0 0 0 .25em rgba(255, 230, 150, .7); }
+.map[data-world="8"] .node.boss:not(.won):not(.locked) .disc b { text-shadow: 0 .07em 0 #4a0020; }
+.map[data-world="8"] .dot.on { background: #e8405a; }
+.map[data-world="8"] .wname .prog, .map[data-world="8"] .node .nm { color: #fff4dc; text-shadow: 0 .06em 0 rgba(0, 0, 0, .6); }
+.glow8 { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(circle, rgba(255, 230, 150, .9) 0 1.4px, transparent 2px), radial-gradient(circle, rgba(170, 255, 220, .7) 0 1.2px, transparent 1.8px); background-size: 120px 120px, 170px 170px; animation: glow8 14s linear infinite; opacity: .8; }
+@keyframes glow8 { to { background-position: 30px -360px, -40px -510px; } }
+.node.boss .spoon.bug.queen { animation: queen-bob 2.4s ease-in-out infinite; }
+@keyframes queen-bob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-.1em) rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .glow8, .node.boss .spoon.bug.queen { animation: none; } }
