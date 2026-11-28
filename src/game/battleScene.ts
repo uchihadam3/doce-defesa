@@ -10,7 +10,7 @@ import { audio } from '../audio';
 import { BattleView } from '../view/battleView';
 import type { Stage } from '../view/stage';
 import { Hud } from './hud';
-import { thumb } from '../view/thumbs';
+import { renderThumbs, thumb } from '../view/thumbs';
 
 export interface ScreensLike {
   pause(h: { resume(): void; restart(): void; checkpoint?(): void; options(): void; quit(): void }): void;
@@ -63,6 +63,9 @@ export class BattleScene {
     this.view.cake.canela.root.visible = false;
     this.view.cake.cherry.visible = false;
     this.hud = new Hud(root, this.b, thumb);
+    // gera na hora as miniaturas que ainda não existem (as cartas se atualizam sozinhas)
+    const missing = this.b.cards.map((c) => c.id).filter((id) => !thumb(id));
+    if (missing.length) void renderThumbs(missing).catch(() => {});
     this.view.sugarTarget = () => this.hud.sugarPoint();
     this.hud.onPause = () => this.openPause();
     this.hud.onSpeed = () => { this.fast = !this.fast; this.hud.setSpeed(this.fast); audio.sfx('ui_toggle'); };

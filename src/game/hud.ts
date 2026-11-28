@@ -79,7 +79,8 @@ const CSS = `
 @media (max-width:980px){.hud .recipe .st span{display:none}}
 /* celular em pé: forno embaixo */
 .hud.portrait .oven{position:absolute;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%)}
-.hud.portrait .card{--w:clamp(48px,13.4vw,68px)}
+.hud.portrait .card{--w:inherit}
+.hud.portrait .oven{--w:clamp(48px,13.4vw,68px);gap:5px;padding:5px;max-width:calc(100vw - 16px)}
 .hud.portrait .bl{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 50px)}
 .hud.portrait .cake{padding:4px 10px;font-size:14px}
 .hud.portrait .power{bottom:calc(max(8px,env(safe-area-inset-bottom)) + clamp(48px,13.4vw,68px) + 34px)}
@@ -93,6 +94,7 @@ const ICON = {
   hand: '<svg viewBox="0 0 48 48" class="hand"><path d="M18 6a4 4 0 0 1 8 0v14l2-1a4 4 0 0 1 5 2l1 2a4 4 0 0 1 5 3l1 9c1 6-4 11-10 11h-6c-4 0-7-2-9-5l-7-10a3.5 3.5 0 0 1 5-5l5 4z" fill="#fff" stroke="#5a2a1e" stroke-width="2.5" stroke-linejoin="round"/></svg>',
 };
 
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 let injected = false;
 export class Hud {
   el: HTMLElement;
@@ -132,7 +134,7 @@ export class Hud {
       card.className = 'card';
       card.dataset.id = c.id;
       card.title = SWEETS[c.id].name;
-      card.innerHTML = `<img alt="${SWEETS[c.id].name}"${thumb(c.id) ? ` src="${thumb(c.id)}"` : ''}><span><i></i>${c.cost}</span><div class="bake"></div>`;
+      card.innerHTML = `<img alt="" src="${thumb(c.id) || BLANK}" data-ok="${thumb(c.id) ? 1 : 0}"><span><i></i>${c.cost}</span><div class="bake"></div>`;
       card.addEventListener('pointerdown', (e) => { e.preventDefault(); this.onCardDown(c.id, e); });
       this.ovenEl.appendChild(card);
       this.cards.set(c.id, card);
@@ -160,6 +162,8 @@ export class Hud {
     this.el.classList.toggle('portrait', p);
     // em pé o forno vai para baixo da tela; deitado, fica ao lado do pote de açúcar
     if (p && this.ovenEl.parentElement !== this.el) this.el.appendChild(this.ovenEl);
+    const n = this.ovenEl.querySelectorAll('.card:not([hidden])').length;
+    if (p) this.ovenEl.style.setProperty('--w', `min(13.4vw, 68px, calc((100vw - 34px) / ${Math.max(1, n)} - 6px))`); else this.ovenEl.style.removeProperty('--w');
     if (!p && this.ovenEl.parentElement === this.el) (this.el.querySelector('.tl') as HTMLElement).appendChild(this.ovenEl);
   }
   /** fração da tela coberta pela HUD (para a câmera enquadrar o tabuleiro no resto) */
@@ -214,7 +218,7 @@ export class Hud {
     for (const c of b.cards) {
       const el = this.cards.get(c.id)!;
       const img = el.querySelector('img') as HTMLImageElement;
-      if (!img.getAttribute('src')) { const t = this.thumb(c.id); if (t) img.src = t; }
+      if (img.dataset.ok !== '1') { const t = this.thumb(c.id); if (t) { img.src = t; img.dataset.ok = '1'; } }
       const bake = el.querySelector('.bake') as HTMLElement;
       const u = c.cd > 0 ? c.cd / c.bake : 0;
       bake.style.transform = `scaleY(${u})`;
