@@ -58,7 +58,7 @@ async function boot() {
     else app.map();
     return;
   }
-  if (p.has('cine')) { await app.screens.gate(); const { audio } = await import('./audio'); await audio.unlock(); await app.playIntro(); app.menu(); return; }
+  if (p.has('cine')) { await app.screens.gate(); const { audio } = await import('./audio'); await audio.unlock(); if (p.get('cine') === 'world2') await app.playWorldCine('world2'); else await app.playIntro(); app.menu(); return; }
   await app.boot(p.has('skip'));
 }
 
