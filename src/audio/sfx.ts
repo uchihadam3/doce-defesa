@@ -1788,4 +1788,161 @@ export const SFX: Record<SfxId, SfxDef> = {
       return done(warm(o, 3000));
     },
   },
+
+  // ───────────────────────────── World 4 — "Bosque de Algodão-Doce" (night) ─────────────────────────────
+  // Hushed and dreamy: celesta, music box, soft breathy noises — nothing wakes the baby.
+
+  star_shoot: {
+    gain: 0.36, vary: 0.05, variants: 3, limit: 5, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // a soft rising "fwiii" + a celesta twinkle
+      tone(o, 0, 0.3, glide(500, 1100, 0.25), E.hump(0.3, 0.3), { wave: 'tri', lp: 1800, gain: 0.4 });
+      noise(o, 0, 0.3, E.hump(0.3, 0.3), { type: 'bp', f: glide(1200, 2600, 0.3), q: 1.4, gain: 0.3 });
+      note(o, 0.05, 'celesta', [84, 88, 91][Math.floor(Math.random() * 3)], 0.4, 0.5);
+      return done(warm(o, 4800));
+    },
+  },
+  star_land: {
+    gain: 0.4, vary: 0.05, variants: 3, limit: 5, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(0.9);
+      tone(o, 0, 0.14, settle(220, 110, 0.03), E.perc(0.001, 0.05), { gain: 0.5 });
+      noise(o, 0, 0.12, E.perc(0.001, 0.03), { type: 'bp', f: 1400, q: 0.9, gain: 0.4, color: 'pink' });
+      for (const [t, m] of [[0.02, 79], [0.08, 84], [0.15, 88]] as [number, number][]) note(o, t, 'celesta', m, 0.3, 0.6);
+      return done(warm(o, 4800));
+    },
+  },
+  yawn: {
+    gain: 0.42, vary: 0.04, variants: 2, limit: 2, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(1.4);
+      // a big cute meringue yawn "aaaah-mm" falling, then a music-box lullaby fragment
+      voice(o, 0, 0.9, (t) => 330 * Math.pow(0.6, t / 0.9) * (1 + 0.02 * Math.sin(2 * Math.PI * 5 * t)), E.hump(0.9, 0.3, 1), (t) => lerpV(VOW.a, VOW.o, clamp(t / 0.8, 0, 1)), { gain: 0.6, breath: 0.25 });
+      noise(o, 0, 0.9, E.hump(0.9, 0.35), { type: 'lp', f: 1200, gain: 0.15, color: 'pink' });
+      for (const [t, m] of [[0.8, 76], [1.0, 72], [1.2, 69]] as [number, number][]) note(o, t, 'mbox', m, 0.35);
+      return done(warm(o, 4200));
+    },
+  },
+  hypno: {
+    gain: 0.4, vary: 0.03, variants: 2, limit: 2, rev: 0.35, lazy: true,
+    render: () => {
+      const o = buf(1.3);
+      // a wobbly "uuuuu" spiral: vibrato tone circling + a slow glissando of celesta
+      tone(o, 0, 1.2, (t) => 440 * (1 + 0.06 * Math.sin(2 * Math.PI * (6 + t * 6) * t)), E.hump(1.2, 0.3), { h: [1, 0.3, 0.1], lp: 1600, gain: 0.5 });
+      tone(o, 0, 1.2, (t) => 660 * (1 + 0.06 * Math.sin(2 * Math.PI * (6 + t * 6) * t + 1)), E.hump(1.2, 0.4), { lp: 1800, gain: 0.25 });
+      for (let k = 0; k < 6; k++) note(o, 0.1 + k * 0.14, 'celesta', 84 - k * 2, 0.22, 0.4);
+      return done(warm(o, 4200));
+    },
+  },
+  snuff: {
+    gain: 0.4, vary: 0.06, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // "pff" — the candle goes out, a tiny sad sizzle
+      noise(o, 0, 0.3, E.perc(0.01, 0.08), { type: 'bp', f: glide(1600, 600, 0.25), q: 0.8, gain: 0.8, color: 'pink' });
+      noise(o, 0.05, 0.45, E.hump(0.45, 0.2), { type: 'lp', f: 800, gain: 0.2, color: 'pink' });
+      tone(o, 0.12, 0.3, glide(500, 300, 0.3), E.hump(0.3, 0.2), { wave: 'tri', lp: 1200, gain: 0.18 });
+      return done(warm(o, 4200));
+    },
+  },
+  moth_flutter: {
+    gain: 0.3, vary: 0.06, variants: 2, limit: 2, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.9);
+      // soft dusty wing beats
+      for (let k = 0; k < 9; k++) noise(o, k * 0.085, 0.07, E.hump(0.07, 0.4), { type: 'bp', f: 700 + Math.random() * 300, q: 0.9, gain: 0.5 * (0.6 + 0.4 * Math.sin((k / 8) * Math.PI)), color: 'pink' });
+      return done(warm(o, 3200));
+    },
+  },
+  web_wrap: {
+    gain: 0.38, vary: 0.05, variants: 2, limit: 3, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.8);
+      // silky zip-zip-zip as the spiderling spins the thread
+      for (let k = 0; k < 4; k++) noise(o, k * 0.13, 0.11, E.hump(0.11, 0.6), { type: 'bp', f: glide(1500, 2600, 0.11), q: 2, gain: 0.5 });
+      note(o, 0.5, 'celesta', 81, 0.25, 0.4);
+      return done(warm(o, 4600));
+    },
+  },
+  spider_drop: {
+    gain: 0.34, vary: 0.06, variants: 2, limit: 3, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.7);
+      // a falling "bwoooop" on a thread + boing of the silk
+      tone(o, 0, 0.5, glide(900, 300, 0.45), E.hump(0.5, 0.3), { h: [1, 0.25], lp: 1600, gain: 0.45 });
+      tone(o, 0.45, 0.2, (t) => 260 * (1 + 0.1 * Math.exp(-t / 0.05) * Math.sin(2 * Math.PI * 30 * t)), E.perc(0.003, 0.08), { gain: 0.35 });
+      return done(warm(o, 3800));
+    },
+  },
+  web_wall: {
+    gain: 0.4, vary: 0.04, variants: 2, limit: 2, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(1.0);
+      // stretchy strings being strung: plucks in a whole-tone run + silk shimmer
+      for (const [t, m] of [[0, 62], [0.1, 64], [0.2, 66], [0.3, 68], [0.4, 70]] as [number, number][]) note(o, t, 'harp', m, 0.35);
+      noise(o, 0, 0.7, E.hump(0.7, 0.4), { type: 'bp', f: 2200, q: 1.5, gain: 0.12 });
+      return done(warm(o, 4600));
+    },
+  },
+  web_break: {
+    gain: 0.4, vary: 0.06, variants: 2, limit: 3, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      for (let k = 0; k < 4; k++) note(o, k * 0.04, 'pizz', 72 - k * 5, 0.35);
+      noise(o, 0, 0.2, E.perc(0.001, 0.05), { type: 'bp', f: 1800, q: 1, gain: 0.3 });
+      return done(warm(o, 4600));
+    },
+  },
+  moon_on: {
+    gain: 0.3, vary: 0.02, variants: 1, limit: 1, rev: 0.5, lazy: true, heavy: true,
+    render: () => {
+      const o = buf(2.2);
+      // the moon peeks out: a soft choir swell + music-box sparkle
+      for (const m of [64, 68, 71]) held(o, 0, 'choir', m, 0.28, 1.8, 0.9);
+      for (const [t, m] of [[0.3, 83], [0.6, 88], [0.9, 91]] as [number, number][]) note(o, t, 'mbox', m, 0.3);
+      return done(warm(o, 4200));
+    },
+  },
+  moon_off: {
+    gain: 0.3, vary: 0.02, variants: 1, limit: 1, rev: 0.45, lazy: true,
+    render: () => {
+      const o = buf(1.6);
+      for (const m of [57, 60, 64]) held(o, 0, 'strings', m, 0.25, 1.3, 0.7);
+      noise(o, 0, 1.2, E.hump(1.2, 0.3), { type: 'lp', f: 600, gain: 0.25, color: 'brown' });
+      return done(warm(o, 3600));
+    },
+  },
+  lua_power: {
+    heavy: true, gain: 0.55, rev: 0.5, limit: 1, lazy: true,
+    render: () => {
+      const o = buf(2.6);
+      // the full moon rises: a slow harp glissando into a bright warm chord and a soft "bong"
+      for (let k = 0; k < 12; k++) note(o, k * 0.07, 'harp', 55 + k * 2 + (k % 3 === 2 ? 1 : 0), 0.3);
+      for (const m of [64, 67, 72, 76]) held(o, 0.9, 'choir', m, 0.3, 1.5, 0.8);
+      partials(o, 1.0, 220, [[1, 1, 1.0], [2.01, 0.4, 0.7], [3.02, 0.2, 0.5]], 0.5);
+      for (const [t, m] of [[1.0, 88], [1.15, 91], [1.3, 96]] as [number, number][]) note(o, t, 'celesta', m, 0.3, 0.6);
+      return done(warm(o, 4600));
+    },
+  },
+  aranha_laugh: {
+    gain: 0.45, vary: 0.04, variants: 2, limit: 1, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(1.3);
+      // a grandmotherly sly cackle "hi-hi-hi-hiii"
+      for (let k = 0; k < 4; k++) { const f0 = 300 + k * 30; voice(o, k * 0.18, k === 3 ? 0.45 : 0.14, (t) => f0 * (1 - t * 0.3), E.hump(k === 3 ? 0.45 : 0.14, 0.3, 1), VOW.i, { gain: 0.55, breath: 0.15 }); }
+      note(o, 0.75, 'pizz', 50, 0.4); note(o, 0.95, 'pizz', 49, 0.35);
+      return done(warm(o, 4000));
+    },
+  },
+  owl_hoot: {
+    gain: 0.25, vary: 0.05, variants: 2, limit: 1, rev: 0.45, lazy: true,
+    render: () => {
+      const o = buf(1.4);
+      // "hu-huuu" far away in the grove
+      for (const [t, d, f] of [[0, 0.22, 380], [0.35, 0.6, 360]] as [number, number, number][]) tone(o, t, d, (x) => f * (1 - 0.06 * x / d), E.hump(d, 0.3), { h: [1, 0.15], lp: 900, gain: 0.6 });
+      noise(o, 0, 1, E.hump(1, 0.4), { type: 'lp', f: 500, gain: 0.08, color: 'pink' });
+      return done(warm(o, 3000));
+    },
+  },
 };

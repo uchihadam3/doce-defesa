@@ -14,6 +14,7 @@ import { add, cached, glossy, group, MAT, R, SPH, std, V3, damp } from './kit';
 import { RoundedBox } from './models';
 import { buildOrchard, type Orchard } from './orchard';
 import { buildLake, type Lake } from './lake';
+import { buildGrove, type Grove } from './grove';
 
 export const colX = (c: number) => c - 4;
 export const rowZ = (r: number) => r - 2;
@@ -63,6 +64,14 @@ const LOOK3: Look = {
   env: 0.14, exposure: 1.02, tint: [1.04, 0.98, 1.0], sat: 1.1, vig: 0.72,
 };
 
+const LOOK4: Look = {
+  bg: 0x1c1a40, fog: [0x2a2450, 26, 85],
+  hemi: [0x9a9aff, 0x2a1a4a, 0.5],
+  sun: [0xc8d0ff, 1.35, -8, 9, 6],
+  rim: [0xff9ad8, 1.0, 7, 5, -9],
+  env: 0.1, exposure: 1.04, tint: [0.95, 0.96, 1.08], sat: 1.08, vig: 0.85,
+};
+
 export interface Frame { portrait: boolean; top: number; bottom: number; left: number; right: number } // margens reservadas para a interface (fração da tela)
 
 export class Stage {
@@ -83,6 +92,7 @@ export class Stage {
   private setW1 = new THREE.Group(); private boardW1 = new THREE.Group();
   private orchard: Orchard | null = null;
   private lake: Lake | null = null;
+  private grove: Grove | null = null;
   private look1!: Look;
   private ambT = 0;
   portrait = false;
@@ -257,8 +267,13 @@ export class Stage {
    * destaque e câmera continuam iguais. O pomar é montado na primeira vez que for pedido.
    */
   setWorld(n: number) {
-    const w = n === 2 ? 2 : n === 3 ? 3 : 1;
-    if (w === this.worldId && (w === 1 || (w === 2 && this.orchard) || (w === 3 && this.lake))) return;
+    const w = n === 2 ? 2 : n === 3 ? 3 : n === 4 ? 4 : 1;
+    if (w === this.worldId && (w === 1 || (w === 2 && this.orchard) || (w === 3 && this.lake) || (w === 4 && this.grove))) return;
+    if (w === 4 && !this.grove) {
+      this.grove = buildGrove();
+      this.set.add(this.grove.set);
+      this.board.add(this.grove.board);
+    }
     if (w === 2 && !this.orchard) {
       this.orchard = buildOrchard();
       this.set.add(this.orchard.set);
@@ -273,11 +288,22 @@ export class Stage {
     this.setW1.visible = this.boardW1.visible = w === 1;
     if (this.orchard) this.orchard.set.visible = this.orchard.board.visible = w === 2;
     if (this.lake) this.lake.set.visible = this.lake.board.visible = w === 3;
-    this.applyLook(w === 3 ? LOOK3 : w === 2 ? LOOK2 : this.look1);
+    if (this.grove) this.grove.set.visible = this.grove.board.visible = w === 4;
+    this.applyLook(w === 4 ? LOOK4 : w === 3 ? LOOK3 : w === 2 ? LOOK2 : this.look1);
+    this.moonV = -1; this.setMoon(0);
     // a sombra do sol baixo é mais comprida: um pouco mais de folga na caixa da sombra
     Object.assign(this.sun.shadow.camera, w >= 2 ? { left: -12, right: 12, top: 9, bottom: -9, near: 2, far: 40 } : { left: -10, right: 10, top: 8, bottom: -8, near: 2, far: 34 });
     this.sun.shadow.camera.updateProjectionMatrix();
     this.setLanes(this.openLanes);
+  }
+  /** Mundo 4: a lua (0 escondida … 1 cheia) clareia o bosque */
+  private moonV = 0;
+  setMoon(v: number) {
+    if (this.worldId !== 4 || Math.abs(v - this.moonV) < 0.002) return;
+    this.moonV = v;
+    this.grove?.setMoon(v);
+    this.hemi.intensity = LOOK4.hemi[2] * (1 + v * 0.7);
+    this.sun.intensity = LOOK4.sun[1] * (1 + v * 0.8);
   }
   /** Mundo 3: faixas de calda (os quadradinhos da barra derretem) */
   setLiquid(rows: number[]) { this.lake?.setLiquid(this.worldId === 3 ? rows : []); }
@@ -303,6 +329,7 @@ export class Stage {
     this.watchPerf(dt);
     if (this.orchard && this.worldId === 2 && this.set.visible) { this.ambT += dt; this.orchard.tick(Math.min(dt, 0.05), this.ambT); }
     if (this.lake && this.worldId === 3 && this.set.visible) { this.ambT += dt; this.lake.tick(Math.min(dt, 0.05), this.ambT); }
+    if (this.grove && this.worldId === 4 && this.set.visible) { this.ambT += dt; this.grove.tick(Math.min(dt, 0.05), this.ambT); }
     if (this.camMode === 'battle') {
       const p = this.parallax;
       p.x = damp(p.x, p.tx, 2.5, dt); p.y = damp(p.y, p.ty, 2.5, dt);
@@ -416,7 +443,7 @@ export class Stage {
     for (const l of this.lanes) l.removeFromParent();
     this.lanes = [];
     this.openLanes = [...open];
-    const y = this.worldId === 2 && this.orchard ? this.orchard.laneY : this.worldId === 3 && this.lake ? this.lake.laneY : 0.17;
+    const y = this.worldId === 2 && this.orchard ? this.orchard.laneY : this.worldId === 3 && this.lake ? this.lake.laneY : this.worldId === 4 && this.grove ? this.grove.laneY : 0.17;
     for (let r = 0; r < 5; r++) {
       if (open.includes(r)) continue;
       const m = add(this.board, cached('laneG', () => new THREE.PlaneGeometry(9.4, 0.98)), new THREE.MeshBasicMaterial({ color: this.worldId >= 2 ? 0x3a2410 : 0x3a1a0e, transparent: true, opacity: this.worldId >= 2 ? 0.5 : 0.42, depthWrite: false }), [0, y, rowZ(r)], { r: [-Math.PI / 2, 0, 0], cast: false, recv: false });

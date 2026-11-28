@@ -77,7 +77,10 @@ export type SfxId =
   | 'veil_find' // Cravo finds Canela's veil: tender 3-note music-box motif + sparkle
   // ── World 3 — "Lago de Chocolate" (lazy too) ──
   | 'splash' | 'boia_place' | 'churro_shoot' | 'churro_hit' | 'vespa_buzz' | 'bombom_boom'
-  | 'cannon_fire' | 'cannon_hit' | 'ship_sink' | 'beetle_bump' | 'ball_break' | 'nibble' | 'ram_bump' | 'spoon_slam' | 'choc_bubble';
+  | 'cannon_fire' | 'cannon_hit' | 'ship_sink' | 'beetle_bump' | 'ball_break' | 'nibble' | 'ram_bump' | 'spoon_slam' | 'choc_bubble'
+  // ── World 4 — "Bosque de Algodão-Doce" (night, lazy too) ──
+  | 'star_shoot' | 'star_land' | 'yawn' | 'hypno' | 'snuff' | 'moth_flutter' | 'web_wrap' | 'spider_drop' | 'web_wall' | 'web_break'
+  | 'moon_on' | 'moon_off' | 'lua_power' | 'aranha_laugh' | 'owl_hoot';
 
 export type StingerId = 'victory' | 'defeat' | 'stars' | 'level_start' | 'world_clear';
 
@@ -128,6 +131,9 @@ export const SFX_IDS: SfxId[] = [
   // World 3
   'splash', 'boia_place', 'churro_shoot', 'churro_hit', 'vespa_buzz', 'bombom_boom',
   'cannon_fire', 'cannon_hit', 'ship_sink', 'beetle_bump', 'ball_break', 'nibble', 'ram_bump', 'spoon_slam', 'choc_bubble',
+  // World 4
+  'star_shoot', 'star_land', 'yawn', 'hypno', 'snuff', 'moth_flutter', 'web_wrap', 'spider_drop', 'web_wall', 'web_break',
+  'moon_on', 'moon_off', 'lua_power', 'aranha_laugh', 'owl_hoot',
 ];
 
 export const STINGER_IDS: StingerId[] = ['victory', 'defeat', 'stars', 'level_start', 'world_clear'];
