@@ -13,12 +13,12 @@
 import { makeImpulse } from './dsp';
 import RenderWorker from './render.worker?worker&inline';
 import { INSTS, type InstId, zoneOf } from './instruments';
-import type { NoteEv, SongData } from './score';
+import { chanGain, type NoteEv, type SongData } from './score';
 import { SFX } from './sfx';
 import { type Out, runTask, type Task } from './tasks';
 import { getSong, getStinger, NEXT, type StingerKey, type TrackId } from './songs';
 import type { AudioApi, MusicId, SfxId, StingerId } from './types';
-import { clamp, report, smooth } from './util';
+import { clamp, report } from './util';
 
 const LOOKAHEAD = 0.32;
 const TICK_MS = 45;
@@ -351,8 +351,6 @@ interface Strip {
   target: number;
 }
 
-const layerGain = (I: number, layer: number): number => (layer <= 0 ? 1 : smooth((I - (layer - 0.3)) / 0.3));
-
 /** One playing song (or stinger): channel strips + lookahead note scheduling. */
 class Player {
   readonly out: GainNode;
@@ -420,7 +418,7 @@ class Player {
     const ctx = this.E.ctx!;
     const t = ctx.currentTime;
     this.song.channels.forEach((c, i) => {
-      const v = c.vol * layerGain(I, c.layer);
+      const v = c.vol * chanGain(I, c);
       const s = this.strips[i];
       s.target = v;
       s.g.gain.cancelScheduledValues(t);

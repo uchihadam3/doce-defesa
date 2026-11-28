@@ -81,12 +81,19 @@ export class App {
   }
 
   /** o tabuleiro decorado e vivo atrás dos menus */
+  /** troca o cenário 3D para o mundo (cozinha no 1, pomar no 2…) */
+  setWorld(n: number) { (this.stage as unknown as { setWorld?: (n: number) => void }).setWorld?.(n); }
+  worldOf(id: string | undefined) { return LEVEL_BY_ID.get(id ?? '1-1')?.world ?? 1; }
+
   showBackdrop() {
     if (this.backdrop) return;
-    const b = new Battle({ level: '1-5', loadout: [...CARD_ORDER], seed: 7 });
+    const w = this.worldOf(this.save?.current);
+    this.setWorld(w);
+    const b = new Battle({ level: w >= 2 ? '2-5' : '1-5', loadout: [...CARD_ORDER], seed: 7 });
     const place = (id: SweetId, r: number, c: number) => { b.sugar = 9999; b.cards.forEach((x) => (x.cd = 0)); b.place(id, r, c); };
     place('algodao', 0, 0); place('cupcake', 0, 2); place('paoDeMel', 1, 5); place('cupcake', 1, 1); place('beijinho', 2, 3); place('brigadeiro', 3, 4);
     place('algodao', 3, 0); place('cupcake', 4, 2); place('brigadeiro', 2, 6); place('beijinho', 2, 6); place('cupcake', 2, 1);
+    if (w >= 2) { place('pipoqueira', 3, 2); place('jujuba', 4, 5); place('limao', 0, 7); place('pacoca', 4, 6); }
     b.events.length = 0;
     this.backdrop = new BattleView(this.stage, b, this.save?.hats ?? {});
     this.backdrop.cake.canela.root.visible = true;
@@ -158,6 +165,20 @@ export class App {
     this.map();
   }
 
+  /** a cutscene de chegada a um mundo novo */
+  async playWorldCine(name: string) {
+    this.cine = true;
+    this.hideBackdrop();
+    this.screens.clear();
+    try {
+      if (name === 'world2') { const m = await import('./cutscenes/world2'); this.setWorld(2); await m.playWorld2(this.stage, this.root); }
+    } catch (e) { console.warn(e); }
+    this.stage.perfHold = false;
+    this.root.querySelectorAll('.cine').forEach((el) => el.remove());
+    this.cine = false;
+    this.stage.camMode = 'free';
+  }
+
   async playIntro() {
     this.cine = true;
     this.hideBackdrop();
@@ -184,9 +205,21 @@ export class App {
     });
   }
 
-  levelCard(id: string) {
+  async levelCard(id: string) {
     const s = this.save!;
     const lv = LEVEL_BY_ID.get(id)!;
+    if (lv.cine && !s.flags['cine:' + lv.cine]) {
+      await this.playWorldCine(lv.cine);
+      s.flags['cine:' + lv.cine] = true;
+      this.persist();
+    }
+    if (this.worldOf(this.backdrop ? s.current : id) !== lv.world || !this.backdrop) { this.hideBackdrop(); s.current = id; this.showBackdrop(); }
+    if (lv.spatula && !s.flags['tool:spatula']) {
+      s.flags['tool:spatula'] = true;
+      this.persist();
+      const sc = this.screens as unknown as { newTool?: () => Promise<void> };
+      if (sc.newTool) await sc.newTool();
+    }
     this.screens.levelCard(lv, s, {
       start: (loadout) => { s.loadout = loadout; this.persist(); this.play(id, loadout); },
       back: () => this.map(),
@@ -223,6 +256,7 @@ export class App {
     this.screens.clear();
     this.hideBackdrop();
     this.battle?.dispose();
+    this.setWorld(lv.world);
     this.playStart = performance.now();
     this.battle = new BattleScene(this.stage, this.root, lv, loadout.length ? loadout : lv.cards.filter((c) => s.unlocked.includes(c)), {
       screens: this.screens,
@@ -244,7 +278,9 @@ export class App {
     const prevStars = prev?.stars ?? 0;
     let coins = 0;
     let unlock: SweetId | undefined;
+    let unlock2: SweetId | undefined;
     let unlockPower = false;
+    let powerKind: 'granulado' | 'tamandua' = 'granulado';
     if (r.win) {
       const first = !prev || prev.stars === 0;
       coins = Math.round(lv.coins * (first ? COINS.firstClear : COINS.replay)) + Math.max(0, r.stars - prevStars) * COINS.star;
@@ -252,14 +288,16 @@ export class App {
       s.coins += coins;
       s.coinsEarned += coins;
       if (lv.unlock && !s.unlocked.includes(lv.unlock)) { s.unlocked.push(lv.unlock); unlock = lv.unlock; }
+      if (lv.unlock2 && !s.unlocked.includes(lv.unlock2)) { s.unlocked.push(lv.unlock2); unlock2 = lv.unlock2; }
       if (lv.unlockPower && !s.power) { s.power = true; unlockPower = true; }
+      if (lv.unlockTamandua && !s.tamandua) { s.tamandua = true; unlockPower = true; powerKind = 'tamandua'; }
       const next = LEVELS[LEVELS.findIndex((l) => l.id === id) + 1];
       if (next) s.current = next.id;
     }
     this.persist();
     const next = LEVELS[LEVELS.findIndex((l) => l.id === id) + 1];
     const showResult = () => this.screens.result(
-      { win: r.win, stars: r.stars, prevStars, coins, objText: lv.objective.text, objDone: r.obj, whole: r.whole, unlock, unlockPower, levelName: `${lv.world}-${lv.index} · ${lv.name}` },
+      { win: r.win, stars: r.stars, prevStars, coins, objText: lv.objective.text, objDone: r.obj, whole: r.whole, unlock, unlock2, unlockPower, powerKind, levelName: `${lv.world}-${lv.index} · ${lv.name}` } as Parameters<Screens['result']>[0],
       {
         next: r.win && next ? () => { this.endBattle(); this.levelCard(next.id); } : undefined,
         retry: () => { this.endBattle(); this.play(id, loadout); },
@@ -268,8 +306,13 @@ export class App {
       },
     );
     if (r.win) audio.stinger('stars', { count: r.stars });
-    if (unlock) void this.screens.newSweet(unlock).then(() => { showResult(); });
-    else showResult();
+    const sc = this.screens as unknown as { newPower?: (k: string) => Promise<void> };
+    void (async () => {
+      if (unlock) await this.screens.newSweet(unlock);
+      if (unlock2) await this.screens.newSweet(unlock2);
+      if (unlockPower && powerKind === 'tamandua' && sc.newPower) await sc.newPower('tamandua');
+      showResult();
+    })();
     if (r.win && lv.boss) audio.stinger('world_clear');
     void SWEETS;
   }

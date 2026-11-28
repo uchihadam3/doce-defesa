@@ -5,7 +5,7 @@
  */
 import type { InstId } from './instruments';
 import { bassNote, type Chord, type ChordSpan, chordAt, type MelNote, voice } from './theory';
-import { clamp, rng } from './util';
+import { clamp, rng, smooth } from './util';
 
 export interface NoteEv {
   t: number; // beats from section start
@@ -24,6 +24,15 @@ export interface ChannelDef {
   rev: number;
   /** intensity at which this channel is fully in (0 = always) */
   layer: number;
+  /** intensity at which this channel has fully faded out again (1 = gone at full intensity); undefined = never */
+  out?: number;
+}
+
+/** Mixer gain of a channel at intensity I: fades in over 0.3 below `layer`, out over 0.3 below `out`. */
+export function chanGain(I: number, c: { layer: number; out?: number }): number {
+  const fin = c.layer <= 0 ? 1 : smooth((I - (c.layer - 0.3)) / 0.3);
+  const fout = c.out === undefined ? 1 : 1 - smooth((I - (c.out - 0.3)) / 0.3);
+  return fin * fout;
 }
 
 export interface SongData {
@@ -73,8 +82,8 @@ export class Song {
     this.rnd = rng(seed);
   }
 
-  ch(name: string, inst: InstId, o: { vol?: number; pan?: number; rev?: number; layer?: number } = {}): number {
-    this.channels.push({ name, inst, vol: o.vol ?? 0.7, pan: o.pan ?? 0, rev: o.rev ?? 0.25, layer: o.layer ?? 0 });
+  ch(name: string, inst: InstId, o: { vol?: number; pan?: number; rev?: number; layer?: number; out?: number } = {}): number {
+    this.channels.push({ name, inst, vol: o.vol ?? 0.7, pan: o.pan ?? 0, rev: o.rev ?? 0.25, layer: o.layer ?? 0, out: o.out });
     return this.channels.length - 1;
   }
 
@@ -249,7 +258,7 @@ function approach(target: number, r: () => number): number {
   return target + (r() < 0.5 ? -1 : r() < 0.5 ? 2 : -2);
 }
 
-export type BassStyle = 'bossa' | 'choro' | 'march' | 'walk2' | 'sneak';
+export type BassStyle = 'bossa' | 'choro' | 'march' | 'walk2' | 'sneak' | 'baiao';
 
 /** Bass lines in several Brazilian / comic styles. */
 export function bassLine(s: Song, ch: number, spans: ChordSpan[], style: BassStyle, o: { lo: number; v?: number; bpb?: number } = { lo: 36 }): void {
@@ -316,6 +325,22 @@ export function bassLine(s: Song, ch: number, spans: ChordSpan[], style: BassSty
             } else s.note(ch, T + 2, 1.8, f5, v * 0.8);
           }
           break;
+        case 'baiao': {
+          // the baião cell, twice a bar: root (dotted 8th) + root 16th tied into beat 2, then the
+          // fifth; the second cell answers with the octave and walks into the next chord
+          const oct = root + 12 <= o.lo + 19 ? root + 12 : root;
+          for (let h = 0; h + 1 < len + 1e-6 && h < 4; h += 2) {
+            const T2 = T + h;
+            const second = h === 2;
+            s.note(ch, T2, 0.62, root, v * (second ? 0.9 : 1));
+            s.note(ch, T2 + 0.75, 0.3, second ? oct : root, v * 0.62);
+            if (second && last && r() < 0.7) {
+              s.note(ch, T2 + 1, 0.45, f5, v * 0.78);
+              s.note(ch, T2 + 1.5, 0.45, approach(nextRoot, r), v * 0.66);
+            } else s.note(ch, T2 + 1, 0.9, f5, v * 0.8);
+          }
+          break;
+        }
         case 'sneak':
           // staccato tiptoe on 1 and 3 with a chromatic neighbour
           s.note(ch, T, 0.35, root, v);

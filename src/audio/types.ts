@@ -11,7 +11,13 @@ export type MusicId =
   | 'cine_danger' // cutscene: ants invade, sneaky pizzicato tension that rises
   | 'cine_sad' // cutscene: Canela is carried away, minor version of the love theme
   | 'cine_hope' // cutscene: Cravo decides to go after her, building, hopeful, brave
-  | 'credits'; // end/credits: full warm arrangement of the main theme
+  | 'credits' // end/credits: full warm arrangement of the main theme
+  // World 2 — "Pomar Cristalizado" (grandma's orchard at dawn)
+  | 'battle2' // World 2 battle: bright baião / forró pé-de-serra (zabumba, triangle, sanfona), intensity layers
+  | 'boss2' // World 2 boss (Dona Lagarta): sly chromatic 3/4 crawl that turns into the Borboleta-Rainha's airy waltz at intensity 1
+  | 'cine_orchard' // cutscene: dawn over the crystal orchard, the main theme on flute then sanfona
+  | 'cine_friend' // cutscene: Canela befriends the ant princess (music box, pizzicato, clarinet)
+  | 'cine_lagarta'; // cutscene: comic-ominous reveal of Dona Lagarta munching (low reeds, crunches)
 
 export type SfxId =
   // UI
@@ -35,7 +41,35 @@ export type SfxId =
   // story / cinematic
   | 'studio_logo' // Uchihadam Production intro (~5s): whoosh, embers, fire roar into a low gong
   | 'title_reveal' // Doce Defesa logo reveal (~3s): sugary sparkle glissando + bright chime + soft pop
-  | 'whoosh' | 'sparkle' | 'heart_pop' | 'door_creak' | 'moon_chime' | 'tiny_steps' | 'gasp' | 'thud' | 'magic';
+  | 'whoosh' | 'sparkle' | 'heart_pop' | 'door_creak' | 'moon_chime' | 'tiny_steps' | 'gasp' | 'thud' | 'magic'
+  // ── World 2 (rendered lazily: when a World-2 track starts, or on first use) ──
+  // sweets
+  | 'pop_shoot' // popcorn kettle: lid rattle + 2–3 soft pops
+  | 'pop_land' // popcorn hits: crunchy pop burst
+  | 'boing' // jujuba trampoline: rubbery pitched boing
+  | 'lemon_spray' // zesty mist hiss (short, soft)
+  | 'crumble' // paçoca crumbling
+  | 'crumb_trap' // sticky crunch: an ant gets stuck in paçoca crumbs
+  | 'spatula_lift' | 'spatula_drop' // the spatula tool: scrape + lift / soft thunk + sparkle
+  // ants & critters
+  | 'lemon_dodge' // little "eek" + scurry (an ant changes lane)
+  | 'leaf_block' | 'leaf_drop' // leaf shield: papery thwap / leaf falls off
+  | 'cricket_jump' | 'cricket_chirp' // grilo: chirp + spring hop / quiet ambient chirp
+  | 'soldier_shove' // ant soldier shoves a sweet: oomph + slide
+  | 'scout_dash' // batedora: quick skitter whoosh
+  | 'trail_scent' // soft sparkly zip: a speed trail appears
+  | 'tamandua_call' | 'tamandua_lick' // anteater: playful snuffle-whistle / long slurpy tongue sweep (~1 s)
+  // boss: Dona Lagarta → casulo → Borboleta-Rainha
+  | 'munch' // cartoon crunchy chomps (~1.5 s)
+  | 'cocoon' // silk wrapping + hardening shimmer (~1.5 s)
+  | 'cocoon_hatch' // cracking + magical bloom
+  | 'butterfly_flap' // soft wing whooshes (~1 s)
+  | 'butterfly_pollen' // sparkly pollen dust
+  | 'lagarta_laugh' // greedy musical giggle
+  // story / scene
+  | 'bird_morning' // 2–3 gentle bird calls
+  | 'branch_rustle'
+  | 'veil_find'; // Cravo finds Canela's veil: tender 3-note music-box motif + sparkle
 
 export type StingerId = 'victory' | 'defeat' | 'stars' | 'level_start' | 'world_clear';
 
@@ -57,7 +91,10 @@ export interface AudioApi {
   setPaused(p: boolean): void;
 }
 
-export const MUSIC_IDS: MusicId[] = ['menu', 'map', 'shop', 'battle1', 'boss1', 'cine_wonder', 'cine_love', 'cine_danger', 'cine_sad', 'cine_hope', 'credits'];
+export const MUSIC_IDS: MusicId[] = [
+  'menu', 'map', 'shop', 'battle1', 'boss1', 'cine_wonder', 'cine_love', 'cine_danger', 'cine_sad', 'cine_hope', 'credits',
+  'battle2', 'boss2', 'cine_orchard', 'cine_friend', 'cine_lagarta',
+];
 
 export const SFX_IDS: SfxId[] = [
   'ui_hover', 'ui_click', 'ui_back', 'ui_open', 'ui_close', 'ui_buy', 'ui_deny', 'ui_tab', 'ui_toggle',
@@ -73,6 +110,12 @@ export const SFX_IDS: SfxId[] = [
   'wave_bell', 'final_bell', 'new_enemy', 'countdown',
   'studio_logo', 'title_reveal',
   'whoosh', 'sparkle', 'heart_pop', 'door_creak', 'moon_chime', 'tiny_steps', 'gasp', 'thud', 'magic',
+  // World 2
+  'pop_shoot', 'pop_land', 'boing', 'lemon_spray', 'crumble', 'crumb_trap', 'spatula_lift', 'spatula_drop',
+  'lemon_dodge', 'leaf_block', 'leaf_drop', 'cricket_jump', 'cricket_chirp', 'soldier_shove', 'scout_dash', 'trail_scent',
+  'tamandua_call', 'tamandua_lick',
+  'munch', 'cocoon', 'cocoon_hatch', 'butterfly_flap', 'butterfly_pollen', 'lagarta_laugh',
+  'bird_morning', 'branch_rustle', 'veil_find',
 ];
 
 export const STINGER_IDS: StingerId[] = ['victory', 'defeat', 'stars', 'level_start', 'world_clear'];

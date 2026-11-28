@@ -3,7 +3,7 @@
  * No celular em pé, as cartas ficam embaixo; deitado ou no PC, ficam em cima.
  */
 import type { Battle } from '../sim/battle';
-import { SWEETS, type SweetId } from '../data/defs';
+import { ANTS, SWEETS, type SweetId } from '../data/defs';
 
 const CSS = `
 .hud{position:absolute;inset:0;pointer-events:none;font-family:Fredoka,'Trebuchet MS',sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
@@ -50,6 +50,12 @@ const CSS = `
 .hud .power.ready{animation:pulse 1s infinite}
 .hud .power.aim{box-shadow:0 0 0 4px #fff,0 0 24px #ffd36b}
 .hud .power[hidden]{display:none}
+.hud .power.tam b{background:radial-gradient(circle at 35% 30%,#fff 0,#e8f6d8 30%,#8fd48a 75%);color:#2a5a2a}
+.hud .power.tam b::before{background:repeating-conic-gradient(#c88a5a 0 10deg,#e8b88a 10deg 20deg);opacity:.25}
+.hud .card.tool{background:linear-gradient(#eef8f2,#cfe8dc);box-shadow:0 3px 0 #7fa894}
+.hud .card.tool svg{width:calc(var(--w) - 14px);height:calc(var(--w) - 10px);position:relative;z-index:1}
+.hud .card.tool.on{transform:translateY(-6px) scale(1.05);box-shadow:0 3px 0 #7fa894,0 0 0 3px #8fe3b0,0 0 18px rgba(143,227,176,.9)}
+.hud .card.tool[hidden]{display:none}
 @keyframes pulse{50%{transform:scale(1.08)}}
 .hud .banner{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%) scale(.6);opacity:0;text-align:center;pointer-events:none;transition:none}
 .hud .banner.show{animation:banner 2.4s cubic-bezier(.2,1.4,.4,1) forwards}
@@ -90,7 +96,7 @@ const ICON = {
 let injected = false;
 export class Hud {
   el: HTMLElement;
-  sugarEl: HTMLElement; ovenEl: HTMLElement; recipeEl: HTMLElement; slicesEl: HTMLElement; powerEl: HTMLButtonElement; bannerEl: HTMLElement; toastEl: HTMLElement; dragEl: HTMLImageElement; hintEl: HTMLElement; bossEl: HTMLElement; speedEl: HTMLButtonElement;
+  sugarEl: HTMLElement; ovenEl: HTMLElement; recipeEl: HTMLElement; slicesEl: HTMLElement; powerEl: HTMLButtonElement; bannerEl: HTMLElement; toastEl: HTMLElement; dragEl: HTMLImageElement; hintEl: HTMLElement; bossEl: HTMLElement; speedEl: HTMLButtonElement; spatulaEl!: HTMLElement;
   cards = new Map<SweetId, HTMLElement>();
   selected: SweetId | null = null;
   private lastSugar = -1;
@@ -100,6 +106,7 @@ export class Hud {
   onSpeed = () => {};
   onPower = () => {};
   onCardDown: (id: SweetId, e: PointerEvent) => void = () => {};
+  onSpatula = () => {};
 
   constructor(root: HTMLElement, public b: Battle, public thumb: (id: string) => string) {
     if (!injected) { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); injected = true; }
@@ -110,7 +117,7 @@ export class Hud {
       <div class="tr"><div class="recipe"></div><button class="btn speed" aria-label="Velocidade">${ICON.fast}</button><button class="btn pause" aria-label="Pausar">${ICON.pause}</button></div>
       <div class="bl"><div class="pill cake"><span>Bolo</span><span class="slices"></span></div></div>
       <div class="boss"><b>Sargento Colherada</b><div class="bar"><i></i></div></div>
-      <button class="power" hidden aria-label="Chuva de Granulado"><b>Chuva de<br>Granulado</b></button>
+      <button class="power" hidden aria-label="Poder"><b>Chuva de<br>Granulado</b></button>
       <div class="banner"><h2></h2><p></p></div>
       <div class="toast" role="status"></div>
       <img class="drag" alt="">
@@ -130,6 +137,15 @@ export class Hud {
       this.ovenEl.appendChild(card);
       this.cards.set(c.id, card);
     }
+    const sp = document.createElement('div');
+    sp.className = 'card tool';
+    sp.title = 'Espátula: mude um doce de lugar';
+    sp.innerHTML = `<svg viewBox="0 0 40 54"><rect x="17" y="27" width="6" height="24" rx="3" fill="#b07a4a"/><rect x="9" y="3" width="22" height="26" rx="6" fill="#c8d8e4" stroke="#5a7a8a" stroke-width="2"/><path d="M14 9h12M14 14h12M14 19h12" stroke="#8aa4b4" stroke-width="1.5"/></svg><span>Espátula</span><div class="bake"></div>`;
+    sp.addEventListener('pointerdown', (e) => { e.preventDefault(); this.onSpatula(); });
+    sp.hidden = !b.level.spatula;
+    this.ovenEl.appendChild(sp);
+    this.spatulaEl = sp;
+    if (b.powerKind === 'tamandua') { this.powerEl.classList.add('tam'); (this.powerEl.querySelector('b') as HTMLElement).innerHTML = 'Tamanduá!'; this.powerEl.setAttribute('aria-label', 'Tamanduá'); }
     this.recipeEl.innerHTML = b.level.steps.map((s, i) => `<div class="st ${s.final ? 'fin' : ''}" data-i="${i}"><i></i><span>${s.name}</span></div>`).join('');
     this.slicesEl.innerHTML = b.slices.map(() => '<i></i>').join('');
     q<HTMLButtonElement>('.pause').addEventListener('click', () => this.onPause());
@@ -217,6 +233,10 @@ export class Hud {
     }
     const sl = this.slicesEl.children;
     b.slices.forEach((x, i) => { (sl[i] as HTMLElement).className = x.state === 'lost' ? 'off' : x.state === 'carried' ? 'away' : ''; });
+    if (b.level.spatula) {
+      const u = b.spatulaCd > 0 ? b.spatulaCd / 16 : 0;
+      (this.spatulaEl.querySelector('.bake') as HTMLElement).style.transform = `scaleY(${u})`;
+    }
     if (b.power > 0) {
       const p = b.powerCharge / b.powerNeed;
       this.powerEl.style.setProperty('--p', String(Math.round(p * 100)));
@@ -224,6 +244,7 @@ export class Hud {
     }
     if (b.boss && b.boss.state !== 'gone') {
       this.bossEl.style.display = 'flex';
+      (this.bossEl.querySelector('b') as HTMLElement).textContent = ANTS[b.boss.kind].name;
       (this.bossEl.querySelector('.bar i') as HTMLElement).style.width = `${Math.max(0, (b.boss.hp / b.boss.maxHp) * 100)}%`;
     } else this.bossEl.style.display = 'none';
   }

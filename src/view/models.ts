@@ -329,7 +329,7 @@ class RoundedBox extends THREE.BufferGeometry {
 }
 export { RoundedBox };
 
-export function buildShot(kind: 'sprinkle' | 'coco') {
+export function buildShot(kind: 'sprinkle' | 'coco' | 'pop') {
   const g = new THREE.Group();
   if (kind === 'sprinkle') for (let i = 0; i < 6; i++) add(g, cached('shotS', () => new THREE.CapsuleGeometry(0.02, 0.06, 2, 6)), sprMat(SPRINKLE_COLORS[i % 5]), [R(-0.06, 0.06), R(-0.05, 0.05), R(-0.05, 0.05)], { r: [R(0, 3), R(0, 3), 0] });
   else for (let i = 0; i < 7; i++) add(g, cached('shotC', () => new THREE.BoxGeometry(0.05, 0.01, 0.025)), MAT.coco, [R(-0.07, 0.07), R(-0.05, 0.05), R(-0.05, 0.05)], { r: [R(0, 3), R(0, 3), 0] });

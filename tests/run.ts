@@ -19,9 +19,11 @@ for (const lv of LEVELS) {
   }
   const line = (['otimo', 'bom', 'medio', 'ruim'] as Skill[]).map((k) => `${k} ${res[k].win}/${N} (fatias ${(res[k].slices / N).toFixed(1)})`).join(' · ');
   console.log(`${lv.id} ${lv.name}: ${line}`);
-  ok(res.otimo.win === N, `${lv.id}: o jogador ótimo tem que vencer sempre`);
-  ok(res.bom.win >= N - 1, `${lv.id}: o jogador bom tem que vencer quase sempre`);
-  if (lv.index >= 4) ok(res.ruim.win <= N - 2, `${lv.id}: quem joga mal tem que conseguir perder`);
+  const hard = lv.boss && lv.world >= 2; // chefes a partir do mundo 2 podem pedir uma segunda tentativa
+  ok(res.otimo.win >= (hard ? N - 1 : N), `${lv.id}: o jogador ótimo tem que vencer ${hard ? 'quase ' : ''}sempre`);
+  ok(res.bom.win >= (hard ? N - 2 : N - 1), `${lv.id}: o jogador bom tem que vencer na maioria das vezes`);
+  if (lv.index >= 4 || lv.world >= 2) ok(res.ruim.win <= N - 2, `${lv.id}: quem joga mal tem que conseguir perder`);
+  if (lv.world >= 2 && lv.boss) ok(res.medio.win <= N - 2, `${lv.id}: o chefe do mundo ${lv.world} tem que exigir jogar bem`);
   else if (lv.index >= 2) ok(res.ruim.slices / N < 6, `${lv.id}: quem joga mal tem que perder fatias`);
 }
 console.log(fail ? `\n${fail} problema(s)` : '\ntudo certo');

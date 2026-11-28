@@ -13,9 +13,13 @@ export type InstId =
   // tonal
   | 'mbox' | 'celesta' | 'glock' | 'vibes' | 'marimba' | 'harp' | 'guitar' | 'cav' | 'bass' | 'pizz'
   | 'flute' | 'clar' | 'strings' | 'violin' | 'brass' | 'tuba' | 'piano' | 'bell' | 'timp' | 'agogo' | 'cuica'
+  // World 2 tonal: sanfona (accordion), viola caipira, bass clarinet, airy "ooh" choir
+  | 'sanfona' | 'viola' | 'bclar' | 'choir'
   // one-shot percussion (single zone at MIDI 60)
   | 'kick' | 'bdrum' | 'snare' | 'brush' | 'swish' | 'shaker' | 'pjingle' | 'ptum' | 'pslap' | 'rim'
-  | 'tri' | 'trim' | 'surdo' | 'cym' | 'swell' | 'wblock' | 'roll' | 'chimes';
+  | 'tri' | 'trim' | 'surdo' | 'cym' | 'swell' | 'wblock' | 'roll' | 'chimes'
+  // World 2 percussion (warm: nothing harsh above ~5 kHz): zabumba + bacalhau, triangle, ganzá, palmas, crunch
+  | 'zab' | 'zabtak' | 'triw' | 'triwm' | 'ganza' | 'clap' | 'crunch';
 
 export interface InstSpec {
   lo: number;
@@ -171,8 +175,17 @@ function flute(m: number): Rendered {
 
 /** Clarinet: odd-harmonic reed voice, warm and woody; seamless loop. */
 function clarinet(m: number): Rendered {
+  return clarinetVoice(m, { sr: 32000, reg0: 50, roll: 1800, breath: 1 });
+}
+
+/** Bass clarinet: the same reed, an octave down, darker and breathier (Dona Lagarta's voice). */
+function bassClarinet(m: number): Rendered {
+  return clarinetVoice(m, { sr: 24000, reg0: 34, roll: 1250, breath: 1.6 });
+}
+
+function clarinetVoice(m: number, o: { sr: number; reg0: number; roll: number; breath: number }): Rendered {
   const f0 = mtof(m);
-  const sr = 32000;
+  const sr = o.sr;
   const cycles = 5;
   const P = Math.max(1, Math.round((f0 * cycles) / 4.6));
   const L = P / f0;
@@ -181,11 +194,11 @@ function clarinet(m: number): Rendered {
   const le = ls + L;
   const n = Math.floor(sr * (le + 0.06));
   const out = new Float32Array(n);
-  const reg = clamp((m - 50) / 36, 0, 1);
+  const reg = clamp((m - o.reg0) / 36, 0, 1);
   const H: number[] = [];
   for (let k = 1; k <= 12 && k * f0 < Math.min(7000, sr * 0.45); k++) {
     const odd = k % 2 === 1;
-    const roll = 1 / (1 + Math.pow((k * f0) / (1800 + reg * 1200), 2));
+    const roll = 1 / (1 + Math.pow((k * f0) / (o.roll + reg * 1200), 2));
     H.push((odd ? 1 / Math.pow(k, 0.9) : 0.12 / k) * roll);
   }
   let ph = Math.random();
@@ -199,7 +212,7 @@ function clarinet(m: number): Rendered {
     if ((i & 15) === 0) dph = (f0 * Math.pow(2, (5 * ve * vib - 6 * Math.exp(-t / 0.025)) / 1200)) / sr;
     ph += dph;
     const A = (1 - Math.exp(-t / 0.035)) * (1 + 0.1 * Math.exp(-t / 0.08)) * (1 + 0.03 * ve * vib);
-    out[i] = tl(TB, ph) * A + nb.run(white()) * (0.015 + 0.08 * Math.exp(-t / 0.03));
+    out[i] = tl(TB, ph) * A + nb.run(white()) * (0.015 + 0.08 * Math.exp(-t / 0.03)) * o.breath;
   }
   makeLoop(out, sr, ls, le, 0.1);
   normalize(out, 0.9);
@@ -603,6 +616,182 @@ function chimes(): Rendered {
   return { data: out, sr };
 }
 
+// ───────────────────────────── World 2 instruments ─────────────────────────────
+
+/**
+ * Sanfona (forró accordion): three free reeds — 8', 8' a few cents sharp (the gentle "tremolo"
+ * of a pé-de-serra box) and the 16' bassoon reed — as band-limited pulses, a bellows swell at the
+ * attack and a warm reed-box filter (rolled off above ~4 kHz). Every oscillator completes whole
+ * cycles over the sustain loop, so the loop is exactly periodic.
+ */
+function sanfona(m: number): Rendered {
+  const f0 = mtof(m);
+  const sr = 32000;
+  const P = 2 * Math.max(1, Math.round((f0 * 1.2) / 2));
+  const L = P / f0;
+  const q = (f: number): number => Math.max(1, Math.round(f * L)) / L;
+  const reeds: [number, number, number][] = [
+    [f0, 1, 0.34],
+    [q(f0 * Math.pow(2, 8 / 1200)), 0.7, 0.3],
+    [f0 / 2, m < 60 ? 0.22 : 0.4, 0.4],
+  ];
+  const ls = 0.8;
+  const le = ls + L;
+  const n = Math.floor(sr * (le + 0.06));
+  const out = new Float32Array(n);
+  const osc = reeds.map(() => new Pulse());
+  const fc = Math.min(3400, f0 * 5.5 + 900);
+  const f1 = new Bq('lp', fc, 0.7, sr);
+  const f2 = new Bq('lp', fc * 1.3, 0.6, sr);
+  const form = new Bq('peak', 1200, 1.1, sr, 4);
+  const pres = new Bq('peak', 2300, 1.4, sr, 1.5);
+  const shelf = new Bq('hshelf', 3800, 0.7, sr, -10);
+  const hp = new Bq('hp', 80, 0.7, sr);
+  const air = new Bq('bp', 1500, 0.8, sr);
+  const drift = Math.max(1, Math.round(0.9 * L)) / L;
+  const dph = Math.random();
+  for (let i = 0; i < n; i++) {
+    const t = i / sr;
+    const A = (1 - Math.exp(-t / 0.026)) * (1 + 0.16 * Math.exp(-t / 0.09)) * (1 + 0.025 * sn(drift * t + dph));
+    let x = 0;
+    for (let k = 0; k < 3; k++) x += osc[k].next(reeds[k][0] / sr, reeds[k][2]) * reeds[k][1];
+    const y = hp.run(shelf.run(pres.run(form.run(f2.run(f1.run(x))))));
+    out[i] = y * A + air.run(white()) * (0.006 + 0.06 * Math.exp(-t / 0.03));
+  }
+  makeLoop(out, sr, ls, le, 0.05);
+  normalize(out, 0.9);
+  return { data: out, sr, loop: [ls, le] };
+}
+
+/** Viola caipira: paired steel courses (a unison pair, plus the octave string on the low courses). */
+function viola(m: number): Rendered {
+  const f0 = mtof(m);
+  const sr = 32000;
+  const dur = clamp(2.0 - (m - 50) * 0.025, 0.9, 2.0);
+  const t60 = clamp(2.2 - (m - 50) * 0.035, 0.8, 2.2);
+  const out = new Float32Array(Math.floor(sr * dur));
+  const a = ks(f0, { dur, t60, bright: 0.6, pick: 0.14, soft: 4600, nasal: 1500, nasalDb: 4, body: [[190, 1.4, 3], [520, 1.5, 2]] });
+  const b = ks(f0 * Math.pow(2, 5 / 1200), { dur, t60: t60 * 0.9, bright: 0.56, pick: 0.2, soft: 4300 });
+  mixInto(out, sr, a.data, a.sr, 0, 0.62);
+  mixInto(out, sr, b.data, b.sr, 0.0035, 0.5);
+  if (m < 66) {
+    const c = ks(f0 * 2, { dur: dur * 0.8, t60: t60 * 0.6, bright: 0.48, pick: 0.17, soft: 4800 });
+    mixInto(out, sr, c.data, c.sr, 0.0018, 0.3);
+  }
+  filterBuf(out, new Bq('hshelf', 4200, 0.7, sr, -6));
+  finish(out, sr, 0.0008);
+  return { data: out, sr };
+}
+
+/** Airy "ooh" choir pad (stereo): detuned saws through a soft vowel, a breath of air, slow swell. */
+function choir(m: number): Rendered {
+  const f0 = mtof(m);
+  const sr = 22050;
+  const ls = 1.3;
+  const le = 3.1;
+  const n = Math.floor(sr * (le + 0.05));
+  const L = new Float32Array(n);
+  const R = new Float32Array(n);
+  const voices: [number, number, number][] = [[-9, 4.8, -1], [-3, 5.4, 1], [4, 5.1, -0.6], [10, 5.7, 0.6], [0, 5.0, 0]];
+  for (const [det, rate, side] of voices) {
+    const s = new Saw();
+    const vph = Math.random();
+    const gL = side < 0 ? 1 : 1 - side * 0.7;
+    const gR = side > 0 ? 1 : 1 + side * 0.7;
+    for (let i0 = 0; i0 < n; i0 += 32) {
+      const t = i0 / sr;
+      const cents = det + 9 * Math.min(1, t / 0.7) * sn(rate * t + vph);
+      const dt = (f0 * Math.pow(2, cents / 1200)) / sr;
+      const iEnd = Math.min(n, i0 + 32);
+      for (let i = i0; i < iEnd; i++) {
+        const x = s.next(dt);
+        L[i] += x * gL;
+        R[i] += x * gR;
+      }
+    }
+  }
+  const F1 = Math.max(400, f0 * 1.15);
+  for (const d of [L, R]) {
+    const b1 = new Bq('bp', F1, 2.2, sr);
+    const b2 = new Bq('bp', Math.max(820, f0 * 2.1), 3, sr);
+    const b3 = new Bq('bp', 2500, 4, sr);
+    const lp = new Bq('lp', 3000, 0.6, sr);
+    const lp2 = new Bq('lp', 3600, 0.6, sr);
+    const air = new Bq('bp', 1400, 0.7, sr);
+    for (let i = 0; i < n; i++) {
+      const t = i / sr;
+      const e = 0.5 - 0.5 * Math.cos(Math.PI * Math.min(1, t / 0.5));
+      const x = d[i];
+      const y = b1.run(x) + b2.run(x) * 0.45 + b3.run(x) * 0.08 + x * 0.04;
+      d[i] = (lp2.run(lp.run(y)) + air.run(white()) * 0.05) * e;
+    }
+  }
+  makeLoop(L, sr, ls, le, 0.45);
+  makeLoop(R, sr, ls, le, 0.45);
+  normalize(L, 0.9, R);
+  return { data: L, right: R, sr, loop: [ls, le] };
+}
+
+function zabumba(): Rendered {
+  return membrane(68, {
+    sr: 24000, dur: 0.9, modes: [[1, 1, 0.34], [1.59, 0.32, 0.15], [2.14, 0.18, 0.09], [2.65, 0.1, 0.06]],
+    glide: 0.14, glideTau: 0.035, thump: 0.85, thumpTau: 0.16, stick: 0.22, stickLp: 1000, drive: 1.15,
+  });
+}
+
+/** The bacalhau: a thin stick on the zabumba's bottom skin — a dry, snappy "tak". */
+function zabTak(): Rendered {
+  return perc(0.18, 32000, (out, sr) => {
+    noiseInto(out, sr, [new Bq('bp', 1700, 1.1, sr), new Bq('lp', 4500, 0.7, sr)], 0.75, 0.011);
+    pingsInto(out, sr, [[285, 0.45, 0.035], [520, 0.2, 0.02]]);
+    noiseInto(out, sr, [new Bq('bp', 3000, 1.5, sr)], 0.1, 0.003);
+  });
+}
+
+/** A warmer, rounder triangle for World 2 (lower pitch, nothing above ~5 kHz). */
+function warmTriangle(open: boolean): Rendered {
+  return perc(open ? 1.0 : 0.12, 32000, (out, sr) => {
+    const parts: [number, number, number][] = [];
+    for (let k = 1; k <= 8; k++) {
+      const f = 980 * k * (1 + 0.004 * k * k) * (0.997 + Math.random() * 0.006);
+      if (f > 5000) break;
+      parts.push([f, 0.6 / Math.pow(k, 0.85), (open ? 0.7 : 0.045) / (1 + 0.25 * k)]);
+    }
+    pingsInto(out, sr, parts);
+    noiseInto(out, sr, [new Bq('bp', 2800, 1.2, sr)], 0.1, 0.003);
+    filterBuf(out, new Bq('hp', 600, 0.7, sr), new Bq('lp', 5200, 0.7, sr));
+  });
+}
+
+function ganza(): Rendered {
+  return perc(0.14, 32000, (out, sr) => {
+    const f = (): Bq[] => [new Bq('bp', 3000, 0.8, sr), new Bq('lp', 5000, 0.7, sr)];
+    noiseInto(out, sr, f(), 0.9, 0.028, 0.008);
+    noiseInto(out, sr, f(), 0.35, 0.02, 0.004, 0.03);
+  }, 0.006);
+}
+
+/** Palmas: a few hands clapping together (warm, no sizzle). */
+function clap(): Rendered {
+  return perc(0.3, 32000, (out, sr) => {
+    for (const [at, g] of [[0, 0.7], [0.009, 0.85], [0.019, 1]]) {
+      noiseInto(out, sr, [new Bq('bp', 1250 + Math.random() * 200, 1.0, sr), new Bq('lp', 4200, 0.7, sr)], g, 0.005, 0.0004, at);
+    }
+    noiseInto(out, sr, [new Bq('bp', 1500, 0.8, sr), new Bq('lp', 4000, 0.7, sr)], 0.5, 0.05, 0.001, 0.02);
+  });
+}
+
+/** A bite into something crisp: a low thump and a cluster of dry grains. */
+function crunch(): Rendered {
+  return perc(0.3, 32000, (out, sr) => {
+    pingsInto(out, sr, [[150, 0.35, 0.03], [95, 0.3, 0.05]]);
+    for (let k = 0; k < 14; k++) {
+      const at = Math.pow(Math.random(), 1.6) * 0.14;
+      noiseInto(out, sr, [new Bq('bp', 900 + Math.random() * 2200, 1.4, sr), new Bq('lp', 4500, 0.7, sr)], (0.5 + Math.random() * 0.5) * (1 - at * 4), 0.003 + Math.random() * 0.004, 0.0003, at);
+    }
+  });
+}
+
 // ───────────────────────────── table ─────────────────────────────
 
 const P60 = { lo: 60, hi: 60, step: 12, perc: true } as const;
@@ -659,6 +848,18 @@ export const INSTS: Record<InstId, InstSpec> = {
   wblock: { ...P60, mode: 'ring', gain: 0.45, render: wblock },
   roll: { ...P60, mode: 'sustain', rel: 0.08, gain: 0.35, render: roll },
   chimes: { ...P60, mode: 'ring', gain: 0.4, render: chimes },
+  // World 2
+  sanfona: { lo: 46, hi: 88, step: 3, mode: 'sustain', rel: 0.07, gain: 0.5, render: sanfona },
+  viola: { lo: 48, hi: 84, step: 4, mode: 'ring', damp: 0.1, gain: 0.55, render: viola },
+  bclar: { lo: 34, hi: 66, step: 4, mode: 'sustain', rel: 0.09, gain: 0.55, render: bassClarinet },
+  choir: { lo: 48, hi: 84, step: 6, mode: 'sustain', rel: 0.6, gain: 0.45, render: choir },
+  zab: { ...P60, mode: 'ring', damp: 0.12, gain: 0.8, render: zabumba },
+  zabtak: { ...P60, mode: 'ring', gain: 0.5, render: zabTak },
+  triw: { ...P60, mode: 'ring', gain: 0.25, maxRing: 0.9, render: () => warmTriangle(true) },
+  triwm: { ...P60, mode: 'ring', gain: 0.25, render: () => warmTriangle(false) },
+  ganza: { ...P60, mode: 'ring', gain: 0.35, render: ganza },
+  clap: { ...P60, mode: 'ring', gain: 0.45, render: clap },
+  crunch: { ...P60, mode: 'ring', gain: 0.5, render: crunch },
 };
 
 /** The zone (rendered pitch) used for a MIDI note. */

@@ -12,7 +12,8 @@ const PROFILE: Record<Skill, { collect: number; react: number; think: number; wa
 
 export function play(level: LevelDef, skill: Skill, seed = 1, tiers = {}) {
   const P = PROFILE[skill];
-  const b = new Battle({ level, loadout: level.cards, seed, power: level.world >= 1 && level.index >= 4 ? 1 : 0, tiers });
+  const loadout = pickLoadout(level);
+  const b = new Battle({ level, loadout, seed, power: level.world > 1 || level.index >= 4 ? 1 : 0, powerKind: level.power ?? 'granulado', tiers });
   const dt = 1 / 30;
   let think = 0;
   const seen = new Set<number>();
@@ -32,7 +33,11 @@ export function play(level: LevelDef, skill: Skill, seed = 1, tiers = {}) {
       think = P.think;
       decide(b, P, rows, r);
     }
-    if (b.powerReady() && P.smart) {
+    if (b.powerReady() && P.smart && b.powerKind === 'tamandua') {
+      let best = -1, br = 0;
+      for (const rr of rows) { const n = b.ants.filter((a) => a.row === rr && a.state !== 'dead' && a.state !== 'gone').length + (b.boss && b.boss.row === rr && b.boss.state !== 'dead' ? 4 : 0); if (n > best) { best = n; br = rr; } }
+      if (best >= 3) b.usePower(br, 4);
+    } else if (b.powerReady() && P.smart) {
       // poder onde tem mais formigas
       let best = -1, br = 0, bc = 0;
       for (const rr of rows) for (let c = 1; c < 8; c++) { const n = b.ants.filter((a) => a.state !== 'dead' && a.state !== 'gone' && Math.abs(a.row - rr) <= 1 && Math.abs(a.x - c) <= 1.5).length; if (n > best) { best = n; br = rr; bc = c; } }
@@ -68,6 +73,15 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
   if (has('beijinho') && P.smart) for (const s of b.sweets) if (s.type === 'brigadeiro' && s.state === 'idle' && can('beijinho', s.row, s.col) === 'wed' && b.sugar >= 200) { b.place('beijinho', s.row, s.col); return; }
   // 4) muralhas
   if (P.walls && has('paoDeMel')) for (const row of order) if (count('paoDeMel', row) === 0 && (threat(row) || b.time > 40)) for (const col of [5, 6]) if (can('paoDeMel', row, col) === 'ok') { b.place('paoDeMel', row, col); return; }
+  // 4b) mundo 2: pipoqueiras contra folhas, limão nas curvas, jujuba e paçoca na frente
+  const hasLeaf = b.ants.some((a) => a.kind === 'sauva' && a.cap > 0) || b.level.newAnts.includes('sauva') || b.level.world >= 2;
+  if (has('pipoqueira') && hasLeaf) for (const row of order) if (count('pipoqueira', row) === 0 && (threat(row) || b.time > 30)) for (const col of [1, 2, 3]) if (can('pipoqueira', row, col) === 'ok') { b.place('pipoqueira', row, col); return; }
+  if (has('jujuba') && P.smart) for (const row of order) if (count('jujuba', row) === 0 && threat(row) >= 2) for (const col of [6, 5]) if (can('jujuba', row, col) === 'ok') { b.place('jujuba', row, col); return; }
+  if (has('pacoca') && P.smart) {
+    for (const s of b.sweets) if (s.type === 'brigadeiro' && s.state === 'idle' && can('pacoca', s.row, s.col) === 'wed' && b.sugar >= 175) { b.place('pacoca', s.row, s.col); return; }
+    for (const row of order) if (count('pacoca', row) === 0 && threat(row)) for (const col of [4, 3]) if (can('pacoca', row, col) === 'ok') { b.place('pacoca', row, col); return; }
+  }
+  if (has('limao') && P.smart && b.level.turns) for (const row of order) if (count('limao', row) === 0 && threat(row) >= 2 && rows.length > 1) for (const col of [7]) if (can('limao', row, col) === 'ok' && row !== 2) { b.place('limao', row, col); return; }
   // 5) mais atiradores
   const want = rows.length === 1 ? 4 : 3;
   for (const row of order) if (count('cupcake', row) < want) for (const col of [1, 2, 3, 4]) if (can('cupcake', row, col) === 'ok') { b.place('cupcake', row, col); return; }
@@ -75,4 +89,8 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
   void r; void SWEETS;
 }
 
+function pickLoadout(level: LevelDef): SweetId[] {
+  const pref: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'pipoqueira', 'pacoca', 'jujuba', 'beijinho', 'limao'];
+  return pref.filter((x) => level.cards.includes(x)).slice(0, 6);
+}
 export { LEVELS };
