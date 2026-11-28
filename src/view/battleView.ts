@@ -16,6 +16,7 @@ import { buildCannonball, buildPuddle, buildWoodSpoon, M3 } from './models3';
 import { buildScoopBall, buildSolPower } from './models5';
 import { buildBlob, buildChuvaPower, buildGoo, buildWarn } from './models6';
 import { buildCookieWall, buildTrain } from './models7';
+import { buildRice } from './models8';
 import { buildLuaPower, buildWebWall } from './models4';
 import { STATS } from '../data/defs';
 import { add, cached, clamp, damp, easeInOut, faceTick, glossy, lerp, MAT, outBack, R, SPH, sprite, TEX, V3 } from './kit';
@@ -72,6 +73,8 @@ export class BattleView {
   private chuvas: { m: ReturnType<typeof buildChuvaPower>; t: number; drops: THREE.Vector3[] }[] = [];
   // ── Mundo 7 ──
   private trains: { m: ReturnType<typeof buildTrain>; t: number; row: number }[] = [];
+  // ── Mundo 8 ──
+  private rices: { m: ReturnType<typeof buildRice>; t: number; pts: THREE.Vector3[]; hp: THREE.Vector3[] }[] = [];
 
   constructor(public stage: Stage, public b: Battle, public hats: Partial<Record<SweetId, boolean>> = {}) {
     stage.world.add(this.root);
@@ -136,7 +139,7 @@ export class BattleView {
           this.root.add(g);
           this.shots.set(ev.shot.id, g);
           if (ev.shot.kind === 'ice') { fx.sparkle(this.wpos(ev.s.x + 0.2, ev.s.z, 0.8), new THREE.Color(1.4, 1.9, 2.6), 3, 0.2); fx.puff(this.wpos(ev.s.x + 0.2, ev.s.z, 0.75), 0xe8f6ff, 2, 0.3); }
-          this.sfx(ev.shot.kind === 'disc' ? 'disc_throw' : ev.shot.kind === 'fire' ? 'fire_shoot' : ev.shot.kind === 'ice' ? 'ice_shoot' : ev.shot.kind === 'star' ? 'star_shoot' : ev.s.type === 'cupcake' || ev.s.type === 'cupcakeVela' ? 'cupcake_shoot' : pop ? 'pop_shoot' : churro ? 'churro_shoot' : 'beijinho_shoot', ev.s.x, 0.7);
+          this.sfx(ev.shot.kind === 'nut' ? 'nut_throw' : ev.shot.kind === 'disc' ? 'disc_throw' : ev.shot.kind === 'fire' ? 'fire_shoot' : ev.shot.kind === 'ice' ? 'ice_shoot' : ev.shot.kind === 'star' ? 'star_shoot' : ev.s.type === 'cupcake' || ev.s.type === 'cupcakeVela' ? 'cupcake_shoot' : pop ? 'pop_shoot' : churro ? 'churro_shoot' : 'beijinho_shoot', ev.s.x, 0.7);
           if (churro) fx.sparkle(this.wpos(ev.s.x + 0.2, ev.s.z, 1.0), new THREE.Color(2.6, 2, 1.4), 3, 0.2);
           if (ev.s.type === 'cupcake') fx.sprinkles(this.wpos(ev.s.x + 0.1, ev.s.z, 0.9), 3);
           if (pop) { fx.puff(this.wpos(ev.s.x, ev.s.z, 0.8), 0xffffff, 3, 0.35); fx.sparkle(this.wpos(ev.s.x, ev.s.z, 0.85), new THREE.Color(3, 2.6, 1.6), 2, 0.2); }
@@ -156,6 +159,7 @@ export class BattleView {
             if (ev.shot.kind === 'sprinkle') fx.sprinkles(lp, 2); else fx.coco(lp, 3);
           } else if (ev.shot.kind === 'churro') { fx.bits(p, [0xd08a40, 0xfff6fa, 0xa8642a], 6, 1.3, 0.03); fx.sparkle(p, new THREE.Color(2.6, 2.2, 1.6), 2, 0.2); this.sfx('churro_hit', ev.a.x, 0.55, R(0.9, 1.1)); }
           else if (ev.shot.kind === 'sprinkle') { fx.sprinkles(p, 6); this.sfx('sprinkle_hit', ev.a.x, 0.6); }
+          else if (ev.shot.kind === 'nut') { /* o espirro aparece no nutSplit */ }
           else if (ev.shot.kind === 'disc') { fx.crumbs(p, 3, 0.8); this.sfx('sprinkle_hit', ev.a.x, 0.4, 0.8); }
           else if (ev.shot.kind === 'fire') { fx.sparkle(p, new THREE.Color(2.6, 1.4, 0.4), 3, 0.2); }
           else if (ev.shot.kind === 'ice') { fx.bits(p, [0xd8f2ff, 0xffffff, 0x9ad8ff], 7, 1.2, 0.03); fx.sparkle(p, new THREE.Color(1.4, 1.9, 2.6), 3, 0.2); this.sfx('thaw', ev.a.x, 0.45, R(1.3, 1.6)); }
@@ -167,7 +171,7 @@ export class BattleView {
         }
         case 'hit': this.ants.get(ev.a.id)?.onHit(); this.sfx('ant_hit', ev.a.x, 0.35); break;
         case 'capPop': this.ants.get(ev.a.id)?.popCap(fx); this.sfx('cap_pop', ev.a.x); break;
-        case 'die': this.sfx(ev.a.kind === 'sargento' || ev.a.kind === 'lagarta' || ev.a.kind === 'besourao' || ev.a.kind === 'aranha' || ev.a.kind === 'barao' ? 'boss_defeat' : 'ant_die', ev.a.x); if (ev.a.kind === 'vespa') this.sfx('ant_squeak', ev.a.x, 0.4, 1.3); break;
+        case 'die': this.sfx(ev.a.kind === 'sargento' || ev.a.kind === 'lagarta' || ev.a.kind === 'besourao' || ev.a.kind === 'aranha' || ev.a.kind === 'barao' || ev.a.kind === 'escorpiao' || ev.a.kind === 'centopeia' || ev.a.kind === 'rainha' ? 'boss_defeat' : 'ant_die', ev.a.x); if (ev.a.kind === 'vespa') this.sfx('ant_squeak', ev.a.x, 0.4, 1.3); break;
         case 'grab': {
           this.sfx(ev.s.type === 'paoDeMel' ? 'paodemel_grunt' : 'ant_grab', ev.a.x, 0.6);
           if (ev.s.grabbers.length === 1) this.sfx('sweet_scared', ev.s.x, 0.5);
@@ -239,6 +243,8 @@ export class BattleView {
           if (ev.a.kind === 'vespa') this.sfx('vespa_buzz', ev.a.x, 0.5);
           if (ev.a.kind === 'mariposa') this.sfx('moth_flutter', ev.a.x, 0.5);
           if (ev.a.kind === 'aranha') { this.sfx('aranha_laugh', ev.a.x); this.sfx('boss_roar', ev.a.x, 0.5, 1.3); }
+          if (ev.a.kind === 'rainha') { this.sfx('rainha_laugh', ev.a.x); this.sfx('boss_roar', ev.a.x, 0.5, 0.8); }
+          if (ev.a.kind === 'alada') this.sfx('wing_buzz', ev.a.x, 0.4);
           if (ev.a.kind === 'centopeia') { this.sfx('centopeia_laugh', ev.a.x); this.sfx('boss_roar', ev.a.x, 0.45, 1.1); }
           if (ev.a.kind === 'escorpiao') { this.sfx('escorpiao_laugh', ev.a.x); this.sfx('boss_roar', ev.a.x, 0.5, 0.9); }
           if (ev.a.kind === 'brasinha') this.sfx('ember_burst', ev.a.x, 0.25, 1.4);
@@ -367,6 +373,15 @@ export class BattleView {
           this.sfx('butterfly_pollen', ev.a.x);
           break;
         }
+        // ───────── Mundo 8 ─────────
+        case 'tunnelIn': { const p = this.wpos(ev.x, ev.row, 0.05); fx.dirt(p, 8); fx.puff(p, 0xa87a5a, 4, 0.4); this.sfx('tunnel_in', ev.x, 0.6); break; }
+        case 'tunnelOut': { const p = this.wpos(ev.x, ev.row, 0.05); fx.dirt(p, 10); fx.puff(p, 0xa87a5a, 5, 0.45); this.sfx('tunnel_out', ev.x, 0.6); break; }
+        case 'glare': { this.sweets.get(ev.s.id)?.onGlare(); const p = this.wpos(ev.a.x, ev.a.z, 0.6); fx.ring(this.wpos(ev.a.x, ev.a.z, 0.05), 0x8a3a6a, 1.2, 0.4, 0.6); fx.icon(TEX.alert, p, 0.22, 0.9, 0.4); this.sfx('glare', ev.s.x, 0.7); break; }
+        case 'nutSplit': { const p = this.wpos(ev.x, ev.row, 0.45); fx.bits(p, [0x9a6030, 0xfff8f0, 0xc8904a], 8 + ev.n * 2, 1.4, 0.035); for (const dr of [-1, 1]) fx.bits(this.wpos(ev.x, ev.row + dr, 0.4), [0x9a6030, 0xfff8f0], 4, 1, 0.03); this.sfx('nut_crack', ev.x, 0.55, R(0.9, 1.15)); break; }
+        case 'land': { const p = this.wpos(ev.a.x, ev.a.z, 0.05); fx.puff(p, 0xe8c8a8, 5, 0.4); this.sfx('sweet_land', ev.a.x, 0.4, 1.3); break; }
+        case 'decree': { const act = this.ants.get(ev.a.id); if (act) act.cannonT = 0; for (const o of this.ants.values()) if (o.a.state !== 'dead') fx.sparkle(o.m.root.position.clone().add(new V3(0, 0.6, 0)), new THREE.Color(2.6, 2.0, 1.0), 2, 0.2); this.sfx('royal_decree', ev.a.x); break; }
+        case 'royalTunnel': { fx.dirt(this.wpos(ev.fromX, ev.from, 0.05), 16); fx.puff(this.wpos(ev.fromX, ev.from, 0.1), 0xa87a5a, 10, 0.8); fx.dirt(this.wpos(ev.a.x, ev.a.row, 0.05), 16); fx.puff(this.wpos(ev.a.x, ev.a.row, 0.1), 0xa87a5a, 10, 0.8); this.sfx('tunnel_out', ev.a.x, 1, 0.7); this.stage.kick(0.5); break; }
+        case 'arroz': this.ricePower(); break;
         // ───────── Mundo 7 ─────────
         case 'holeEmerge': { const p = this.wpos(ev.col, ev.row, 0.1); fx.dirt(p, 10); fx.puff(p, 0xe8c890, 6, 0.5); this.sfx('hole_pop', ev.col); break; }
         case 'sealed': { const a = this.sweets.get(ev.s.id); a?.onLand(); const p = this.wpos(ev.s.x, ev.s.z, 0.1); fx.ring(p, 0xc8904a, 1.2, 0.4, 0.6); fx.puff(p, 0xe8c890, 4, 0.4); this.sfx('hole_clang', ev.s.x); this.stage.kick(0.12); break; }
@@ -644,6 +659,34 @@ export class BattleView {
         this.stage.kick(0.5);
       }
       if (t > 3.3) { L.m.root.removeFromParent(); this.luas.splice(i, 1); }
+    }
+  }
+
+  // ───────── Mundo 8 ─────────
+  private ricePower() {
+    const m = buildRice();
+    this.root.add(m.grains, m.hearts);
+    this.rices.push({ m, t: 0, pts: Array.from({ length: 260 }, () => new V3(R(-4.8, 4.8), R(3, 7), R(-2.8, 2.8))), hp: Array.from({ length: 40 }, () => new V3(R(-4.8, 4.8), R(3, 6), R(-2.8, 2.8))) });
+    this.sfx('rice_power', 4);
+  }
+  private updateRices(dt: number) {
+    const d = new THREE.Object3D();
+    for (let i = this.rices.length - 1; i >= 0; i--) {
+      const Rc = this.rices[i];
+      Rc.t += dt;
+      const t = Rc.t;
+      // o arroz cai girando e quica no chão; os corações descem balançando
+      Rc.pts.forEach((p, k) => {
+        if (p.y > 0.02) p.y -= dt * (4 + (k % 5)); else p.y = 0.02;
+        d.position.copy(p); d.rotation.set(t * 8 + k, t * 5 + k, 0); d.scale.setScalar(t < 2.6 ? 1 : Math.max(0.01, 1 - (t - 2.6) * 2)); d.updateMatrix(); Rc.m.grains.setMatrixAt(k, d.matrix);
+      });
+      Rc.hp.forEach((p, k) => {
+        p.y = Math.max(0.05, p.y - dt * 1.6);
+        d.position.set(p.x + Math.sin(t * 3 + k) * 0.2, p.y, p.z); d.rotation.set(0, t * 2 + k, Math.sin(t * 4 + k) * 0.4); d.scale.setScalar((t < 2.6 ? 1 : Math.max(0.01, 1 - (t - 2.6) * 2)) * 1.3); d.updateMatrix(); Rc.m.hearts.setMatrixAt(k, d.matrix);
+      });
+      Rc.m.grains.instanceMatrix.needsUpdate = true; Rc.m.hearts.instanceMatrix.needsUpdate = true;
+      if (t >= 0.9 && t - dt < 0.9) { for (const act of this.ants.values()) { this.fx.sparkle(act.m.root.position.clone().add(new V3(0, 0.5, 0)), new THREE.Color(2.4, 2.4, 2.2), 2, 0.3); act.sq.v += 6; } this.stage.kick(0.35); }
+      if (t > 3.2) { Rc.m.grains.removeFromParent(); Rc.m.hearts.removeFromParent(); this.rices.splice(i, 1); }
     }
   }
 
@@ -1199,7 +1242,7 @@ export class BattleView {
       if ((!liveA.has(id) || act.a.state === 'gone') && !flying) {
         if (act.a.state === 'dead' || act.a.hp <= 0 || act.flingT >= 0) {
           const p = act.m.root.position.clone(); p.y = Math.max(0.25, p.y);
-          const boss = act.a.kind === 'sargento' || act.a.kind === 'lagarta' || act.a.kind === 'besourao' || act.a.kind === 'aranha' || act.a.kind === 'barao';
+          const boss = act.a.kind === 'sargento' || act.a.kind === 'lagarta' || act.a.kind === 'besourao' || act.a.kind === 'aranha' || act.a.kind === 'barao' || act.a.kind === 'escorpiao' || act.a.kind === 'centopeia' || act.a.kind === 'rainha';
           this.fx.puff(p, 0xffffff, 6, boss ? 1.5 : 0.55); this.fx.sparkle(p, undefined, 4); this.fx.bits(p, [0xffffff, 0xffe6ee], 5, 1.4, 0.03);
         }
         act.dispose(); this.ants.delete(id); continue;
@@ -1282,6 +1325,7 @@ export class BattleView {
     this.updateSols(dt);
     this.updateVolcano(dt);
     this.updateTrains(dt);
+    this.updateRices(dt);
     if (this.bliz) this.updateBlizzard(dt);
     if (this.ghost?.g.visible) { this.ghostT += dt; this.ghost.g.position.y = 0.06 + Math.sin(this.ghostT * 5) * 0.04; this.ghost.mat.opacity = 0.42 + Math.sin(this.ghostT * 7) * 0.1; }
     // passarinhos do pomar de vez em quando

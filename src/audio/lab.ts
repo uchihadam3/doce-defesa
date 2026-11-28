@@ -58,6 +58,11 @@ const MUSIC_LABEL: Record<MusicId, string> = {
   boss7: 'Chefão 7 — galope da Madame',
   cine_village: 'Cena: a vila',
   cine_centopeia: 'Cena: a Madame Centopeia',
+  battle8: 'Batalha 8 — marcha da guarda real',
+  boss8: 'Chefão 8 — a Rainha',
+  cine_anthill: 'Cena: o formigueiro',
+  cine_rainha: 'Cena: a Rainha Formiga',
+  cine_wedding: 'Final: valsa do casamento',
 };
 
 const CSS = `

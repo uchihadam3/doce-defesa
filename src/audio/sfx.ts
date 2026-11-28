@@ -2385,4 +2385,96 @@ export const SFX: Record<SfxId, SfxDef> = {
       return done(warm(o, 3800));
     },
   },
+  // ───────────────────────────── World 8 — "Formigueiro Real" (royal anthill) ─────────────────────────────
+  // Grand but cosy: earthy thumps, regal fanfares on brass, harp and bells.
+
+  tunnel_in: {
+    gain: 0.36, vary: 0.06, variants: 2, limit: 3, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // dives in: a soft earthy "fwump" sliding down
+      noise(o, 0, 0.35, E.hump(0.35, 0.2), { type: 'lp', f: glide(900, 250, 0.35), gain: 0.7, color: 'brown' });
+      tone(o, 0, 0.3, glide(400, 150, 0.3), E.hump(0.3, 0.2), { wave: 'tri', lp: 900, gain: 0.25 });
+      return done(warm(o, 3000));
+    },
+  },
+  tunnel_out: {
+    gain: 0.36, vary: 0.06, variants: 2, limit: 3, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // pops out: dirt spray + a rising "boop"
+      noise(o, 0, 0.25, E.perc(0.005, 0.1), { type: 'lp', f: 1200, gain: 0.6, color: 'brown' });
+      tone(o, 0.04, 0.2, glide(200, 520, 0.18), E.hump(0.2, 0.3), { wave: 'tri', lp: 1400, gain: 0.3 });
+      return done(warm(o, 3400));
+    },
+  },
+  glare: {
+    gain: 0.4, vary: 0.04, variants: 2, limit: 2, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(0.9);
+      // a stern mother-in-law glare: a low "hmm!" and a frozen string stab
+      voice(o, 0, 0.3, (t) => 200 * (1 - t * 0.3), E.hump(0.3, 0.3, 1), VOW.o, { gain: 0.45, breath: 0.2 });
+      for (const m of [57, 63]) held(o, 0.25, 'strings', m, 0.3, 0.4, 0.3);
+      note(o, 0.25, 'pizz', 45, 0.4);
+      return done(warm(o, 3600));
+    },
+  },
+  nut_throw: {
+    gain: 0.32, vary: 0.06, variants: 2, limit: 4, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.35);
+      noise(o, 0, 0.18, E.hump(0.18, 0.3), { type: 'bp', f: glide(600, 1200, 0.18), q: 1, gain: 0.5, color: 'pink' });
+      tone(o, 0, 0.05, settle(700, 500, 0.01), E.perc(0.001, 0.02), { h: [1, 0.5], gain: 0.3 });
+      return done(warm(o, 3800));
+    },
+  },
+  nut_crack: {
+    gain: 0.4, vary: 0.06, variants: 2, limit: 4, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.45);
+      // a woody crack and crumbs flying
+      tone(o, 0, 0.06, settle(900, 600, 0.01), E.perc(0.001, 0.025), { h: [1, 0.6, 0.3], gain: 0.5 });
+      grains(o, 0.01, 0.2, 10, 0.45, 700, 2200, 1.5);
+      return done(warm(o, 3600));
+    },
+  },
+  royal_decree: {
+    gain: 0.45, vary: 0.02, variants: 1, limit: 1, rev: 0.35, lazy: true,
+    render: () => {
+      const o = buf(1.4);
+      // a short royal fanfare
+      for (const [t, m, d] of [[0, 60, 0.18], [0.2, 60, 0.12], [0.34, 64, 0.18], [0.54, 67, 0.6]] as [number, number, number][]) held(o, t, 'brass', m, 0.38, d, 0.15);
+      note(o, 0.54, 'timp', 43, 0.6);
+      return done(warm(o, 3800));
+    },
+  },
+  rainha_laugh: {
+    gain: 0.45, vary: 0.04, variants: 1, limit: 1, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(1.4);
+      // a grand, regal "ah-ha-ha-haaa!"
+      for (let k = 0; k < 4; k++) voice(o, k * 0.22, k === 3 ? 0.5 : 0.14, (t) => (330 - k * 20) * (1 + 0.04 * Math.sin(2 * Math.PI * 5 * t)), E.hump(k === 3 ? 0.5 : 0.14, 0.3, 1), VOW.a, { gain: 0.55, breath: 0.12 });
+      return done(warm(o, 3800));
+    },
+  },
+  wing_buzz: {
+    gain: 0.28, vary: 0.06, variants: 1, limit: 2, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      tone(o, 0, 0.55, (t) => 180 + 20 * Math.sin(2 * Math.PI * 7 * t), E.hump(0.55, 0.3), { wave: 'saw', lp: 900, gain: 0.25 });
+      return done(warm(o, 2400));
+    },
+  },
+  rice_power: {
+    heavy: true, gain: 0.5, rev: 0.45, limit: 1, lazy: true,
+    render: () => {
+      const o = buf(2.8);
+      // wedding bells and rice raining down
+      for (const [t, m] of [[0, 72], [0.25, 76], [0.5, 79], [0.75, 84]] as [number, number][]) held(o, t, 'bell', Math.min(85, m - 12), 0.3, 0.8, 0.6);
+      noise(o, 0.4, 2.0, E.hump(2.0, 0.25), { type: 'bp', f: 1800, q: 0.6, gain: 0.2, color: 'pink' });
+      grains(o, 0.5, 1.8, 40, 0.3, 1200, 3200, 1.3);
+      for (const m of [60, 64, 67, 72]) held(o, 1.0, 'strings', m, 0.24, 1.4, 0.7);
+      return done(warm(o, 4200));
+    },
+  },
 };
