@@ -7,8 +7,8 @@ import { audio } from '../audio';
 import { Stage } from '../view/stage';
 import { BattleScene } from './battleScene';
 import { renderThumbs, thumb } from '../view/thumbs';
-import { CARD_ORDER, LEVELS, LEVEL_BY_ID, SHOP, SWEETS, COINS, type ShopId, type SweetId } from '../data/defs';
-import { deleteSlot, exportCode, importCode, lastSlot, loadSlot, newSave, writeSave, type SaveData } from '../core/save';
+import { CARD_ORDER, LEVELS, LEVEL_BY_ID, SHOP, SWEETS, COINS, secretOpen, type ShopId, type SweetId } from '../data/defs';
+import { deleteSlot, exportCode, importCode, lastSlot, loadSlot, newSave, totalStars, writeSave, type SaveData } from '../core/save';
 import { loadSettings, saveSettings, type Settings } from '../core/settings';
 import { Battle, type Checkpoint } from '../sim/battle';
 import { BattleView } from '../view/battleView';
@@ -88,12 +88,18 @@ export class App {
   backdropWorld = 1;
   showBackdrop(world?: number) {
     if (this.backdrop) return;
-    const w = Math.min(8, world ?? this.worldOf(this.save?.current));
+    const w0 = world ?? this.worldOf(this.save?.current);
+    const w = w0 === 21 && this.save && secretOpen(this.save.levels, 21, totalStars(this.save)) ? 21 : Math.min(8, w0);
     this.backdropWorld = w;
     this.setWorld(w);
-    const b = new Battle({ level: w >= 8 ? '8-5' : w >= 7 ? '7-5' : w >= 6 ? '6-5' : w >= 5 ? '5-5' : w >= 4 ? '4-5' : w >= 3 ? '3-5' : w >= 2 ? '2-5' : '1-5', loadout: [...CARD_ORDER], seed: 7 });
+    const b = new Battle({ level: w === 21 ? '21-5' : w >= 8 ? '8-5' : w >= 7 ? '7-5' : w >= 6 ? '6-5' : w >= 5 ? '5-5' : w >= 4 ? '4-5' : w >= 3 ? '3-5' : w >= 2 ? '2-5' : '1-5', loadout: [...CARD_ORDER], seed: 7 });
     const place = (id: SweetId, r: number, c: number) => { b.sugar = 9999; b.cards.forEach((x) => (x.cd = 0)); b.place(id, r, c); };
-    if (w >= 8) {
+    if (w === 21) {
+      place('cajuzinho', 0, 0); place('confete', 0, 2); place('chiclete', 1, 3); place('mariaMole', 0, 6);
+      place('algodao', 1, 0); place('pudim', 1, 1); place('confete', 2, 2); place('cajuzinho', 2, 0);
+      place('algodao', 3, 0); place('chiclete', 3, 3); place('mariaMole', 2, 6); place('pudim', 4, 1);
+      place('confete', 3, 1); place('cajuzinho', 4, 0); place('mariaMole', 4, 5); place('cupcake', 2, 1);
+    } else if (w >= 8) {
       place('cajuzinho', 0, 0); place('camafeu', 0, 2); place('olhoSogra', 1, 2); place('paoDeLo', 0, 6);
       place('algodao', 1, 0); place('cupcake', 1, 1); place('camafeu', 2, 2); place('cajuzinho', 2, 0);
       place('algodao', 3, 0); place('olhoSogra', 3, 2); place('paoDeLo', 2, 6); place('camafeu', 4, 2);
@@ -209,6 +215,7 @@ export class App {
       if (name === 'world3') { const m = await import('./cutscenes/world3'); this.setWorld(3); await m.playWorld3(this.stage, this.root); }
       if (name === 'world7') { const m = await import('./cutscenes/world7'); this.setWorld(7); await m.playWorld7(this.stage, this.root); }
       if (name === 'world6') { const m = await import('./cutscenes/world6'); this.setWorld(6); await m.playWorld6(this.stage, this.root); }
+      if (name === 'world21') { const m = await import('./cutscenes/world21'); this.setWorld(21); await m.playWorld21(this.stage, this.root); }
       if (name === 'world8') { const m = await import('./cutscenes/world8'); this.setWorld(8); await m.playWorld8(this.stage, this.root); }
       if (name === 'final') { const m = await import('./cutscenes/final'); this.setWorld(8); await m.playFinal(this.stage, this.root); }
       if (name === 'world5') { const m = await import('./cutscenes/world5'); this.setWorld(5); await m.playWorld5(this.stage, this.root); }
@@ -252,7 +259,7 @@ export class App {
       shop: () => this.shop(),
       almanac: () => this.screens.almanac(s, { back: () => this.map() }),
       menu: () => { this.save = null; this.menu(); },
-      world: (n: number) => { if (this.stage.camMode === 'free' && this.backdropWorld !== n) { this.hideBackdrop(); this.showBackdrop(n); } },
+      world: (n: number) => { if (this.stage.camMode === 'free' && this.backdropWorld !== (n === 21 && this.save && !secretOpen(this.save.levels, 21, totalStars(this.save)) ? 8 : Math.min(n, n === 21 ? 21 : 8))) { this.hideBackdrop(); this.showBackdrop(n); } },
     });
   }
 
@@ -352,10 +359,11 @@ export class App {
       if (lv.unlockTrem && !s.trem) { s.trem = true; unlockPower = true; powerKind = 'trem'; }
       if (lv.unlockArroz && !s.arroz) { s.arroz = true; unlockPower = true; powerKind = 'arroz'; }
       const next = LEVELS[LEVELS.findIndex((l) => l.id === id) + 1];
-      if (next) s.current = next.id;
+      if (next && secretOpen(s.levels, next.world, totalStars(s))) s.current = next.id;
     }
     this.persist();
-    const next = LEVELS[LEVELS.findIndex((l) => l.id === id) + 1];
+    const nextL = LEVELS[LEVELS.findIndex((l) => l.id === id) + 1];
+    const next = nextL && secretOpen(s.levels, nextL.world, totalStars(s)) ? nextL : undefined;
     // o final da história: na primeira vitória da última fase, depois do resultado
     const outro = r.win && lv.outro && !s.flags['cine:' + lv.outro] ? lv.outro : undefined;
     const showResult = () => this.screens.result(

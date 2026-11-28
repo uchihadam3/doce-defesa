@@ -9,7 +9,7 @@ import type { SaveData } from '../core/save';
 import { listSlots, shopLevel, totalStars } from '../core/save';
 import type { Settings } from '../core/settings';
 import type { AntKind, LevelDef, PowerKind, ShopId, ShopItem, SweetId, WorldDef } from '../data/defs';
-import { ANTS, CARD_ORDER, LEVELS, SHOP, SWEETS, TIER_PRICES, WEDDINGS, WORLDS } from '../data/defs';
+import { ANTS, CARD_ORDER, LEVELS, SECRET, secretOpen, SHOP, SWEETS, TIER_PRICES, WEDDINGS, WORLDS } from '../data/defs';
 import { icon, medal, type IconName } from './icons';
 import { logoHTML } from './logo';
 
@@ -93,13 +93,14 @@ const nameOf = (id: ThumbId) => (id in SWEETS ? SWEETS[id as SweetId].name : ANT
 const shortAnt = (k: AntKind) => ANTS[k].name.replace(/^Formiga /, '').replace(/^Sargento .*/, 'Sargento').replace(/^Dona /, '');
 const ROLE: Record<string, [string, string]> = { ataque: ['Ataque', 'pink'], açúcar: ['Açúcar', 'gold'], defesa: ['Defesa', 'dim'], controle: ['Controle', 'mint'], especial: ['Especial', 'pink'] };
 const TIER_NAMES = ['Bronze', 'Prata', 'Ouro'];
-const SECRET_NEED: Record<number, number> = { 21: 15, 51: 60, 81: 150 };
-const SECRET_NUM: Record<number, string> = { 21: 'I', 51: 'II', 81: 'III' };
+const SECRET_NEED: Record<number, number> = Object.fromEntries(Object.entries(SECRET).map(([k, v]) => [k, v.need]));
+const SECRET_NUM: Record<number, string> = Object.fromEntries(Object.entries(SECRET).map(([k, v]) => [k, v.num]));
 const SHOP_ART: Partial<Record<ShopId, IconName>> = { auto: 'tongs', sugar1: 'jar', sugar2: 'jar', slot7: 'tray', slot8: 'tray', power1: 'sprinkles', power2: 'sprinkles', 'hat:cupcake': 'bow', 'hat:algodao': 'flowers', 'hat:paoDeMel': 'chefHat', 'hat:brigadeiro': 'bowTie' };
 const SAY_HI = ['Olá, querida! Tudo fresquinho hoje.', 'Entra, entra! Tem novidade no balcão.', 'Moedinha bem gasta é doce garantido!', 'Hoje eu caprichei, viu?'];
 const SAY_ORCHARD = ['Chegou fruta cristalizada do Pomar, fresquinha!', 'Lá no pomar até as laranjas brilham de açúcar, viu?', 'Cuidado com a Dona Lagarta: ela é gulosa que só!', 'Paçoca com Brigadeiro? Casamento de festa junina!'];
 const SAY_LAKE = ['Rosquinha boia na calda, viu? Doce não sabe nadar!', 'Dizem que tem um besouro capitão naquele lago...', 'Doce de leite grudento segura qualquer formiga!', 'Bombom surpresa: cuidado ao pegar, hein!'];
 const SAY_VILLAGE = ['Bueiro destampado é porta aberta para formiga!', 'Wafer pesadinho tampa qualquer bueiro, viu?', 'Biscoito da Sorte nunca diz a mesma coisa duas vezes.', 'A Madame Centopeia tem cem tênis... e nenhum par igual!'];
+const SAY_FACTORY = ['Chiclete de bola bem soprado prende até formiga!', 'Esteira não para, viu? Planeje de trás para a frente.', 'Maria-Mole é fofa, mas dá cada BOING...', 'Dizem que o Doutor Gafanhoto inventou o chiclete que nunca perde o gosto.'];
 const SAY_ANTHILL = ['Olho de Sogra encara a formiga até ela ficar sem graça!', 'Cuidado com os túneis: formiga some aqui e aparece ali!', 'Arroz de casamento traz sorte... e espanta formiga!', 'Dizem que a Rainha tem um coração mole debaixo da coroa.'];
 const SAY_VOLCANO = ['Guarda-chuva de chocolate não derrete, pode confiar!', 'Quindim gosta de calor, viu? Deixa a bolha cair nele.', 'Cupim é guloso que só: proteja os doces da frente.', 'Dizem que o General Escorpião usa medalha até para dormir.'];
 const SAY_SNOW = ['Chocolate quente esquenta até coração de picolé!', 'Cuidado com a nevasca: doce congelado não trabalha.', 'Dizem que o Barão Gélido patina de cartola...', 'Casquinha boa tem bola de sobra para derrubar formiga.'];
@@ -713,12 +714,12 @@ export class Screens {
     const wn = s.querySelector('.wn') as HTMLElement;
     const render = (notify: boolean) => {
       const w = WORLDS[wi];
-      const art = w.open ? WORLD_ART[w.n] : undefined;
-      stage.innerHTML = art ? this.worldPath(save, w, art) : postcard(w, total);
+      const art = w.open && secretOpen(save.levels, w.n, total) ? WORLD_ART[w.n] : undefined;
+      stage.innerHTML = art ? this.worldPath(save, w, art) : postcard(w, total, save);
       s.dataset.world = String(w.n);
       s.style.setProperty('--w1', w.color[0]);
       s.style.setProperty('--w2', w.color[1]);
-      wn.textContent = w.secret ? `Mundo secreto ${SECRET_NUM[w.n] ?? ''}` : `Mundo ${w.n} · ${w.name}`;
+      wn.textContent = w.secret ? (art ? `Mundo secreto ${SECRET_NUM[w.n] ?? ''} · ${w.name}` : `Mundo secreto ${SECRET_NUM[w.n] ?? ''}`) : `Mundo ${w.n} · ${w.name}`;
       s.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === wi));
       (s.querySelector('[data-a="prev"]') as HTMLElement).classList.toggle('off', wi === 0);
       (s.querySelector('[data-a="next"]') as HTMLElement).classList.toggle('off', wi === WORLDS.length - 1);
@@ -915,10 +916,11 @@ export class Screens {
     const hot = (save.levels['5-6']?.stars ?? 0) > 0;
     const town = (save.levels['6-6']?.stars ?? 0) > 0;
     const royal = (save.levels['7-6']?.stars ?? 0) > 0;
+    const fab = (save.levels['8-6']?.stars ?? 0) > 0 && (save.levels['21-1']?.stars ?? 0) > 0;
     const s = this.mount(
       'shop',
       `<div class="topbar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<div class="ttl"><span class="eyebrow">Armazém da</span><h1>Dona Cocada</h1></div><span class="spacer"></span><span class="pill coins-big">${icon('coin')}<b class="cn">${fmt(save.coins)}</b></span></div>
-      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(royal ? SAY_HI.concat(SAY_ANTHILL, SAY_ANTHILL) : town ? SAY_HI.concat(SAY_VILLAGE, SAY_VILLAGE) : hot ? SAY_HI.concat(SAY_VOLCANO, SAY_VOLCANO) : snow ? SAY_HI.concat(SAY_SNOW, SAY_SNOW) : night ? SAY_HI.concat(SAY_NIGHT, SAY_NIGHT) : lake ? SAY_HI.concat(SAY_LAKE, SAY_LAKE) : orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
+      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(fab ? SAY_HI.concat(SAY_FACTORY, SAY_FACTORY) : royal ? SAY_HI.concat(SAY_ANTHILL, SAY_ANTHILL) : town ? SAY_HI.concat(SAY_VILLAGE, SAY_VILLAGE) : hot ? SAY_HI.concat(SAY_VOLCANO, SAY_VOLCANO) : snow ? SAY_HI.concat(SAY_SNOW, SAY_SNOW) : night ? SAY_HI.concat(SAY_NIGHT, SAY_NIGHT) : lake ? SAY_HI.concat(SAY_LAKE, SAY_LAKE) : orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
       <div class="tabs" role="tablist">${TABS.map(([k, l, ic]) => `<button type="button" role="tab" class="tab${k === tab ? ' on' : ''}" data-a="tab" data-k="${k}" data-s="ui_tab">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
       <div class="items"></div>
       <div class="pg"></div>`,
@@ -1718,6 +1720,37 @@ const DECOR8_PT =
   honeyJar(530, 760, 0.85) + honeyJar(80, 780, 0.8) + honeyJar(530, 1060, 0.8) +
   glints8([[200, 120, 2.6], [460, 180, 2.2], [300, 600, 2.4], [80, 450, 2.6], [520, 460, 2.2], [300, 900, 2.4], [460, 1040, 2.2]]);
 
+// ── Mundo Secreto I · Fábrica de Chiclete ──
+const MAP21_LS: [number, number][] = [[100, 400], [255, 300], [410, 390], [570, 290], [730, 380], [895, 230]];
+const MAP21_PT: [number, number][] = [[200, 960], [410, 820], [200, 670], [410, 520], [200, 370], [330, 190]];
+function beltSVG(cls: string, w: number, h: number, nodes: [number, number][], decor: string): string {
+  const d = smooth([ext(nodes[0], nodes[1], 0.55), ...nodes, ext(nodes[nodes.length - 1], nodes[nodes.length - 2], 0.45)]);
+  const P = (stroke: string, width: number, extra = '', cap = 'round') => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="${cap}" stroke-linejoin="round" ${extra}/>`;
+  return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    ${decor}
+    ${P('rgba(60,20,60,.3)', 104, 'transform="translate(0 12)"')}
+    ${P('#ffd820', 102)}
+    ${P('#3a2a4a', 90)}
+    ${P('#6e4a80', 74)}
+    ${P('#ff8ac8', 74, 'stroke-dasharray="6 30"', 'butt')}
+    ${P('#c8b8d8', 6, 'stroke-dasharray="0 36" stroke-dashoffset="-18" opacity=".8"')}
+  </svg>`;
+}
+const gumMachine = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-26" y="-8" width="52" height="42" rx="10" fill="#e8203a" stroke="#8a0a1a" stroke-width="3"/><rect x="-8" y="6" width="16" height="10" rx="3" fill="#d0d0d8"/><circle cy="-40" r="38" fill="#fff" fill-opacity=".45" stroke="#c8c8d8" stroke-width="3"/>${[[-16, -30, '#ff4f8a'], [8, -44, '#ffd84d'], [-4, -22, '#4fc8ff'], [18, -24, '#8fe388'], [-14, -52, '#ff9a3a'], [4, -62, '#c88aff'], [-24, -40, '#ff4f8a'], [22, -46, '#4fc8ff'], [0, -38, '#ffd84d']].map(([cx, cy, c]) => `<circle cx="${cx}" cy="${cy}" r="9" fill="${c}"/>`).join('')}<ellipse cx="-14" cy="-58" rx="8" ry="5" fill="#fff" opacity=".8"/><rect x="-14" y="-82" width="28" height="8" rx="3" fill="#e8203a"/></g>`;
+const gearSVG = (x: number, y: number, r: number, c: string) => `<g transform="translate(${x} ${y})"><g class="gear-spin">${Array.from({ length: 10 }, (_, i) => `<rect x="${-r * 0.16}" y="${-r - r * 0.18}" width="${r * 0.32}" height="${r * 0.36}" rx="3" fill="${c}" transform="rotate(${i * 36})"/>`).join('')}<circle r="${r}" fill="${c}"/><circle r="${r * 0.35}" fill="rgba(255,255,255,.7)"/></g></g>`;
+const gumBox = (x: number, y: number, s: number, c: string) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-26" y="-22" width="52" height="40" rx="5" fill="${c}" stroke="rgba(80,40,80,.35)" stroke-width="3"/><rect x="-26" y="-8" width="52" height="8" fill="#e8203a" opacity=".8"/><circle cx="0" cy="8" r="7" fill="#fff" opacity=".8"/></g>`;
+const bubbles21 = (pts: [number, number, number][]) => pts.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ff9ad8" fill-opacity=".35" stroke="#fff" stroke-opacity=".6" stroke-width="2"/><circle cx="${x - r * 0.35}" cy="${y - r * 0.35}" r="${r * 0.2}" fill="#fff" opacity=".7"/>`).join('');
+const DECOR21_LS =
+  gumMachine(120, 230, 1.1) + gumMachine(980, 440, 1.0) + gumMachine(640, 160, 0.9) +
+  gearSVG(330, 120, 34, '#ffd84d') + gearSVG(385, 160, 20, '#4fc8ff') + gearSVG(860, 110, 30, '#8fe388') + gearSVG(470, 470, 26, '#c88aff') +
+  gumBox(250, 480, 1.1, '#c8e8ff') + gumBox(800, 470, 1, '#fff0b0') + gumBox(1010, 260, 0.9, '#ffc8e0') +
+  bubbles21([[200, 70, 14], [540, 60, 18], [740, 220, 10], [60, 400, 12], [960, 120, 16], [420, 260, 9], [600, 480, 12]]);
+const DECOR21_PT =
+  gumMachine(530, 280, 1.0) + gumMachine(70, 620, 0.9) + gumMachine(530, 920, 0.9) +
+  gearSVG(90, 280, 30, '#ffd84d') + gearSVG(140, 320, 18, '#4fc8ff') + gearSVG(520, 620, 26, '#8fe388') + gearSVG(80, 1000, 24, '#c88aff') +
+  gumBox(310, 440, 0.9, '#c8e8ff') + gumBox(300, 1040, 0.9, '#fff0b0') +
+  bubbles21([[200, 90, 14], [460, 140, 18], [300, 560, 10], [60, 460, 12], [540, 760, 14], [300, 860, 9], [460, 1060, 12]]);
+
 interface WorldArt {
   ls: [number, number][];
   pt: [number, number][];
@@ -1764,13 +1797,21 @@ const WORLD_ART: Record<number, WorldArt> = {
     boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug queen">${icon('queen')}</span><span class="fly">${icon('rice')}</span>`,
     sky: '<div class="glow8" aria-hidden="true"></div>',
   },
+  21: {
+    ls: MAP21_LS, pt: MAP21_PT, decorLs: DECOR21_LS, decorPt: DECOR21_PT, path: beltSVG,
+    boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug hopper">${icon('grasshopper')}</span><span class="fly">${icon('gear')}</span>`,
+    sky: '<div class="bubbles21" aria-hidden="true"></div>',
+  },
 };
 
-function postcard(w: WorldDef, total: number): string {
+function postcard(w: WorldDef, total: number, save?: SaveData): string {
   if (w.secret) {
     const need = SECRET_NEED[w.n] ?? 0;
+    const after = SECRET[w.n]?.after ?? '';
+    const beat = !!save && (save.levels[after]?.stars ?? 0) > 0;
     const pct = need ? Math.min(100, (total / need) * 100) : 0;
-    return `<div class="postcard secret"><div class="q">?</div><span class="eyebrow">Mundo secreto ${SECRET_NUM[w.n] ?? ''}</span><div class="need"><p>${total >= need ? 'Você tem estrelas de sobra... mas o caminho ainda está escondido.' : `Junte ${need} estrelas para descobrir`}</p><div class="meter"><i style="width:${pct.toFixed(0)}%"></i></div><p>${icon('star')} ${total}/${need}</p></div><span class="tag dark">Em breve</span></div>`;
+    const msg = total < need ? `Junte ${need} estrelas para descobrir` : !beat ? `Você tem estrelas de sobra! Agora vença a fase ${after} para abrir o caminho.` : 'Você tem estrelas de sobra... mas o caminho ainda está escondido.';
+    return `<div class="postcard secret"><div class="q">?</div><span class="eyebrow">Mundo secreto ${SECRET_NUM[w.n] ?? ''}</span><div class="need"><p>${msg}</p><div class="meter"><i style="width:${pct.toFixed(0)}%"></i></div><p>${icon('star')} ${total}/${need}</p></div>${w.open ? '' : '<span class="tag dark">Em breve</span>'}</div>`;
   }
   return `<div class="postcard" style="--w1:${w.color[0]};--w2:${w.color[1]}"><div class="lockb">${icon('lock')}</div><span class="eyebrow">Mundo ${w.n}</span><h2>${esc(w.name)}</h2><p>Tabuleiro: ${esc(w.board)}</p><span class="tag dark">Em breve</span></div>`;
 }

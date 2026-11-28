@@ -200,6 +200,11 @@ export const I = {
     '<path d="M5 14h14l-1.6 6.4a2 2 0 0 1-2 1.6H8.6a2 2 0 0 1-2-1.6z" fill="#ff9ab8" stroke="#c23a7a" stroke-width="1.2" stroke-linejoin="round"/><path d="M4 14h16" stroke="#c23a7a" stroke-width="1.4" stroke-linecap="round"/>' +
       '<path d="M9 17.4l2 2 4-4" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>' + [[7, 9, 20], [10, 6, -30], [13, 9, 40], [16, 5, -10], [18, 9.4, 30], [11.6, 2.6, 60], [6, 4.6, -50]].map(([x, y, a]) => `<ellipse cx="${x}" cy="${y}" rx="1.4" ry=".7" fill="#fff" stroke="#c8b8a8" stroke-width=".5" transform="rotate(${a} ${x} ${y})"/>`).join(''),
   ),
+  grasshopper: S(
+    '<path d="M4 15c2-4 8-5 13-3" stroke="#2a6a1a" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M4 15c2-4 8-5 13-3" stroke="#6ac83a" stroke-width="3.2" stroke-linecap="round" fill="none"/>' +
+      '<circle cx="18" cy="11" r="3.4" fill="#6ac83a" stroke="#2a6a1a" stroke-width="1.1"/><circle cx="19" cy="10.4" r="1.1" fill="#fff"/><circle cx="19.2" cy="10.6" r=".5" fill="#1a1a1a"/>' +
+      '<path d="M8 13l3-7 3 8M12 14l-2 6M15 13l1 6" stroke="#2a6a1a" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M18 8c0-3 2-5 4-5M17 8c-1-3-1-5 0-6" stroke="#2a6a1a" stroke-width="1" fill="none" stroke-linecap="round"/>',
+  ),
   queen: S(
     '<ellipse cx="12" cy="16.6" rx="6.4" ry="4.4" fill="#c84a3a" stroke="#6a1a10" stroke-width="1.2"/><circle cx="12" cy="9.6" r="4" fill="#c84a3a" stroke="#6a1a10" stroke-width="1.2"/>' +
       '<path d="M8.2 6.2l1.2-3 1.6 2.2L12 2.4l1 3 1.6-2.2 1.2 3z" fill="#ffd34d" stroke="#c9840f" stroke-width=".9" stroke-linejoin="round"/><circle cx="10.6" cy="9.4" r=".9" fill="#fff"/><circle cx="13.4" cy="9.4" r=".9" fill="#fff"/>' +

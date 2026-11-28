@@ -357,6 +357,15 @@ export class BattleScene {
         case 'cannon': this.first('cannon', 'O <b>Capitão</b> atira balas de chocolate: o doce fica tonto e vai para trás.', '#ff8fb3'); break;
         case 'ram': this.first('ram', 'O barco empurra o que estiver na frente. Doces pesados seguram mais!', '#ffd36b'); break;
         case 'sink': this.hud.toast('<b>O barco afundou!</b> Ele vai voltar a pé, mais rápido e sem a casca do barco.', '#c8a8ff', 3.5); break;
+        // ── Mundo Secreto I ──
+        case 'belt': if (!ev.turbo) this.first('belt', 'A <b>esteira</b> andou: os doces parados nela vão uma casa para trás, e as formigas correm mais em cima dela!', '#ff9ad8'); else this.first('turbo', '<b>Tranco duplo!</b> O Doutor puxou a alavanca: as esteiras deram dois passos.', '#8fe388'); break;
+        case 'bubble': this.first('bubble', 'O <b>Chiclete de Bola</b> prendeu a formiga numa bolha: ela fica flutuando um tempinho.', '#ff9ad8'); break;
+        case 'gummed': this.first('gummed', 'A <b>Chicleteira</b> colou um doce com chiclete: ele fica parado até soltar.', '#ff8fb3'); break;
+        case 'mmBoing': this.first('mmboing', '<b>BOING!</b> A Maria-Mole jogou para trás quem tentou levá-la.', '#ffd0e0'); break;
+        case 'pudimLand': this.first('pudim', 'A colherada de <b>Pudim</b> caiu por cima de tudo e deixou as formigas grudentas.', '#ffd88a'); break;
+        case 'windUp': this.first('robo', 'A <b>Formiga de Corda</b> parou para dar corda: é a hora de acertar!', '#c8d8e8'); break;
+        case 'forkLift': this.first('fork', 'A <b>Empilhadeira</b> levanta sozinha qualquer doce, até os pesados!', '#ff8fb3'); break;
+        case 'gafHop': this.first('gafhop', 'O <b>Doutor Gafanhoto</b> pulou para outra faixa! Tenha defesa em todas.', '#8fe388'); break;
         // ── Mundo 8 ──
         case 'tunnelOut': this.first('tunnel', 'Uma formiga entrou num <b>túnel</b> e saiu em outra faixa! Fique de olho nas saídas.', '#e8b870'); break;
         case 'glare': this.first('glare', 'O <b>Olho de Sogra</b> encarou a formiga: ela ficou paralisada de vergonha!', '#c8a8ff'); break;
@@ -501,6 +510,14 @@ class Tutor {
     if (lv === '7-2') this.once('gengibre', () => hud.toast('O <b>Boneco de Gengibre</b> joga um disco que vai e volta, acertando todo mundo duas vezes.', '#e8b870', 5));
     if (lv === '7-3') this.once('biscoitoSorte', () => hud.toast('O <b>Biscoito da Sorte</b> se abre de vez em quando com uma surpresa: açúcar, estrelinhas ou pressa!', '#ffd36b', 6));
     if (lv === '7-4') this.once('macaron', () => hud.toast('O <b>Macaron</b> morde forte quem chega bem perto. E chegou o <b>Trem de Biscoito</b>!', '#ffb8d0', 6));
+    if (lv === '21-1') {
+      this.once('belts', () => hud.toast('Na fábrica tem <b>esteiras</b>: de tempos em tempos elas andam e levam os doces parados uma casa para trás. Em cima delas as formigas correm mais!', '#ff9ad8', 7));
+      this.once('confete', () => hud.toast('Você ganhou o <b>Confete de Chocolate</b>: rajadas de três confetes!', '#ffd84d', 5));
+    }
+    if (lv === '21-2') this.once('chiclete', () => hud.toast('O <b>Chiclete de Bola</b> prende a formiga da frente numa bolha. Ponha no meio da faixa.', '#ff9ad8', 6));
+    if (lv === '21-3') this.once('mariaMole', () => hud.toast('A <b>Maria-Mole</b> é uma muralha borrachuda: quem agarra leva um BOING para trás.', '#ffd0e0', 6));
+    if (lv === '21-4') this.once('pudim', () => hud.toast('O <b>Pudim</b> arremessa por cima de escudos e muros, e deixa todo mundo lento.', '#ffd88a', 6));
+    if (lv === '21-5') this.once('belts5', () => hud.toast('<b>Todas as faixas são esteiras</b> e elas andam mais rápido. Planeje de trás para a frente!', '#ff9ad8', 6));
     if (lv === '8-1') {
       const card = b.cards.find((c) => c.id === 'olhoSogra');
       const tn = (b.level.tunnels ?? [])[0];

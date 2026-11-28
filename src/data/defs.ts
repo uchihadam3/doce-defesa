@@ -1192,6 +1192,17 @@ export const WORLDS: WorldDef[] = [
   { n: 81, name: 'O Banquete Proibido', board: 'Mesa giratória', open: false, secret: true, color: ['#ffd36b', '#8a1a4a'] },
 ];
 
+/** mundos secretos: quantas estrelas pedem e qual fase precisa estar vencida */
+export const SECRET: Record<number, { need: number; after: string; num: string }> = {
+  21: { need: 60, after: '8-6', num: 'I' },
+  51: { need: 90, after: '21-6', num: 'II' },
+  81: { need: 120, after: '51-6', num: 'III' },
+};
+export function secretOpen(levels: Record<string, { stars: number } | undefined>, n: number, total: number): boolean {
+  const s = SECRET[n];
+  return !s || (total >= s.need && (levels[s.after]?.stars ?? 0) > 0);
+}
+
 // ───────────────────────── loja ─────────────────────────
 export type ShopId =
   | `tier:${SweetId}`

@@ -946,3 +946,20 @@
 .node.boss .spoon.bug.queen { animation: queen-bob 2.4s ease-in-out infinite; }
 @keyframes queen-bob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-.1em) rotate(4deg); } }
 @media (prefers-reduced-motion: reduce) { .glow8, .node.boss .spoon.bug.queen { animation: none; } }
+
+/* ═══════════════════ Mundo Secreto I · Fábrica de Chiclete ═══════════════════ */
+.map[data-world="21"] { background: radial-gradient(ellipse at 30% -10%, rgba(255, 255, 255, .7), rgba(255, 255, 255, 0) 55%), linear-gradient(#ffc8e8, #f4a8d8 45%, #e0a0e8 75%, #c890d8); }
+.map[data-world="21"] .wname .ribbon { background: linear-gradient(#ff8ac8, #b03a8a); text-shadow: 0 .08em 0 #5a0a4a; filter: drop-shadow(0 .2em 0 #5a0a4a); }
+.map[data-world="21"] .node:not(.won):not(.locked):not(.boss) .disc { background: radial-gradient(circle at 38% 30%, #fff0f8, #ff9ad8 45%, #c0408a); box-shadow: 0 .32em 0 #6a1a5a, 0 .55em .8em rgba(60, 10, 60, .35), inset 0 -.3em 0 rgba(0, 0, 0, .1), inset 0 0 0 .22em rgba(255, 255, 255, .55); }
+.map[data-world="21"] .node:not(.won):not(.locked):not(.boss) .disc b { text-shadow: 0 .07em 0 #6a1a5a; }
+.map[data-world="21"] .node.boss:not(.won):not(.locked) .disc { background: radial-gradient(circle at 38% 30%, #f0ffe0, #8ad86a 45%, #3a8a3a); box-shadow: 0 .36em 0 #1a4a1a, 0 .6em .9em rgba(20, 40, 10, .4), inset 0 0 0 .25em rgba(255, 255, 255, .5); }
+.map[data-world="21"] .node.boss:not(.won):not(.locked) .disc b { text-shadow: 0 .07em 0 #1a4a1a; }
+.map[data-world="21"] .dot.on { background: #c0408a; }
+.map[data-world="21"] .node .nm { color: #4a0a3a; text-shadow: 0 .06em 0 rgba(255, 255, 255, .8); }
+.map .gear-spin { animation: gear-spin 8s linear infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes gear-spin { to { transform: rotate(360deg); } }
+.bubbles21 { position: absolute; inset: 0; pointer-events: none; background-image: radial-gradient(circle, rgba(255, 255, 255, .8) 0 3px, rgba(255, 154, 216, .35) 4px 9px, transparent 10px), radial-gradient(circle, rgba(255, 255, 255, .7) 0 2px, rgba(255, 154, 216, .3) 3px 6px, transparent 7px); background-size: 180px 220px, 120px 160px; animation: bubbles21 16s linear infinite; }
+@keyframes bubbles21 { to { background-position: 40px -440px, -30px -480px; } }
+.node.boss .spoon.bug.hopper { animation: hopper 1.6s ease-in-out infinite; }
+@keyframes hopper { 0%, 70%, 100% { transform: translateY(0); } 80% { transform: translateY(-.35em) rotate(-8deg); } }
+@media (prefers-reduced-motion: reduce) { .map .gear-spin, .bubbles21, .node.boss .spoon.bug.hopper { animation: none; } }
