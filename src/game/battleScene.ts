@@ -82,7 +82,7 @@ export class BattleScene {
     this.bindInput();
     this.tut = h.settings.hints ? new Tutor(this) : null;
     stage.camMode = 'battle';
-    audio.music((level.world === 51 ? (level.boss ? 'boss51' : 'battle51') : level.world === 21 ? (level.boss ? 'boss21' : 'battle21') : level.world >= 8 ? (level.boss ? 'boss8' : 'battle8') : level.world >= 7 ? (level.boss ? 'boss7' : 'battle7') : level.world >= 6 ? (level.boss ? 'boss6' : 'battle6') : level.world >= 5 ? (level.boss ? 'boss5' : 'battle5') : level.world >= 4 ? (level.boss ? 'boss4' : 'battle4') : level.world >= 3 ? (level.boss ? 'boss3' : 'battle3') : level.world >= 2 ? (level.boss ? 'boss2' : 'battle2') : level.boss ? 'boss1' : 'battle1') as never);
+    audio.music((level.world === 81 ? (level.boss ? 'boss81' : 'battle81') : level.world === 51 ? (level.boss ? 'boss51' : 'battle51') : level.world === 21 ? (level.boss ? 'boss21' : 'battle21') : level.world >= 8 ? (level.boss ? 'boss8' : 'battle8') : level.world >= 7 ? (level.boss ? 'boss7' : 'battle7') : level.world >= 6 ? (level.boss ? 'boss6' : 'battle6') : level.world >= 5 ? (level.boss ? 'boss5' : 'battle5') : level.world >= 4 ? (level.boss ? 'boss4' : 'battle4') : level.world >= 3 ? (level.boss ? 'boss3' : 'battle3') : level.world >= 2 ? (level.boss ? 'boss2' : 'battle2') : level.boss ? 'boss1' : 'battle1') as never);
     audio.intensity(0);
     if (cp) this.hud.banner('De volta!', `Voltando do passo ${level.steps[cp.step]?.name ?? ''}`);
     else this.hud.banner(`${level.world}-${level.index}`, level.name);

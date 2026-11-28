@@ -71,6 +71,10 @@ const MUSIC_LABEL: Record<MusicId, string> = {
   boss51: 'Chefão secreto II — Dona Toupeira',
   cine_cave: 'Cena: a caverna de rapadura',
   cine_toupeira: 'Cena: Dona Toupeira',
+  battle81: 'Secreto III — valsa do banquete',
+  boss81: 'Chefão secreto III — o Rei Escaravelho',
+  cine_feast: 'Cena: o banquete proibido',
+  cine_escaravelho: 'Cena: o Rei Escaravelho',
 };
 
 const CSS = `

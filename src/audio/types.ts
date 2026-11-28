@@ -58,7 +58,12 @@ export type MusicId =
   | 'battle51' // A-minor baião (zabumba, sanfona, viola)
   | 'boss51' // Dona Toupeira: stomping E-minor theme
   | 'cine_cave' // cutscene: the baião slow and echoing
-  | 'cine_toupeira'; // cutscene: the mole's sly motif
+  | 'cine_toupeira' // cutscene: the mole's sly motif
+  // Secret World III — "O Banquete Proibido"
+  | 'battle81' // grand B-flat waltz
+  | 'boss81' // the King's pompous G-minor processional
+  | 'cine_feast' // cutscene: the waltz soft and elegant
+  | 'cine_escaravelho'; // cutscene: the King's motif
 
 export type SfxId =
   // UI
@@ -164,6 +169,7 @@ export const MUSIC_IDS: MusicId[] = [
   'battle8', 'boss8', 'cine_anthill', 'cine_rainha', 'cine_wedding',
   'battle21', 'boss21', 'cine_factory', 'cine_gafanhoto',
   'battle51', 'boss51', 'cine_cave', 'cine_toupeira',
+  'battle81', 'boss81', 'cine_feast', 'cine_escaravelho',
 ];
 
 export const SFX_IDS: SfxId[] = [
