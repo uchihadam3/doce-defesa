@@ -12,6 +12,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { Settings } from '../core/settings';
 import { add, cached, glossy, group, MAT, R, SPH, std, V3, damp } from './kit';
 import { RoundedBox } from './models';
+import { buildOrchard, type Orchard } from './orchard';
 
 export const colX = (c: number) => c - 4;
 export const rowZ = (r: number) => r - 2;
@@ -43,6 +44,16 @@ const SANITIZE = {
     gl_FragColor = clamp(c, vec4(0.0), vec4(64.0)); }`,
 };
 
+/** iluminação/céu de cada mundo */
+interface Look { bg: number; fog: [number, number, number]; hemi: [number, number, number]; sun: [number, number, number, number, number]; rim: [number, number, number, number, number]; env: number; exposure: number; tint: [number, number, number]; sat: number; vig: number }
+const LOOK2: Look = {
+  bg: 0xffd6b4, fog: [0xf4d2b8, 34, 92],
+  hemi: [0xffe6cc, 0x7a8a4a, 0.62],
+  sun: [0xffcc8e, 2.45, -9.5, 7.6, 5.4],
+  rim: [0xa8ccff, 0.85, 7, 5, -9],
+  env: 0.13, exposure: 1.02, tint: [1.05, 1.0, 0.95], sat: 1.12, vig: 0.7,
+};
+
 export interface Frame { portrait: boolean; top: number; bottom: number; left: number; right: number } // margens reservadas para a interface (fração da tela)
 
 export class Stage {
@@ -57,6 +68,13 @@ export class Stage {
   tiltH!: ShaderPass; tiltV!: ShaderPass; grade!: ShaderPass;
   sun: THREE.DirectionalLight;
   hemi: THREE.HemisphereLight;
+  rim: THREE.DirectionalLight;
+  /** mundo cujo cenário está montado (1 = cozinha/waffle, 2 = pomar/tábua) */
+  worldId = 1;
+  private setW1 = new THREE.Group(); private boardW1 = new THREE.Group();
+  private orchard: Orchard | null = null;
+  private look1!: Look;
+  private ambT = 0;
   portrait = false;
   frame: Frame = { portrait: false, top: 0.14, bottom: 0.04, left: 0.02, right: 0.02 };
   shake = 0;
@@ -100,13 +118,17 @@ export class Stage {
     Object.assign(this.sun.shadow.camera, { left: -10, right: 10, top: 8, bottom: -8, near: 2, far: 34 });
     this.sun.shadow.bias = -0.0004; this.sun.shadow.normalBias = 0.02; this.sun.shadow.radius = 4;
     const rim = new THREE.DirectionalLight(0xffc8e0, 0.9); rim.position.set(6, 5, -9);
+    this.rim = rim;
     this.scene.add(this.hemi, this.sun, rim, this.set, this.world);
     this.world.add(this.board);
+    this.set.add(this.setW1);
+    this.board.add(this.boardW1);
     this.buildKitchen();
     this.buildBoard();
     this.hover = add(this.board, cached('hov', () => new RoundedBox(1, 0.12)), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22, depthWrite: false }), [0, 0.06, 0], { s: [0.94, 0.05, 0.94], cast: false, recv: false });
     this.hover.visible = false;
     this.setQuality(quality);
+    this.look1 = this.readLook();
     new ResizeObserver(() => this.resize()).observe(container);
     this.resize();
   }
@@ -195,6 +217,50 @@ export class Stage {
     this.camera.lookAt(this.base.look);
   }
 
+  private readLook(): Look {
+    const sc = this.scene, fog = sc.fog as THREE.Fog, g = this.grade.uniforms, t = g.tint.value as THREE.Color;
+    return {
+      bg: (sc.background as THREE.Color).getHex(), fog: [fog.color.getHex(), fog.near, fog.far],
+      hemi: [this.hemi.color.getHex(), this.hemi.groundColor.getHex(), this.hemi.intensity],
+      sun: [this.sun.color.getHex(), this.sun.intensity, this.sun.position.x, this.sun.position.y, this.sun.position.z],
+      rim: [this.rim.color.getHex(), this.rim.intensity, this.rim.position.x, this.rim.position.y, this.rim.position.z],
+      env: sc.environmentIntensity, exposure: this.renderer.toneMappingExposure, tint: [t.r, t.g, t.b], sat: g.sat.value as number, vig: g.vig.value as number,
+    };
+  }
+  private applyLook(L: Look) {
+    const sc = this.scene;
+    sc.background = new THREE.Color(L.bg);
+    sc.fog = new THREE.Fog(L.fog[0], L.fog[1], L.fog[2]);
+    this.hemi.color.setHex(L.hemi[0]); this.hemi.groundColor.setHex(L.hemi[1]); this.hemi.intensity = L.hemi[2];
+    this.sun.color.setHex(L.sun[0]); this.sun.intensity = L.sun[1]; this.sun.position.set(L.sun[2], L.sun[3], L.sun[4]);
+    this.rim.color.setHex(L.rim[0]); this.rim.intensity = L.rim[1]; this.rim.position.set(L.rim[2], L.rim[3], L.rim[4]);
+    sc.environmentIntensity = L.env;
+    this.renderer.toneMappingExposure = L.exposure;
+    const g = this.grade.uniforms; (g.tint.value as THREE.Color).setRGB(L.tint[0], L.tint[1], L.tint[2]); g.sat.value = L.sat; g.vig.value = L.vig;
+  }
+  /**
+   * Troca o cenário: 1 = Confeitaria da Vovó (cozinha + waffle), 2 = Pomar Cristalizado (quintal ao
+   * amanhecer + tábua de cortar). O tabuleiro tem a mesma grade (9×5, topo em y=0), então faixas,
+   * destaque e câmera continuam iguais. O pomar é montado na primeira vez que for pedido.
+   */
+  setWorld(n: number) {
+    const w = n === 2 ? 2 : 1;
+    if (w === this.worldId && (w === 1 || this.orchard)) return;
+    if (w === 2 && !this.orchard) {
+      this.orchard = buildOrchard();
+      this.set.add(this.orchard.set);
+      this.board.add(this.orchard.board);
+    }
+    this.worldId = w;
+    this.setW1.visible = this.boardW1.visible = w === 1;
+    if (this.orchard) this.orchard.set.visible = this.orchard.board.visible = w === 2;
+    this.applyLook(w === 2 ? LOOK2 : this.look1);
+    // a sombra do sol baixo é mais comprida: um pouco mais de folga na caixa da sombra
+    Object.assign(this.sun.shadow.camera, w === 2 ? { left: -12, right: 12, top: 9, bottom: -9, near: 2, far: 40 } : { left: -10, right: 10, top: 8, bottom: -8, near: 2, far: 34 });
+    this.sun.shadow.camera.updateProjectionMatrix();
+    this.setLanes(this.openLanes);
+  }
+
   kick(amount: number) { if (this.shakeOn) this.shake = Math.max(this.shake, amount); }
 
   /** mede os quadros por segundo; se ficar lento por alguns segundos, baixa a qualidade */
@@ -214,6 +280,7 @@ export class Stage {
   render(dt: number) {
     if (this.lost) return;
     this.watchPerf(dt);
+    if (this.orchard && this.worldId === 2 && this.set.visible) { this.ambT += dt; this.orchard.tick(Math.min(dt, 0.05), this.ambT); }
     if (this.camMode === 'battle') {
       const p = this.parallax;
       p.x = damp(p.x, p.tx, 2.5, dt); p.y = damp(p.y, p.ty, 2.5, dt);
@@ -258,7 +325,7 @@ export class Stage {
 
   // ───────────── cenário ─────────────
   private buildKitchen() {
-    const s = this.set;
+    const s = this.setW1;
     add(s, new THREE.PlaneGeometry(60, 40), MAT.marble, [2, -0.36, 1], { r: [-Math.PI / 2, 0, 0], cast: false });
     add(s, new THREE.PlaneGeometry(60, 14), MAT.wall, [2, 6.6, -7.4], { cast: false });
     add(s, new THREE.PlaneGeometry(40, 14), MAT.wall, [16, 6.6, 0], { r: [0, -Math.PI / 2, 0], cast: false });
@@ -300,7 +367,7 @@ export class Stage {
   }
 
   private buildBoard() {
-    const b = this.board;
+    const b = this.boardW1;
     const W = 9.5, D = 5.5;
     add(b, new RoundedBox(1, 0.04), MAT.waffle, [0, -0.18, 0], { s: [W, 0.36, D] });
     const dummy = new THREE.Object3D();
@@ -322,12 +389,15 @@ export class Stage {
 
   /** escurece as faixas fechadas (fases iniciais) */
   private lanes: THREE.Mesh[] = [];
+  private openLanes = [0, 1, 2, 3, 4];
   setLanes(open: number[]) {
     for (const l of this.lanes) l.removeFromParent();
     this.lanes = [];
+    this.openLanes = [...open];
+    const y = this.worldId === 2 && this.orchard ? this.orchard.laneY : 0.17;
     for (let r = 0; r < 5; r++) {
       if (open.includes(r)) continue;
-      const m = add(this.board, new THREE.PlaneGeometry(9.4, 0.98), new THREE.MeshBasicMaterial({ color: 0x3a1a0e, transparent: true, opacity: 0.42, depthWrite: false }), [0, 0.17, rowZ(r)], { r: [-Math.PI / 2, 0, 0], cast: false, recv: false });
+      const m = add(this.board, cached('laneG', () => new THREE.PlaneGeometry(9.4, 0.98)), new THREE.MeshBasicMaterial({ color: this.worldId === 2 ? 0x3a2410 : 0x3a1a0e, transparent: true, opacity: this.worldId === 2 ? 0.5 : 0.42, depthWrite: false }), [0, y, rowZ(r)], { r: [-Math.PI / 2, 0, 0], cast: false, recv: false });
       this.lanes.push(m);
     }
   }

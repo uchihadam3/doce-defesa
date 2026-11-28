@@ -3,26 +3,42 @@
  *   npx tsx src/audio/selftest.ts
  * Checks the theory helpers, builds every track/stinger (bar lengths are validated while parsing),
  * renders every instrument zone used and every SFX variant, and fails on NaN/silence.
+ * World 2 also gets an offline mixdown (./mixdown): levels balanced against World 1, clean loop
+ * seams, warm spectra (nothing shrill), intensity layers/crossfades and memory budgets.
  */
 import assert from 'node:assert/strict';
 import { peakOf } from './dsp';
 import { INSTS, type InstId, renderZone, zoneOf } from './instruments';
-import { SFX } from './sfx';
-import { getSong, getStinger, STINGERS, type StingerKey, TRACKS, type TrackId } from './songs';
+import { hfRatio, loudness, mid, mixdown, seam, shrill, songBytes } from './mixdown';
+import { chanGain } from './score';
+import { renderSfx, SFX } from './sfx';
+import { getSong, getStinger, NEXT, STINGERS, type StingerKey, TRACKS, type TrackId, WORLD2_TRACKS } from './songs';
 import { noteToMidi, parseChord, parseChords, parseLine, voice, warp } from './theory';
 import { MUSIC_IDS, SFX_IDS } from './types';
 
-export function selftest(log: (s: string) => void = console.log): void {
+const MB = (b: number): string => (b / 1048576).toFixed(1) + ' MB';
+
+export function selftest(log: (s: string) => void = console.log, o: { quick?: boolean } = {}): void {
   assert.equal(noteToMidi('C4'), 60);
   assert.equal(noteToMidi('Bb5'), 82);
   assert.deepEqual(parseChord('Fmaj7').pcs, [5, 9, 0, 4]);
+  assert.deepEqual(parseChord('Ammaj7/G#').pcs, [9, 0, 4, 8]);
   assert.equal(voice(parseChord('Cmaj7'), { lo: 55, hi: 72, n: 4 }).length, 4);
   assert.throws(() => parseLine('A5:3 G5:1 | E6:4', { unit: 0.5, barBeats: 3 }));
   assert.throws(() => parseChords('C | D E:1', 4));
   const w = warp(parseLine('A5:3 G5:1 A5:2', { unit: 0.5 }), 3, 4, [[0, 0], [1, 1.5], [1.5, 2], [2, 3], [3, 4]]);
   assert.deepEqual(w.map((n) => [n.t, n.d]), [[0, 2], [2, 1], [3, 1]]);
   assert.deepEqual([...MUSIC_IDS].sort(), Object.keys(TRACKS).sort());
+  assert.deepEqual([...MUSIC_IDS].sort(), Object.keys(NEXT).sort());
   assert.deepEqual([...SFX_IDS].sort(), Object.keys(SFX).sort());
+  assert.ok(NEXT.battle2.includes('boss2'), 'battle2 prefetches boss2');
+  // intensity layers: fade in below `layer`, out below `out` (boss2's crawl → butterfly)
+  assert.equal(chanGain(0, { layer: 0 }), 1);
+  assert.equal(chanGain(0.55, { layer: 0.5 }), 1);
+  assert.equal(chanGain(0.15, { layer: 0.5 }), 0);
+  assert.equal(chanGain(0.55, { layer: 0, out: 1 }), 1);
+  assert.equal(chanGain(1, { layer: 0, out: 1 }), 0);
+  assert.equal(chanGain(1, { layer: 1 }), 1);
 
   const zones = new Map<string, [InstId, number]>();
   const songs = [...(Object.keys(TRACKS) as TrackId[]).map(getSong), ...(Object.keys(STINGERS) as StingerKey[]).map(getStinger)];
@@ -45,19 +61,111 @@ export function selftest(log: (s: string) => void = console.log): void {
     }
     if (r.loop) assert.ok(r.loop[1] * r.sr <= r.data.length, 'loop inside buffer ' + k);
   }
-  log(`${zones.size} instrument zones (${Object.keys(INSTS).length} instruments), ${(bytes / 1048576).toFixed(1)} MB`);
+  log(`${zones.size} instrument zones (${Object.keys(INSTS).length} instruments), ${MB(bytes)}`);
+  let w2bytes = 0;
   for (const id of SFX_IDS) {
-    const r = SFX[id].render();
-    for (const d of Array.isArray(r) ? r : [r]) {
+    const def = SFX[id];
+    const r = renderSfx(id);
+    for (const d of [r.data, r.right]) {
+      if (!d) continue;
       for (let i = 0; i < d.length; i++) if (!Number.isFinite(d[i])) throw new Error('non-finite sample in sfx ' + id);
       assert.ok(peakOf(d) > 0.3, 'silent sfx ' + id);
     }
+    if (def.lazy) {
+      // World 2 must stay warm on a phone: little energy above 5 kHz, no loud pure tone above 2.5 kHz
+      const sh = shrill(r.data, r.sr);
+      assert.ok(sh.hf < 0.05, `sfx ${id} too bright: ${(sh.hf * 100).toFixed(1)}% above 5 kHz`);
+      assert.ok(sh.tone < 0.05, `sfx ${id} has a piercing tone at ${sh.toneHz.toFixed(0)} Hz (${(sh.tone * 100).toFixed(1)}%)`);
+      w2bytes += (r.data.length + (r.right?.length ?? 0)) * 4 * (def.variants ?? 1);
+    }
   }
-  log(`${SFX_IDS.length} sfx ok`);
+  assert.ok(w2bytes < 5 * 1048576, 'World-2 sfx memory ' + MB(w2bytes));
+  log(`${SFX_IDS.length} sfx ok (World 2: ${SFX_IDS.filter((id) => SFX[id].lazy).length} lazy, ${MB(w2bytes)}, all warm)`);
+  if (!o.quick) mixChecks(log);
+}
+
+/** Offline mixdowns: World 2 against World 1 (levels, seams, spectra, memory). */
+function mixChecks(log: (s: string) => void): void {
+  const SR = 16000;
+  const measure = (id: TrackId, I: number): { lu: number; hf: number; hole: number; spike: number } => {
+    const m = mixdown(getSong(id), I, { loops: 2, sr: SR });
+    const x = mid(m);
+    const a = m.loopAt;
+    const b = m.loopAt + m.loopLen;
+    for (let i = 0; i < x.length; i += 997) if (!Number.isFinite(x[i])) throw new Error('non-finite mix ' + id);
+    const sm = seam(x, SR, b, a, b);
+    return { lu: loudness(x, SR, Math.floor(a * SR), Math.floor(b * SR)), hf: hfRatio(x.subarray(Math.floor(a * SR), Math.floor(b * SR)), SR), ...sm };
+  };
+  const row = (id: TrackId, I: number, r: ReturnType<typeof measure>): string =>
+    `${id} @${I}: ${r.lu.toFixed(1)} dB, ${(r.hf * 100).toFixed(2)}% >5k, seam hole ${r.hole.toFixed(1)} spike ${r.spike.toFixed(1)}`;
+  const ok = (id: TrackId, I: number, r: ReturnType<typeof measure>): void => {
+    assert.ok(r.lu > -45, `${id} @${I} is silent`);
+    assert.ok(r.hole < 8, `${id} @${I}: a hole at the loop seam (${r.hole.toFixed(1)} dB)`);
+    assert.ok(r.spike < 3, `${id} @${I}: a spike at the loop seam (${r.spike.toFixed(1)} dB)`);
+    assert.ok(r.hf < 0.005, `${id} @${I}: too bright (${(r.hf * 100).toFixed(2)}% above 5 kHz)`);
+  };
+  // battles: battle2 within 2 dB of battle1 at every intensity, and louder as intensity rises
+  const b2: number[] = [];
+  for (const I of [0, 0.55, 1]) {
+    const r1 = measure('battle1', I);
+    const r2 = measure('battle2', I);
+    ok('battle2', I, r2);
+    log(row('battle1', I, r1) + '  |  ' + row('battle2', I, r2));
+    assert.ok(Math.abs(r2.lu - r1.lu) < 2, `battle2 @${I} is ${(r2.lu - r1.lu).toFixed(1)} dB off battle1`);
+    b2.push(r2.lu);
+  }
+  assert.ok(b2[0] < b2[1] && b2[1] < b2[2] + 0.5, 'battle2 layers build up');
+  // boss2: between boss1 and battle1 (± 1.5 dB) at 0.55 and 1; the butterfly crossfade keeps the level
+  const bs: number[] = [];
+  for (const I of [0, 0.55, 1]) {
+    const r1 = measure('boss1', I);
+    const r2 = measure('boss2', I);
+    const rb = measure('battle1', I);
+    ok('boss2', I, r2);
+    log(row('boss1', I, r1) + '  |  ' + row('boss2', I, r2));
+    if (I > 0) assert.ok(r2.lu > r1.lu - 1.5 && r2.lu < rb.lu + 1.5, `boss2 @${I} level ${r2.lu.toFixed(1)} outside [boss1 ${r1.lu.toFixed(1)}, battle1 ${rb.lu.toFixed(1)}]`);
+    bs.push(r2.lu);
+  }
+  assert.ok(Math.abs(bs[2] - bs[1]) < 2.5, 'boss2 crawl → butterfly keeps its level');
+  // cutscenes: within 2.5 dB of the World-1 cutscene average
+  const ref = ['cine_wonder', 'cine_love', 'cine_danger', 'cine_sad', 'cine_hope'] as TrackId[];
+  const refLu = ref.map((id) => measure(id, 0.55).lu).reduce((a, b) => a + b, 0) / ref.length;
+  for (const id of ['cine_orchard', 'cine_friend', 'cine_lagarta'] as TrackId[]) {
+    const r = measure(id, 0.55);
+    ok(id, 0.55, r);
+    log(row(id, 0.55, r) + `  (World-1 cutscenes ${refLu.toFixed(1)} dB)`);
+    assert.ok(Math.abs(r.lu - refLu) < 2.5, `${id} is ${(r.lu - refLu).toFixed(1)} dB off the other cutscenes`);
+  }
+  // memory: what World 2's music adds on top of World 1's instrument zones
+  const w1 = new Set<string>();
+  const extra = new Map<string, number>();
+  const W2 = [...WORLD2_TRACKS];
+  for (const id of Object.keys(TRACKS) as TrackId[]) {
+    const s = getSong(id);
+    for (const e of [...s.intro, ...s.loop]) {
+      const inst = s.channels[e.ch].inst;
+      const k = inst + ':' + zoneOf(inst, e.m);
+      if (!WORLD2_TRACKS.has(id)) w1.add(k);
+    }
+  }
+  for (const id of W2) {
+    const s = getSong(id);
+    for (const e of [...s.intro, ...s.loop]) {
+      const inst = s.channels[e.ch].inst;
+      const z = zoneOf(inst, e.m);
+      const k = inst + ':' + z;
+      if (w1.has(k) || extra.has(k)) continue;
+      const r = renderZone(inst, z);
+      extra.set(k, (r.data.length + (r.right?.length ?? 0)) * 4);
+    }
+  }
+  const extraB = [...extra.values()].reduce((a, b) => a + b, 0);
+  log(`World-2 music: ${W2.map((id) => `${id} ${MB(songBytes(getSong(id)))}`).join(', ')}; new zones ${MB(extraB)} (battle1 ${MB(songBytes(getSong('battle1')))})`);
+  assert.ok(extraB < 10 * 1048576, 'World-2 zones ' + MB(extraB));
 }
 
 const isMain = typeof process !== 'undefined' && Array.isArray(process.argv) && /selftest\.ts$/.test(process.argv[1] ?? '');
 if (isMain) {
-  selftest();
+  selftest(console.log, { quick: process.argv.includes('--quick') });
   console.log('audio selftest passed');
 }

@@ -13,6 +13,10 @@ const GROUPS: [string, (id: SfxId) => boolean][] = [
   ['Chefão', (id) => id.startsWith('boss_')],
   ['Fluxo', (id) => ['wave_bell', 'final_bell', 'new_enemy', 'countdown'].includes(id)],
   ['História', (id) => ['studio_logo', 'title_reveal', 'whoosh', 'sparkle', 'heart_pop', 'door_creak', 'moon_chime', 'tiny_steps', 'gasp', 'thud', 'magic'].includes(id)],
+  ['Mundo 2 · Docinhos', (id) => /^(pop_|boing|lemon_spray|crumble|crumb_trap|spatula_)/.test(id)],
+  ['Mundo 2 · Bichinhos', (id) => /^(lemon_dodge|leaf_|cricket_|soldier_|scout_|trail_|tamandua_)/.test(id)],
+  ['Mundo 2 · Dona Lagarta', (id) => /^(munch|cocoon|butterfly_|lagarta_)/.test(id)],
+  ['Mundo 2 · Cena', (id) => ['bird_morning', 'branch_rustle', 'veil_find'].includes(id)],
 ];
 
 const MUSIC_LABEL: Record<MusicId, string> = {
@@ -27,6 +31,11 @@ const MUSIC_LABEL: Record<MusicId, string> = {
   cine_sad: 'Cena: tristeza',
   cine_hope: 'Cena: esperança',
   credits: 'Créditos',
+  battle2: 'Batalha 2 — baião do pomar',
+  boss2: 'Chefão 2 — valsa da Dona Lagarta',
+  cine_orchard: 'Cena: amanhecer no pomar',
+  cine_friend: 'Cena: a princesinha formiga',
+  cine_lagarta: 'Cena: Dona Lagarta comilona',
 };
 
 const CSS = `
@@ -108,7 +117,7 @@ export function audioLab(container: HTMLElement): void {
   mRow.appendChild(stop);
   root.appendChild(mRow);
   const iLabel = el('span', '', '0.00');
-  const iSlider = slider('Intensidade (batalha/chefão)', 0, 1, 0, 0.01, (v) => {
+  const iSlider = slider('Intensidade (batalha/chefão; no chefão 2, 1 = borboleta)', 0, 1, 0, 0.01, (v) => {
     audio.intensity(v);
     iLabel.textContent = v.toFixed(2);
   });
@@ -168,6 +177,11 @@ export function audioLab(container: HTMLElement): void {
     for (const id of rest) g.appendChild(btn(id, () => play(id)));
     root.appendChild(g);
   }
+  root.appendChild(row(btn('Rajada: 10× pop_shoot', () => {
+    for (let i = 0; i < 10; i++) setTimeout(() => play('pop_shoot'), i * 110);
+  }), btn('Rajada: 8× leaf_block', () => {
+    for (let i = 0; i < 8; i++) setTimeout(() => play('leaf_block'), i * 130);
+  })));
   root.appendChild(row(btn('Rajada: 12× cupcake_shoot', () => {
     for (let i = 0; i < 12; i++) setTimeout(() => play('cupcake_shoot'), i * 90);
   }), btn('Rajada: 10× sugar_collect', () => {

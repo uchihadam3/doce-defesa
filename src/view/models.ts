@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { AntKind, SweetId } from '../data/defs';
 import { add, cached, face, fluted, glossy, group, MAT, R, segment, SPH, sprinkleSphere, sprite, sprMat, std, taperTube, TEX, V3, lerp, SPRINKLE_COLORS, type Face } from './kit';
+import { buildAnt2, buildPopShot, buildSweet2 } from './models2';
 
 export interface SweetModel { root: THREE.Group; body: THREE.Group; p: Record<string, THREE.Object3D>; face: Face; face2?: Face; hat?: THREE.Object3D }
 
@@ -126,6 +127,8 @@ function hatFor(id: SweetId, m: SweetModel) {
 }
 
 export function buildSweet(id: SweetId, hat = false): SweetModel {
+  const m2 = buildSweet2(id);
+  if (m2) { m2.body.scale.setScalar(id === 'pacoca' ? 1.3 : 1.38); return m2; }
   const m = ({ cupcake, algodao, paoDeMel, brigadeiro, beijinho, casadinho } as Record<SweetId, () => SweetModel>)[id]();
   m.body.scale.setScalar(id === 'paoDeMel' ? 1.25 : 1.38);
   if (hat && id !== 'casadinho' && id !== 'beijinho') m.hat = hatFor(id, m);
@@ -139,6 +142,8 @@ export interface AntModel { root: THREE.Group; body: THREE.Group; head: THREE.Gr
 
 export function buildAnt(kind: AntKind): AntModel {
   if (kind === 'sargento') return buildSargento();
+  const m2 = buildAnt2(kind);
+  if (m2) return m2;
   const root = new THREE.Group(), body = group(root, [0, 0.24, 0]);
   const base = kind === 'mineira' ? MAT.antMine : MAT.ant;
   const M = base.clone(), D = MAT.antDark.clone();
@@ -330,6 +335,7 @@ class RoundedBox extends THREE.BufferGeometry {
 export { RoundedBox };
 
 export function buildShot(kind: 'sprinkle' | 'coco' | 'pop') {
+  if (kind === 'pop') return buildPopShot();
   const g = new THREE.Group();
   if (kind === 'sprinkle') for (let i = 0; i < 6; i++) add(g, cached('shotS', () => new THREE.CapsuleGeometry(0.02, 0.06, 2, 6)), sprMat(SPRINKLE_COLORS[i % 5]), [R(-0.06, 0.06), R(-0.05, 0.05), R(-0.05, 0.05)], { r: [R(0, 3), R(0, 3), 0] });
   else for (let i = 0; i < 7; i++) add(g, cached('shotC', () => new THREE.BoxGeometry(0.05, 0.01, 0.025)), MAT.coco, [R(-0.07, 0.07), R(-0.05, 0.05), R(-0.05, 0.05)], { r: [R(0, 3), R(0, 3), 0] });

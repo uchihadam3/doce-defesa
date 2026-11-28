@@ -8,8 +8,8 @@ import studioLogo from '../assets/uchihadam-production.webp';
 import type { SaveData } from '../core/save';
 import { listSlots, shopLevel, totalStars } from '../core/save';
 import type { Settings } from '../core/settings';
-import type { AntKind, LevelDef, ShopId, ShopItem, SweetId, WorldDef } from '../data/defs';
-import { ANTS, CARD_ORDER, LEVELS, SHOP, SWEETS, TIER_PRICES, WORLDS } from '../data/defs';
+import type { AntKind, LevelDef, PowerKind, ShopId, ShopItem, SweetId, WorldDef } from '../data/defs';
+import { ANTS, CARD_ORDER, LEVELS, SHOP, SWEETS, TIER_PRICES, WEDDINGS, WORLDS } from '../data/defs';
 import { icon, medal, type IconName } from './icons';
 import { logoHTML } from './logo';
 
@@ -62,15 +62,36 @@ const TH: Record<string, [string, string, boolean?]> = {
   cupcake: ['#ffd1e0', '#ff6f9e'], algodao: ['#fde6ff', '#e294d4'], paoDeMel: ['#e8a86a', '#8a4a22'], brigadeiro: ['#8a5236', '#3a1a0e'],
   beijinho: ['#ffffff', '#ecd6c0', true], casadinho: ['#ffc8dc', '#6a3a22'],
   operaria: ['#ee6a52', '#8a1f14'], tampinha: ['#ff9a7a', '#b8342a'], mineira: ['#ffd36b', '#c07a1a'], sargento: ['#c4483a', '#4a1410'],
+  limao: ['#f4ffb0', '#8ac83a', true], pipoqueira: ['#ffe9a0', '#e8613a'], jujuba: ['#ffb8e0', '#d83a8a'], pacoca: ['#f6d8a8', '#b07a3a', true], brigPacoca: ['#d8a070', '#5a2a14'],
+  batedora: ['#ffb07a', '#c8501a'], sauva: ['#d86a4a', '#6a2a14'], soldado: ['#b8443a', '#3a0e0a'], grilo: ['#b8e07a', '#4a7a2a'], lagarta: ['#c8f07a', '#3a8a2a'],
+};
+/** nomes curtos para os cartões pequenos do forno */
+const SHORT: Partial<Record<SweetId, string>> = { cupcake: 'Cupcake', algodao: 'Algodão', limao: 'Limão' };
+const shortSweet = (id: SweetId) => SHORT[id] ?? SWEETS[id].name;
+/** campos que o save pode ou não ter ainda (mundo 2) */
+const hasTamandua = (s: SaveData) => !!(s as SaveData & { tamandua?: boolean }).tamandua;
+/** receitas que o tutorial / desafio de cada fase pedem (para vir marcadas) */
+const OBJ_NEEDS: Partial<Record<LevelDef['objective']['id'], SweetId[]>> = {
+  algodoes3: ['algodao'], roll3: ['brigadeiro'], weddings2: ['brigadeiro', 'beijinho'], brigBoss3: ['brigadeiro'],
+  dodge8: ['limao'], leaves6: ['pipoqueira'], boing10: ['jujuba'], pacoca2: ['brigadeiro', 'pacoca'],
+};
+/** quantas receitas cabem na bandeja */
+export const traySlots = (s: SaveData): number => 6 + (shopLevel(s, 'slot7') > 0 ? 1 : 0) + (shopLevel(s, 'slot7') > 0 && shopLevel(s, 'slot8') > 0 ? 1 : 0);
+/** item da cozinha que precisa de outro comprado antes */
+const SHOP_PREREQ: Partial<Record<ShopId, ShopId>> = { sugar2: 'sugar1', slot8: 'slot7' };
+const POWER_INFO: Record<PowerKind, { name: string; ic: IconName; how: string }> = {
+  granulado: { name: 'Chuva de Granulado', ic: 'sprinkles', how: 'Toque no botão do poder e escolha um lugar: chove granulado em todas as formigas por ali.' },
+  tamandua: { name: 'Tamanduá', ic: 'anteater', how: 'Toque no botão do poder e escolha uma faixa: a língua do tamanduá varre a faixa inteira.' },
 };
 const nameOf = (id: ThumbId) => (id in SWEETS ? SWEETS[id as SweetId].name : ANTS[id as AntKind].name);
-const shortAnt = (k: AntKind) => ANTS[k].name.replace(/^Formiga /, '').replace(/^Sargento .*/, 'Sargento');
+const shortAnt = (k: AntKind) => ANTS[k].name.replace(/^Formiga /, '').replace(/^Sargento .*/, 'Sargento').replace(/^Dona /, '');
 const ROLE: Record<string, [string, string]> = { ataque: ['Ataque', 'pink'], açúcar: ['Açúcar', 'gold'], defesa: ['Defesa', 'dim'], controle: ['Controle', 'mint'], especial: ['Especial', 'pink'] };
 const TIER_NAMES = ['Bronze', 'Prata', 'Ouro'];
 const SECRET_NEED: Record<number, number> = { 21: 15, 51: 60, 81: 150 };
 const SECRET_NUM: Record<number, string> = { 21: 'I', 51: 'II', 81: 'III' };
-const SHOP_ART: Partial<Record<ShopId, IconName>> = { auto: 'tongs', sugar1: 'jar', sugar2: 'jar', power1: 'sprinkles', power2: 'sprinkles', 'hat:cupcake': 'bow', 'hat:algodao': 'flowers', 'hat:paoDeMel': 'chefHat', 'hat:brigadeiro': 'bowTie' };
+const SHOP_ART: Partial<Record<ShopId, IconName>> = { auto: 'tongs', sugar1: 'jar', sugar2: 'jar', slot7: 'tray', slot8: 'tray', power1: 'sprinkles', power2: 'sprinkles', 'hat:cupcake': 'bow', 'hat:algodao': 'flowers', 'hat:paoDeMel': 'chefHat', 'hat:brigadeiro': 'bowTie' };
 const SAY_HI = ['Olá, querida! Tudo fresquinho hoje.', 'Entra, entra! Tem novidade no balcão.', 'Moedinha bem gasta é doce garantido!', 'Hoje eu caprichei, viu?'];
+const SAY_ORCHARD = ['Chegou fruta cristalizada do Pomar, fresquinha!', 'Lá no pomar até as laranjas brilham de açúcar, viu?', 'Cuidado com a Dona Lagarta: ela é gulosa que só!', 'Paçoca com Brigadeiro? Casamento de festa junina!'];
 const SAY_BUY = ['Ótima escolha!', 'Vai ficar uma delícia!', 'Hum, que capricho!', 'Leva com carinho, viu?', 'Essa receita é de família!'];
 const SAY_NO = ['Ih, faltam moedinhas...', 'Junta mais um pouquinho, tá?', 'Ainda não dá, meu bem.'];
 
@@ -658,7 +679,10 @@ export class Screens {
   // ───────────────────────────── mapa ─────────────────────────────
   map(save: SaveData, h: { play(levelId: string): void; shop(): void; almanac(): void; menu(): void; world?(n: number): void }): void {
     const total = totalStars(save);
-    let wi = Math.max(0, WORLDS.findIndex((w) => w.n === 1));
+    // abre no mundo da fase em destaque (se ele já estiver aberto)
+    const curWorld = LEVELS.find((l) => l.id === save.current)?.world ?? 1;
+    const wOpen = WORLDS.findIndex((w) => w.n === curWorld && w.open && WORLD_ART[w.n]);
+    let wi = wOpen >= 0 ? wOpen : Math.max(0, WORLDS.findIndex((w) => w.n === 1));
     const s = this.mount(
       'map',
       `<div class="topbar">
@@ -677,7 +701,11 @@ export class Screens {
     const wn = s.querySelector('.wn') as HTMLElement;
     const render = (notify: boolean) => {
       const w = WORLDS[wi];
-      stage.innerHTML = w.n === 1 ? this.worldOne(save) : postcard(w, total);
+      const art = w.open ? WORLD_ART[w.n] : undefined;
+      stage.innerHTML = art ? this.worldPath(save, w, art) : postcard(w, total);
+      s.dataset.world = String(w.n);
+      s.style.setProperty('--w1', w.color[0]);
+      s.style.setProperty('--w2', w.color[1]);
       wn.textContent = w.secret ? `Mundo secreto ${SECRET_NUM[w.n] ?? ''}` : `Mundo ${w.n} · ${w.name}`;
       s.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('on', i === wi));
       (s.querySelector('[data-a="prev"]') as HTMLElement).classList.toggle('off', wi === 0);
@@ -690,7 +718,7 @@ export class Screens {
       wi = n;
       render(true);
     };
-    render(false);
+    render(WORLDS[wi].n !== 1); // avisa quem chama quando o mapa já abre fora do mundo 1 (para trocar o cenário)
     this.wire(s, {
       menu: () => h.menu(),
       alm: () => h.almanac(),
@@ -703,7 +731,9 @@ export class Screens {
         if (t.classList.contains('locked')) {
           this.sfx('ui_deny');
           this.bump(t.querySelector('.disc'));
-          this.toast('Vença a fase anterior para abrir esta.');
+          const k = LEVELS.findIndex((l) => l.id === id);
+          const prev = LEVELS[k - 1];
+          this.toast(prev && prev.world !== LEVELS[k].world ? `Vença a fase ${prev.id} para abrir este mundo.` : 'Vença a fase anterior para abrir esta.');
           return;
         }
         this.sfx('ui_click');
@@ -729,68 +759,95 @@ export class Screens {
     });
   }
 
-  private worldOne(save: SaveData): string {
-    const lv = LEVELS.filter((l) => l.world === 1);
+  private worldPath(save: SaveData, w: WorldDef, art: WorldArt): string {
+    const lv = LEVELS.filter((l) => l.world === w.n);
     const won = (id: string) => (save.levels[id]?.stars ?? 0) > 0;
-    const open = (i: number) => i === 0 || won(lv[i - 1].id);
-    const nextIdx = lv.findIndex((l, i) => open(i) && !won(l.id));
+    // a ordem é a de LEVELS: a primeira fase de um mundo abre quando a última do anterior é vencida
+    const open = (l: LevelDef) => {
+      const k = LEVELS.indexOf(l);
+      return k <= 0 || won(LEVELS[k - 1].id);
+    };
+    const nextIdx = lv.findIndex((l) => open(l) && !won(l.id));
     const got = lv.reduce((m, l) => m + (save.levels[l.id]?.stars ?? 0), 0);
     const nodes = lv
       .map((l, i) => {
-        const [lx, ly] = MAP_LS[i] ?? MAP_LS[MAP_LS.length - 1];
-        const [px, py] = MAP_PT[i] ?? MAP_PT[MAP_PT.length - 1];
-        const locked = !open(i);
+        const [lx, ly] = art.ls[i] ?? art.ls[art.ls.length - 1];
+        const [px, py] = art.pt[i] ?? art.pt[art.pt.length - 1];
+        const locked = !open(l);
         const boss = !!l.boss;
         const n = save.levels[l.id]?.stars ?? 0;
         const cls = ['node', locked ? 'locked' : '', won(l.id) ? 'won' : '', i === nextIdx ? 'next' : '', boss ? 'boss' : ''].join(' ');
         return `<button type="button" class="${cls}" style="--lx:${lx / 10}%;--ly:${ly / 5}%;--px:${(px / 6).toFixed(2)}%;--py:${py / 10}%;--i:${i}" data-a="lvl" data-id="${l.id}" data-s="" aria-label="Fase ${l.id}: ${esc(l.name)}${locked ? ' (trancada)' : ''}"${i === nextIdx ? ' data-focus' : ''}>
           ${i === nextIdx ? '<span class="here">Jogar!</span>' : ''}
-          <span class="disc">${boss ? `<span class="crown">${icon('crown')}</span><span class="spoon">${icon('spoon')}</span>` : ''}${locked ? icon('lock') : `<b>${l.index}</b>`}</span>
+          <span class="disc">${boss ? art.boss : ''}${locked ? icon('lock') : `<b>${l.index}</b>`}</span>
           ${locked ? '' : `<span class="stars">${stars3(n)}</span>`}
           <span class="nm">${l.id} · ${esc(l.name)}</span>
         </button>`;
       })
       .join('');
-    return `${runnerSVG('ls', 1000, 500, MAP_LS, DECOR_LS)}${runnerSVG('pt', 600, 1000, MAP_PT, DECOR_PT)}
-      <div class="wname"><span class="ribbon">Confeitaria da Vovó</span><span class="prog">${icon('star')}${got}/${lv.length * 3}</span></div>
+    return `${art.sky}${art.path('ls', 1000, 500, art.ls, art.decorLs)}${art.path('pt', 600, 1000, art.pt, art.decorPt)}
+      <div class="wname"><span class="ribbon">${esc(w.name)}</span><span class="prog">${icon('star')}${got}/${lv.length * 3}</span></div>
       ${nodes}`;
   }
 
   // ───────────────────────────── a encomenda ─────────────────────────────
   levelCard(level: LevelDef, save: SaveData, h: { start(loadout: SweetId[]): void; back(): void }): void {
-    const MAX = 6;
-    const avail = level.cards.filter((c) => save.unlocked.includes(c));
-    const sel = new Set<SweetId>(avail.slice(0, MAX));
+    const MAX = traySlots(save);
+    const avail = CARD_ORDER.filter((c) => level.cards.includes(c) && save.unlocked.includes(c));
+    // padrão: o que o tutorial / desafio pede, depois a última bandeja, depois a ordem do forno
+    const want: SweetId[] = [];
+    const add = (id: SweetId) => {
+      if (want.length < MAX && avail.includes(id) && !want.includes(id)) want.push(id);
+    };
+    if (level.tutorial && level.tutorial in SWEETS) add(level.tutorial as SweetId);
+    (OBJ_NEEDS[level.objective.id] ?? []).forEach(add);
+    CARD_ORDER.filter((c) => (save.loadout ?? []).includes(c)).forEach(add);
+    avail.forEach(add);
+    const sel = new Set<SweetId>(want);
+    const many = avail.length > 6;
     const kinds: AntKind[] = [];
     for (const st of level.steps) for (const sp of st.spawns) if (!kinds.includes(sp.kind)) kinds.push(sp.kind);
     if (level.boss && !kinds.includes(level.boss)) kinds.push(level.boss);
     const best = save.levels[level.id]?.stars ?? 0;
     const bug = (k: AntKind) => {
       const isNew = level.newAnts.includes(k) && !save.seenAnts.includes(k);
-      return `<div class="bug">${this.th(k)}<span>${esc(shortAnt(k))}</span>${isNew ? '<span class="tag pink">Novo!</span>' : ''}</div>`;
+      return `<div class="bug${ANTS[k].boss ? ' boss' : ''}">${this.th(k)}<span>${esc(shortAnt(k))}</span>${isNew ? '<span class="tag pink">Novo!</span>' : ''}</div>`;
     };
     const rcp = (id: SweetId) =>
-      `<button type="button" class="rcp${sel.has(id) ? ' on' : ''}" data-a="rcp" data-id="${id}" data-s="" aria-pressed="${sel.has(id)}">${this.th(id)}<span class="nm">${esc(SWEETS[id].name)}</span><span class="cost">${icon('sugar')}${SWEETS[id].cost}</span><span class="chk">${icon('check')}</span></button>`;
+      `<button type="button" class="rcp${sel.has(id) ? ' on' : ''}" data-a="rcp" data-id="${id}" data-s="" aria-pressed="${sel.has(id)}" aria-label="${esc(SWEETS[id].name)}, ${SWEETS[id].cost} de açúcar" title="${esc(SWEETS[id].name)}">${this.th(id)}<span class="nm">${esc(many ? shortSweet(id) : SWEETS[id].name)}</span><span class="cost">${icon('sugar')}${SWEETS[id].cost}</span><span class="chk">${icon('check')}</span></button>`;
+    // poder e ferramenta da fase
+    const pk: PowerKind | undefined = level.power;
+    const perks = [
+      pk && (pk === 'tamandua' ? hasTamandua(save) : save.power) ? `<span class="perk power">${icon(POWER_INFO[pk].ic)}<span>Poder: ${POWER_INFO[pk].name}</span></span>` : '',
+      level.spatula ? `<span class="perk tool">${icon('spatula')}<span>Espátula liberada</span></span>` : '',
+    ].join('');
+    const pips = Array.from({ length: MAX }, () => '<i></i>').join('');
     const s = this.mount(
-      'lvl',
+      `lvl${many ? ' many' : ''}`,
       `<div class="card cream-card" role="dialog" aria-label="Fase ${level.id}">
         <span class="x">${RB('back', 'close', 'Fechar', 'cream', 'ui_back')}</span>
-        <div class="head"><span class="eyebrow">A encomenda · Fase ${level.id}</span><h1>${esc(level.name)}</h1><div class="best" aria-label="${best} de 3 estrelas">${stars3(best)}</div></div>
+        <div class="head"><span class="eyebrow">A encomenda · Fase ${level.id}</span><h1>${esc(level.name)}</h1><div class="best" aria-label="${best} de 3 estrelas">${stars3(best)}</div>${perks ? `<div class="perks">${perks}</div>` : ''}</div>
         <div class="left">
-          <div class="sec"><h3>${icon('ant')}Quem vem aí</h3><div class="bugs">${kinds.map(bug).join('')}</div></div>
+          <div class="sec"><h3>${icon('ant')}Quem vem aí</h3><div class="bugs" style="--nb:${kinds.length}">${kinds.map(bug).join('')}</div></div>
           <div class="obj">${icon('star')}<p><small>Desafio</small>${esc(level.objective.text)}</p></div>
         </div>
         <div class="right">
-          <div class="sec"><h3>${icon('oven')}Receitas do dia <span class="cnt"></span></h3><div class="recipes">${avail.map(rcp).join('')}</div></div>
+          <div class="sec"><h3>${icon('oven')}<span class="rt">Receitas do dia</span> <span class="cnt" role="status" aria-live="polite"><span class="pips">${pips}</span><b></b></span></h3><div class="recipes" style="--n:${avail.length};--cols:${Math.ceil(avail.length / 2)}">${avail.map(rcp).join('')}</div></div>
         </div>
         <div class="go">${B('go', 'Assar e começar!', { cls: 'big pink', ic: 'oven', attrs: 'data-focus' })}</div>
       </div>`,
       () => h.back(),
     );
     const cnt = s.querySelector('.cnt') as HTMLElement;
+    const cntB = cnt.querySelector('b') as HTMLElement;
+    const pipEls = [...cnt.querySelectorAll<HTMLElement>('.pips i')];
     const goB = s.querySelector('[data-a="go"]') as HTMLButtonElement;
+    const limit = Math.min(MAX, Math.max(avail.length, 1));
+    pipEls.forEach((p, i) => p.classList.toggle('x', i >= limit));
     const upd = () => {
-      cnt.textContent = `${sel.size}/${Math.min(MAX, Math.max(avail.length, 1))}`;
+      cntB.textContent = `${sel.size}/${limit}`;
+      cnt.classList.toggle('full', sel.size >= MAX && avail.length > MAX);
+      pipEls.forEach((p, i) => p.classList.toggle('on', i < sel.size));
       goB.classList.toggle('off', sel.size === 0);
     };
     upd();
@@ -809,8 +866,9 @@ export class Screens {
         } else {
           if (sel.size >= MAX) {
             this.sfx('ui_deny');
-            this.bump(t);
-            this.toast(`O forno só cabe ${MAX} receitas.`);
+            this.bump(cnt);
+            this.bump(t, 'nope');
+            this.toast('Bandeja cheia — tire uma receita');
             return;
           }
           sel.add(id);
@@ -837,10 +895,12 @@ export class Screens {
     let page = 0;
     let per = 4;
     const TABS: [ShopTab, string, IconName][] = [['doces', 'Doces', 'cake'], ['cozinha', 'Cozinha', 'oven'], ['enfeites', 'Enfeites', 'bow']];
+    // já chegou ao Pomar? (1-6 vencida ou alguma receita do mundo 2)
+    const orchard = (save.levels['1-6']?.stars ?? 0) > 0 || LEVELS.some((l) => l.world === 2 && l.unlock && save.unlocked.includes(l.unlock));
     const s = this.mount(
       'shop',
       `<div class="topbar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<div class="ttl"><span class="eyebrow">Armazém da</span><h1>Dona Cocada</h1></div><span class="spacer"></span><span class="pill coins-big">${icon('coin')}<b class="cn">${fmt(save.coins)}</b></span></div>
-      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(SAY_HI))}</div></div>
+      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
       <div class="tabs" role="tablist">${TABS.map(([k, l, ic]) => `<button type="button" role="tab" class="tab${k === tab ? ' on' : ''}" data-a="tab" data-k="${k}" data-s="ui_tab">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
       <div class="items"></div>
       <div class="pg"></div>`,
@@ -901,12 +961,13 @@ export class Screens {
       }
       const art = SHOP_ART[it.id] ?? 'sparkle';
       const hatFor = it.tab === 'enfeites' ? it.needs! : null;
-      const lockedSoon = (hatFor && !save.unlocked.includes(hatFor)) || (it.needsPower && !save.power);
+      const lockedSoon = (hatFor && !save.unlocked.includes(hatFor)) || (it.needsPower && !save.power && !hasTamandua(save));
       if (lockedSoon) {
-        return `<div class="item cream-card locked" style="--k:${k}"><div class="ih"><span class="art">${icon(art)}</span><div><h3>???</h3><span class="tag dim">${icon('lock')}Em breve</span></div></div><p class="desc">${hatFor ? 'Um enfeite para uma receita que você ainda vai ganhar.' : 'Uma novidade para um poder que ainda vai aparecer.'}</p></div>`;
+        return `<div class="item cream-card locked" style="--k:${k}"><div class="ih"><span class="art">${icon(art)}</span><div><h3>???</h3><span class="tag dim">${icon('lock')}Em breve</span></div></div><p class="desc">${hatFor ? 'Um enfeite para uma receita que você ainda vai ganhar.' : 'Uma novidade para os poderes que ainda vão aparecer.'}</p></div>`;
       }
       const owned = lvl >= 1;
-      const need = it.id === 'sugar2' && shopLevel(save, 'sugar1') < 1 ? SHOP.find((x) => x.id === 'sugar1')!.name : null;
+      const pre = SHOP_PREREQ[it.id];
+      const need = pre && shopLevel(save, pre) < 1 ? (SHOP.find((x) => x.id === pre)?.name ?? null) : null;
       let foot: string;
       if (owned && hatFor) {
         const on = !!save.hats[hatFor];
@@ -918,8 +979,9 @@ export class Screens {
       } else {
         foot = `<span class="lbl">${hatFor ? `Para ${esc(SWEETS[hatFor].name.replace(' Granulado', ''))}` : ''}</span>${buyB(it, price(it, 0))}`;
       }
-      return `<div class="item cream-card${owned ? ' owned' : ''}" style="--k:${k}">
-        <div class="ih"><span class="art">${icon(art)}</span><div><h3>${esc(it.name)}</h3></div></div>
+      const slots = it.id === 'slot7' ? 7 : it.id === 'slot8' ? 8 : 0;
+      return `<div class="item cream-card${owned ? ' owned' : ''}${need ? ' needs' : ''}" style="--k:${k}">
+        <div class="ih"><span class="art">${icon(art)}${slots ? `<b class="n">${slots}</b>` : ''}</span><div><h3>${esc(it.name)}</h3></div></div>
         <p class="desc">${esc(it.desc)}</p>
         <div class="foot">${foot}</div>
       </div>`;
@@ -1000,11 +1062,11 @@ export class Screens {
     type Tab = 'doces' | 'bichos' | 'casamentos';
     let tab: Tab = 'doces';
     let sel = 0;
-    const WEDS: { a: SweetId; b: SweetId; r: SweetId }[] = [{ a: 'brigadeiro', b: 'beijinho', r: 'casadinho' }];
-    const MYSTERY = 5;
+    const WEDS: { a: SweetId; b: SweetId; r: SweetId; id: string }[] = WEDDINGS.map((w) => ({ a: w.a, b: w.b, r: w.out, id: w.id }));
+    const MYSTERY = Math.max(2, 6 - WEDS.length);
     const knowSweet = (id: SweetId) => save.unlocked.includes(id) || save.seenSweets.includes(id);
     const knowAnt = (k: AntKind) => save.seenAnts.includes(k);
-    const knowWed = (w: (typeof WEDS)[number]) => save.weddings.some((x) => x === w.r || (x.includes(w.a) && x.includes(w.b)));
+    const knowWed = (w: (typeof WEDS)[number]) => save.weddings.some((x) => x === w.id || x === w.r || (x.includes(w.a) && x.includes(w.b)));
     const ANT_ORDER = Object.keys(ANTS) as AntKind[];
     const TABS: [Tab, string, IconName][] = [['doces', 'Doces', 'cake'], ['bichos', 'Bichos', 'ant'], ['casamentos', 'Casamentos', 'wedding']];
     const s = this.mount(
@@ -1070,6 +1132,7 @@ export class Screens {
         const r = SWEETS[w.r];
         det.innerHTML = `<div class="big pair">${this.th(w.r)}</div><h2>${esc(r.name)}</h2>
           <div class="tags"><span class="tag pink">${icon('heart')}${esc(SWEETS[w.a].name)} + ${esc(SWEETS[w.b].name)}</span></div>
+          <div class="eqline">${this.th(w.a)}${icon('plus')}${this.th(w.b)}${icon('equals')}${this.th(w.r)}</div>
           <div class="txt"><p>${esc(r.desc)}</p><div class="tip">${icon('bulb')}<p><b>Como casar</b>${esc(r.how)}</p></div></div>`;
       }
     };
@@ -1123,18 +1186,21 @@ export class Screens {
 
   // ───────────────────────────── resultado ─────────────────────────────
   result(
-    o: { win: boolean; stars: number; prevStars: number; coins: number; objText: string; objDone: boolean; whole: boolean; unlock?: SweetId; unlockPower?: boolean; levelName: string },
+    o: { win: boolean; stars: number; prevStars: number; coins: number; objText: string; objDone: boolean; whole: boolean; unlock?: SweetId; unlock2?: SweetId; unlockPower?: boolean; powerKind?: PowerKind; levelName: string },
     h: { next?(): void; retry(): void; checkpoint?(): void; map(): void },
   ): void {
     const coinRow = `<div class="r coins">${icon('coin')}<span>Moedas</span><span class="v">+<b class="cv">0</b></span></div>`;
     let html: string;
     if (o.win) {
       const st = [0, 1, 2].map((k) => `<div class="s">${icon('starEmpty')}${icon('star', 'full')}${k >= o.prevStars && k < o.stars ? '<span class="tag pink nova">Nova!</span>' : ''}</div>`).join('');
+      const got = [o.unlock, o.unlock2].filter((x, i, a): x is SweetId => !!x && a.indexOf(x) === i);
+      const pw = POWER_INFO[o.powerKind ?? 'granulado'];
       const prize = [
-        o.unlock ? `<div class="r prize">${this.th(o.unlock)}<span><small>Nova receita</small>${esc(SWEETS[o.unlock].name)}</span></div>` : '',
-        o.unlockPower ? `<div class="r prize">${icon('sprinkles')}<span><small>Novo poder</small>Chuva de Granulado</span></div>` : '',
+        got.length === 1 ? `<div class="r prize">${this.th(got[0])}<span><small>Nova receita</small>${esc(SWEETS[got[0]].name)}</span></div>` : '',
+        got.length > 1 ? `<div class="r prize two"><span class="ths">${got.map((id) => this.th(id)).join('')}</span><span><small>Novas receitas</small>${got.map((id) => esc(SWEETS[id].name)).join(' <i>e</i> ')}</span></div>` : '',
+        o.unlockPower ? `<div class="r prize">${icon(pw.ic)}<span><small>Novo poder</small>${pw.name}</span></div>` : '',
       ].join('');
-      html = `<div class="card cream-card">
+      html = `<div class="card cream-card${prize ? ' prizes' : ''}">
         <div class="ribbon">Encomenda entregue!</div>
         <div class="lname">${esc(o.levelName)}</div>
         <div class="stars">${st}</div>
@@ -1259,12 +1325,43 @@ export class Screens {
     );
   }
 
+  /** novo poder (padrão: Tamanduá) */
+  newPower(kind: PowerKind = 'tamandua'): Promise<void> {
+    const p = POWER_INFO[kind];
+    return this.reveal(
+      `power ${kind}`,
+      `<div class="ribbon gold">Novo poder!</div>
+      <div class="hero art">${kind === 'tamandua' ? tamanduaSVG() : `<span class="big-ic">${icon('sprinkles')}</span>`}</div>
+      <h2>${esc(p.name)}!</h2>
+      <p class="desc">${kind === 'tamandua' ? 'Um amigo comilão de formigas veio ajudar a proteger o bolo.' : 'Uma nuvem de granulado que cai em cima das formigas.'}</p>
+      <div class="tip">${icon('bulb')}<p><b>Como usar</b>${esc(p.how)}</p></div>
+      ${B('ok', 'Oba!', { cls: 'pink', attrs: 'data-focus' })}`,
+      { sfx: 'unlock', party: true },
+    );
+  }
+
+  /** nova ferramenta: a Espátula */
+  newTool(): Promise<void> {
+    return this.reveal(
+      'tool',
+      `<div class="ribbon mint">Nova ferramenta!</div>
+      <div class="hero art">${spatulaSVG()}</div>
+      <h2>Espátula!</h2>
+      <p class="desc">Arraste um doce que já está no tabuleiro para outra casa.</p>
+      <div class="tip">${icon('heart')}<p><b>Dica de casamento</b>Dá até para levar um doce até o par dele para casar.</p></div>
+      ${B('ok', 'Entendi!', { cls: 'pink', attrs: 'data-focus' })}`,
+      { sfx: 'unlock', party: true },
+    );
+  }
+
   wedding(a: SweetId, b: SweetId): Promise<void> {
-    const r = SWEETS.casadinho;
+    const w = WEDDINGS.find((x) => (x.a === a && x.b === b) || (x.a === b && x.b === a));
+    const rid: SweetId = w?.out ?? 'casadinho';
+    const r = SWEETS[rid];
     return this.reveal(
       'wed',
       `<div class="ribbon">Casamento!</div>
-      <div class="eq">${this.th(a)}${icon('plus')}${this.th(b)}${icon('equals')}<span class="res-wrap">${this.th('casadinho', 'res')}</span></div>
+      <div class="eq">${this.th(a)}${icon('plus')}${this.th(b)}${icon('equals')}<span class="res-wrap">${this.th(rid, 'res')}</span></div>
       <h2>${esc(SWEETS[a].name)} + ${esc(SWEETS[b].name)} = ${esc(r.name)}</h2>
       <p class="desc">${esc(r.desc)}</p>
       ${B('ok', 'Que lindo!', { cls: 'pink', ic: 'heart', attrs: 'data-focus' })}`,
@@ -1336,13 +1433,149 @@ const DECOR_PT =
   cup(470, 905, 1.1) + cupcake(480, 310, 1.15) + cherries(135, 470, 1.1) + cubes(470, 600, 0.9) + lolly(120, 140, 1) + macaron(330, 990, 0.9) + macaron(540, 165, 0.8, '#9ff0c8') +
   sprinkleBits([[60, 700, 20], [540, 450, 70], [300, 520, -30], [70, 240, 40], [560, 780, -20], [290, 380, 60], [80, 960, 10], [300, 220, -50], [530, 1000, 30], [300, 680, -60]]);
 
+// ── Mundo 2 · Pomar Cristalizado: trilha de tábua de madeira com frutas cristalizadas ──
+const MAP2_LS: [number, number][] = [[105, 395], [225, 245], [400, 170], [565, 300], [715, 410], [885, 265]];
+const MAP2_PT: [number, number][] = [[430, 885], [185, 775], [300, 615], [445, 465], [195, 330], [385, 168]];
+
+/** prolonga a trilha um pouco para fora do primeiro e do último nó */
+const ext = (a: [number, number], b: [number, number], k: number): [number, number] => [a[0] + (a[0] - b[0]) * k, a[1] + (a[1] - b[1]) * k];
+
+function boardSVG(cls: string, w: number, h: number, nodes: [number, number][], decor: string): string {
+  const id = `bd${++svgUid}`;
+  const d = smooth([ext(nodes[0], nodes[1], 0.55), ...nodes, ext(nodes[nodes.length - 1], nodes[nodes.length - 2], 0.45)]);
+  const P = (stroke: string, width: number, extra = '', cap = 'round') => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="${cap}" stroke-linejoin="round" ${extra}/>`;
+  return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    <defs><pattern id="${id}w" patternUnits="userSpaceOnUse" width="90" height="24" patternTransform="rotate(-12)">
+      <rect width="90" height="24" fill="#f4c486"/>
+      <path d="M0 6c16-4 30 4 45 0s30-4 45 0" stroke="#d8955a" stroke-width="2.4" fill="none" opacity=".85"/>
+      <path d="M0 16c14 3 31-2 45 1s31 2 45-1" stroke="#e6ae70" stroke-width="1.6" fill="none"/>
+      <ellipse cx="64" cy="11" rx="5" ry="2" fill="none" stroke="#c98a4e" stroke-width="1.3" opacity=".7"/>
+    </pattern></defs>
+    ${decor}
+    ${P('rgba(40,12,8,.38)', 86, 'transform="translate(0 12)"')}
+    ${P('#fff4d6', 86)}
+    ${P('#8a4a22', 78)}
+    ${P('#c47a3e', 72)}
+    ${P(`url(#${id}w)`, 64)}
+    ${P('#9a5428', 64, 'stroke-dasharray="3 46" opacity=".8"', 'butt')}
+    ${P('#ffe9c4', 64, 'stroke-dasharray="2 47" stroke-dashoffset="-3" opacity=".7"', 'butt')}
+    ${P('#ff9a3c', 9, 'stroke-dasharray="0 49" stroke-dashoffset="-24"')}
+    ${P('#7ac84a', 9, 'stroke-dasharray="0 49" stroke-dashoffset="-40"')}
+    ${P('#e8213f', 9, 'stroke-dasharray="0 49" stroke-dashoffset="-8"')}
+    ${P('#fff', 4, 'stroke-dasharray="0 49" stroke-dashoffset="-8" transform="translate(-2 -2)" opacity=".7"')}
+  </svg>`;
+}
+
+const sugarDots = (pts: [number, number][]) => pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="#fff" opacity=".9"/>`).join('');
+/** fatia de laranja (ou limão) cristalizada */
+const citrus = (x: number, y: number, s: number, r = 0, lemon = false) => {
+  const [rind, rindS, flesh] = lemon ? ['#f4d82a', '#b8960a', '#fff07a'] : ['#ff8a1a', '#c8500a', '#ffb43a'];
+  const seg = Array.from({ length: 8 }, (_, i) => {
+    const a = (i / 8) * Math.PI * 2;
+    return `<path d="M0 0L${(Math.cos(a) * 18.5).toFixed(1)} ${(Math.sin(a) * 18.5).toFixed(1)}" stroke="#fff3d6" stroke-width="2.4" stroke-linecap="round"/>`;
+  }).join('');
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="27" rx="30" ry="6" fill="rgba(40,12,8,.25)"/><g transform="rotate(${r})"><circle r="26" fill="${rind}" stroke="${rindS}" stroke-width="2.5"/><circle r="21.5" fill="#fff3d6"/><circle r="19.5" fill="${flesh}"/>${seg}<circle r="3.2" fill="#fff3d6"/><path d="M-16 -12a20 20 0 0 1 12-7" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".7"/>${sugarDots([[-8, 6], [9, -9], [12, 8], [-3, -13], [2, 14], [-14, -2]])}</g></g>`;
+};
+const kiwi = (x: number, y: number, s: number) => {
+  const seeds = Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2;
+    return `<ellipse cx="${(Math.cos(a) * 9).toFixed(1)}" cy="${(Math.sin(a) * 9).toFixed(1)}" rx="1.3" ry="2.4" fill="#2a1a0e" transform="rotate(${((a * 180) / Math.PI + 90).toFixed(0)} ${(Math.cos(a) * 9).toFixed(1)} ${(Math.sin(a) * 9).toFixed(1)})"/>`;
+  }).join('');
+  return `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="24" rx="27" ry="5.5" fill="rgba(40,12,8,.25)"/><circle r="23" fill="#8a6a3a" stroke="#5a3a1a" stroke-width="2.2"/><circle r="20" fill="#7ac84a"/><circle r="15" fill="#9ad85a" opacity=".7"/><ellipse rx="6" ry="4.5" fill="#eef8c8"/>${seeds}<path d="M-13 -10a17 17 0 0 1 9-6" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none" opacity=".6"/>${sugarDots([[-10, 9], [11, -6], [5, 13]])}</g>`;
+};
+const leaf = (x: number, y: number, s: number, r = 0, c = '#6ab04a') =>
+  `<g transform="translate(${x} ${y}) scale(${s}) rotate(${r})"><path d="M0 0C6-14 22-18 34-14 28-2 14 6 0 0z" fill="${c}" stroke="#3a7a2a" stroke-width="2" stroke-linejoin="round"/><path d="M2 -1C12 -6 22 -10 31 -13" stroke="#3a7a2a" stroke-width="1.6" fill="none" opacity=".7"/></g>`;
+const gumdrop = (x: number, y: number, s: number, c: string, c2: string) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="13" rx="17" ry="4.5" fill="rgba(40,12,8,.25)"/><path d="M-15 11c-2-16 4-26 15-26s17 10 15 26c-8 3-22 3-30 0z" fill="${c}" stroke="${c2}" stroke-width="2"/><ellipse cx="-5" cy="-6" rx="4" ry="6" fill="#fff" opacity=".45" transform="rotate(20 -5 -6)"/>${sugarDots([[4, -4], [8, 4], [-8, 6], [0, 8], [-2, -10]])}</g>`;
+/** arvorezinha do pomar com frutas cristalizadas */
+const tree = (x: number, y: number, s: number) =>
+  `<g transform="translate(${x} ${y}) scale(${s})"><ellipse cy="52" rx="44" ry="9" fill="rgba(40,12,8,.28)"/><path d="M-7 52c3-14 4-26 2-40h10c-2 14-1 26 2 40z" fill="#a8683a" stroke="#6a3a1a" stroke-width="2.4" stroke-linejoin="round"/><path d="M0 22c-8-4-14-4-20 0M2 16c8-6 14-6 20-2" stroke="#6a3a1a" stroke-width="3.4" stroke-linecap="round" fill="none"/>
+    ${[[-24, -4, 22], [22, -6, 22], [0, -22, 26], [-14, -32, 18], [16, -34, 18], [0, 4, 22]].map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#6ab04a" stroke="#3a7a2a" stroke-width="2.4"/>`).join('')}
+    ${[[-24, -4, 22], [22, -6, 22], [0, -22, 26], [-14, -32, 18], [16, -34, 18], [0, 4, 22]].map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r - 2.5}" fill="#8fd04a"/>`).join('')}
+    <ellipse cx="-12" cy="-38" rx="10" ry="5" fill="#c8f07a" opacity=".7" transform="rotate(-20 -12 -38)"/>
+    ${[[-22, -2, '#ff9a3c'], [18, -12, '#ff9a3c'], [2, -30, '#e8213f'], [-8, 8, '#ffd34d'], [22, 10, '#e8213f'], [-20, -26, '#ffd34d'], [14, -40, '#ff9a3c']].map(([cx, cy, c]) => `<circle cx="${cx}" cy="${cy}" r="5.6" fill="${c}" stroke="rgba(90,30,10,.45)" stroke-width="1.4"/><circle cx="${(cx as number) - 1.8}" cy="${(cy as number) - 1.8}" r="1.6" fill="#fff" opacity=".8"/>`).join('')}</g>`;
+const glints = (pts: [number, number, number][]) =>
+  pts.map(([x, y, s]) => `<path d="M${x} ${y - 8 * s}C${x + s} ${y - s} ${x + s} ${y - s} ${x + 8 * s} ${y}C${x + s} ${y + s} ${x + s} ${y + s} ${x} ${y + 8 * s}C${x - s} ${y + s} ${x - s} ${y + s} ${x - 8 * s} ${y}C${x - s} ${y - s} ${x - s} ${y - s} ${x} ${y - 8 * s}z" fill="#fff8d8" opacity=".85"/>`).join('');
+const DECOR2_LS =
+  tree(560, 105, 1.05) + citrus(90, 230, 1.05, 10) + citrus(760, 110, 0.9, -20, true) + kiwi(380, 410, 1.05) + cherries(245, 440, 1.1) + cherries(950, 420, 1) +
+  leaf(830, 410, 1.1, -30) + leaf(110, 470, 0.9, -160, '#7ac84a') + leaf(640, 470, 0.9, 200) + leaf(300, 130, 0.8, -60, '#7ac84a') + gumdrop(500, 440, 1, '#ff8fb3', '#c23a66') + gumdrop(925, 155, 0.9, '#ffd34d', '#c9840f') + gumdrop(30, 330, 0.8, '#9ff0c8', '#3a9a6a') +
+  glints([[170, 140, 1.2], [470, 70, 1], [690, 200, 0.9], [830, 60, 1.1], [300, 330, 0.8], [960, 300, 1], [610, 380, 0.8], [40, 120, 0.9]]);
+const DECOR2_PT =
+  tree(470, 600, 1.05) + citrus(95, 560, 1.05, 15) + citrus(505, 300, 0.9, -15, true) + kiwi(85, 200, 1.05) + cherries(530, 750, 1.1) + cherries(330, 960, 0.95) +
+  leaf(80, 420, 1, -20) + leaf(520, 990, 0.9, 200, '#7ac84a') + leaf(320, 380, 0.8, 30, '#7ac84a') + leaf(35, 880, 0.9, -40) + gumdrop(560, 420, 0.95, '#ff8fb3', '#c23a66') + gumdrop(80, 980, 0.85, '#ffd34d', '#c9840f') + gumdrop(310, 245, 0.75, '#9ff0c8', '#3a9a6a') +
+  glints([[120, 700, 1.1], [540, 180, 1], [300, 520, 0.9], [560, 860, 1], [60, 300, 0.9], [330, 700, 0.8], [520, 540, 0.8]]);
+
+interface WorldArt {
+  ls: [number, number][];
+  pt: [number, number][];
+  decorLs: string;
+  decorPt: string;
+  path: (cls: string, w: number, h: number, nodes: [number, number][], decor: string) => string;
+  boss: string; // enfeites do nó do chefão (dentro do .disc)
+  sky: string; // camada atrás da trilha
+}
+const WORLD_ART: Record<number, WorldArt> = {
+  1: { ls: MAP_LS, pt: MAP_PT, decorLs: DECOR_LS, decorPt: DECOR_PT, path: runnerSVG, boss: `<span class="crown">${icon('crown')}</span><span class="spoon">${icon('spoon')}</span>`, sky: '' },
+  2: {
+    ls: MAP2_LS, pt: MAP2_PT, decorLs: DECOR2_LS, decorPt: DECOR2_PT, path: boardSVG,
+    boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug">${icon('caterpillar')}</span><span class="fly">${icon('butterfly')}</span>`,
+    sky: '<div class="sun" aria-hidden="true"></div>',
+  },
+};
+
 function postcard(w: WorldDef, total: number): string {
   if (w.secret) {
     const need = SECRET_NEED[w.n] ?? 0;
     const pct = need ? Math.min(100, (total / need) * 100) : 0;
-    return `<div class="postcard secret"><div class="q">?</div><span class="eyebrow">Mundo secreto ${SECRET_NUM[w.n] ?? ''}</span><div class="need"><p>${total >= need ? 'Você tem estrelas de sobra... mas o caminho ainda está escondido.' : `Junte ${need} estrelas para descobrir`}</p><div class="meter"><i style="width:${pct.toFixed(0)}%"></i></div><p>${icon('star')} ${total}/${need}</p></div></div>`;
+    return `<div class="postcard secret"><div class="q">?</div><span class="eyebrow">Mundo secreto ${SECRET_NUM[w.n] ?? ''}</span><div class="need"><p>${total >= need ? 'Você tem estrelas de sobra... mas o caminho ainda está escondido.' : `Junte ${need} estrelas para descobrir`}</p><div class="meter"><i style="width:${pct.toFixed(0)}%"></i></div><p>${icon('star')} ${total}/${need}</p></div><span class="tag dark">Em breve</span></div>`;
   }
   return `<div class="postcard" style="--w1:${w.color[0]};--w2:${w.color[1]}"><div class="lockb">${icon('lock')}</div><span class="eyebrow">Mundo ${w.n}</span><h2>${esc(w.name)}</h2><p>Tabuleiro: ${esc(w.board)}</p><span class="tag dark">Em breve</span></div>`;
+}
+
+// ───────────────────────────── ilustrações dos cartões ─────────────────────────────
+function tamanduaSVG(): string {
+  const fur = (pts: [number, number, number, number][]) => pts.map(([x1, y1, x2, y2]) => `<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#a8887a" stroke-width="3" stroke-linecap="round" opacity=".8"/>`).join('');
+  return `<svg class="ill tam" viewBox="0 0 220 172" aria-hidden="true">
+    <ellipse cx="118" cy="160" rx="84" ry="9" fill="rgba(40,12,8,.28)"/>
+    <g class="tail"><path d="M148 104C176 100 200 80 208 46c5-24-14-34-24-18-8 14-14 32-40 50z" fill="#7a5a4a" stroke="#4a2e24" stroke-width="3" stroke-linejoin="round"/>
+      ${fur([[170, 90, 186, 70], [182, 82, 198, 58], [160, 96, 176, 80], [192, 70, 204, 46]])}</g>
+    <path d="M150 128l-2 28M168 124l2 30" stroke="#4a2e24" stroke-width="12" stroke-linecap="round"/>
+    <ellipse cx="122" cy="110" rx="52" ry="34" fill="#c8b0a0" stroke="#4a2e24" stroke-width="3"/>
+    <ellipse cx="128" cy="96" rx="34" ry="12" fill="#dcc8b8" opacity=".7"/>
+    <path d="M76 98c26-10 54-18 84-22l6 14c-30 4-58 12-82 24z" fill="#2a1a14"/>
+    <path d="M78 94c26-9 52-16 80-20" stroke="#fff6ee" stroke-width="4" stroke-linecap="round" fill="none"/>
+    <path d="M92 128v28M110 132v24" stroke="#f0e4da" stroke-width="13" stroke-linecap="round"/><path d="M92 136v6M110 138v6" stroke="#2a1a14" stroke-width="13"/>
+    <path d="M86 156h12M104 156h12" stroke="#4a2e24" stroke-width="5" stroke-linecap="round"/>
+    <path d="M90 80C68 82 46 96 18 112c-7 4-5 13 2 13 26-1 48-6 72-8z" fill="#dcc8b8" stroke="#4a2e24" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M26 112c16-8 30-14 46-18" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none" opacity=".6"/>
+    <ellipse cx="82" cy="80" rx="7" ry="8" fill="#b8a090" stroke="#4a2e24" stroke-width="2.6"/>
+    <circle cx="62" cy="97" r="6.5" fill="#2a1a12"/><circle cx="64.2" cy="94.8" r="2.3" fill="#fff"/>
+    <ellipse cx="58" cy="108" rx="7" ry="4" fill="#ff9aa8" opacity=".75"/>
+    <g transform="translate(92 100) rotate(-24)"><path d="M0 0L-11-8q-3 8 0 16zM0 0l11-8q3 8 0 16z" fill="#ff8fb3" stroke="#c23a66" stroke-width="2" stroke-linejoin="round"/><circle r="3.6" fill="#ff5c8a" stroke="#c23a66" stroke-width="1.6"/><circle cx="-6" cy="-3" r="1.4" fill="#fff" opacity=".8"/></g>
+    <path class="tongue" d="M18 124c-12 6-16 22-4 26 10 3 14-8 6-11" stroke="#ff5c8a" stroke-width="5" stroke-linecap="round" fill="none"/>
+    ${glints([[30, 40, 1.1], [150, 30, 0.9], [196, 120, 0.8]])}
+  </svg>`;
+}
+
+function spatulaSVG(): string {
+  const tile = (x: number) => `<rect x="${x}" y="128" width="70" height="36" rx="9" fill="#ffe8ef" stroke="#e8a4b8" stroke-width="3"/><path d="M${x + 35} 128v36M${x} 146h70" stroke="#ff9fc0" stroke-width="3" opacity=".55"/>`;
+  return `<svg class="ill spa" viewBox="0 0 220 172" aria-hidden="true">
+    <ellipse cx="110" cy="166" rx="96" ry="6" fill="rgba(40,12,8,.2)"/>
+    ${tile(14)}${tile(136)}
+    <ellipse cx="49" cy="138" rx="20" ry="5.5" fill="none" stroke="#e8a4b8" stroke-width="2.6" stroke-dasharray="5 5"/>
+    <path d="M44 122C52 62 160 54 170 116" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="2 11"/>
+    <path d="M158 112l12 9 5-15" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <g class="lift">
+      <path d="M56 58h14M52 68h12M58 48h10" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".75"/>
+      <path d="M140 84c8-2 12-8 14-16" stroke="#9aa4b4" stroke-width="7" stroke-linecap="round" fill="none"/>
+      <path d="M152 70L196 22" stroke="#8a4a22" stroke-width="13" stroke-linecap="round"/><path d="M152 70L196 22" stroke="#d88a4a" stroke-width="8" stroke-linecap="round"/><path d="M160 58l28-30" stroke="#f0b07a" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="146" y="62" width="14" height="12" rx="3" fill="#c4ccd8" stroke="#6a7688" stroke-width="2" transform="rotate(-48 153 68)"/>
+      <rect x="78" y="78" width="66" height="14" rx="7" fill="#ff8fb3" stroke="#c23a66" stroke-width="3" transform="rotate(-4 111 85)"/>
+      <path d="M86 82h40" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".7" transform="rotate(-4 111 85)"/>
+      ${cupcake(110, 52, 0.85)}
+    </g>
+    ${glints([[24, 36, 1.1], [196, 92, 0.8], [80, 18, 0.8]])}
+  </svg>`;
 }
 
 // ───────────────────────────── Dona Cocada ─────────────────────────────

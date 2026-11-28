@@ -1,7 +1,8 @@
 /**
  * Prévia das telas com dados de mentira: `?ui=<nome>`.
- * Nomes: gate, studio, title, menu, slots, options, credits, map, level, shop, almanac, pause, win, lose,
- * newant, newsweet, wedding (e também loading, confirm).
+ * Nomes: gate, studio, title, menu, slots, options, credits, map (mundo 2), map1 / shop1 (jornada ainda no mundo 1), level, level2 (2-5),
+ * shop, almanac, pause, win, win2 (duas receitas + Tamanduá), lose, newant, newsweet, newpower, newtool, wedding, wedding2
+ * (e também loading, confirm).
  */
 import { Screens } from './screens';
 import type { SaveData } from '../core/save';
@@ -9,7 +10,34 @@ import { newSave, totalStars } from '../core/save';
 import { DEFAULT_SETTINGS, type Settings } from '../core/settings';
 import { LEVELS, SHOP, TIER_PRICES, type ShopId } from '../data/defs';
 
+/** jornada no mundo 2: o Pomar aberto, com algumas estrelas */
 function sample(slot = 0): SaveData {
+  const s = early(slot);
+  s.coins = 2380;
+  s.coinsEarned = 4100;
+  s.playTime = 9400 + slot * 1300;
+  s.levels = {
+    ...s.levels,
+    '1-4': { stars: 2, best: 2, obj: false, whole: true },
+    '1-5': { stars: 3, best: 3, obj: true, whole: true },
+    '1-6': { stars: 2, best: 2, obj: true, whole: false },
+    '2-1': { stars: 3, best: 3, obj: true, whole: true },
+    '2-2': { stars: 1, best: 1, obj: false, whole: false },
+  };
+  s.current = '2-3';
+  s.unlocked = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira'];
+  s.shop = { ...s.shop, 'tier:limao': 1, slot7: 1 };
+  s.seenAnts = ['operaria', 'tampinha', 'mineira', 'sargento', 'batedora', 'sauva'];
+  s.seenSweets = [...s.unlocked];
+  s.weddings = ['casadinho', 'brigPacoca'];
+  s.loadout = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao'];
+  (s as SaveData & { tamandua?: boolean }).tamandua = true;
+  s.flags['cine:world2'] = true;
+  return s;
+}
+
+/** jornada ainda no mundo 1 */
+function early(slot = 0): SaveData {
   const s = newSave(slot);
   s.coins = 1450;
   s.coinsEarned = 2600;
@@ -47,7 +75,12 @@ export function uiPreview(root: HTMLElement, name: string): void {
   const opaque = ['gate', 'studio', 'title', 'credits', 'loading'];
   if (!opaque.includes(name)) fakeBackdrop(root);
   const ui = new Screens(root, { sfx: (id) => console.debug('[sfx]', id), thumb: () => '', version: 'prévia' });
-  const save = sample();
+  const save = name === 'map1' || name === 'shop1' ? early() : sample();
+  if (name === 'level2' || name === 'almanac') {
+    save.unlocked = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca'];
+    save.seenSweets = [...save.unlocked];
+    save.seenAnts.push('grilo', 'soldado', 'lagarta');
+  }
   let settings: Settings = { ...DEFAULT_SETTINGS };
   const say = (m: string) => ui.toast(m);
 
@@ -119,12 +152,14 @@ export function uiPreview(root: HTMLElement, name: string): void {
       dedication: 'Para o amor da minha vida.\nQue nenhuma formiga, nunca, nos separe.',
       back: menu,
     });
-  const result = (win: boolean) =>
+  const result = (win: boolean, two = false) =>
     ui.result(
-      win
+      two
+        ? { win: true, stars: 2, prevStars: 0, coins: 320, objText: 'Faça 8 formigas desviarem de uma Bala de Limão', objDone: true, whole: false, unlock: 'pipoqueira', unlock2: 'jujuba', unlockPower: true, powerKind: 'tamandua', levelName: '2-2 · Azedinho, Azedinho' }
+        : win
         ? { win: true, stars: 3, prevStars: 1, coins: 180, objText: 'Derrube 3 formigas com um único Brigadeiro', objDone: true, whole: true, unlock: 'beijinho', unlockPower: false, levelName: '1-4 · Rola, Brigadeiro!' }
         : { win: false, stars: 0, prevStars: 1, coins: 24, objText: 'Derrube 3 formigas com um único Brigadeiro', objDone: false, whole: false, levelName: '1-4 · Rola, Brigadeiro!' },
-      { next: win ? () => say('Próxima!') : undefined, retry: () => result(win), checkpoint: win ? undefined : () => say('Da bandeira!'), map },
+      { next: win ? () => say('Próxima!') : undefined, retry: () => result(win, two), checkpoint: win ? undefined : () => say('Da bandeira!'), map },
     );
   const loop = async (f: () => Promise<void>) => {
     for (;;) {
@@ -141,16 +176,23 @@ export function uiPreview(root: HTMLElement, name: string): void {
     case 'slots': slots('load'); break;
     case 'options': options(); break;
     case 'credits': credits(); break;
-    case 'map': map(); break;
+    case 'map': case 'map1': map(); break;
     case 'level': level('1-4'); break;
-    case 'shop': shop(); break;
+    case 'level2': level('2-5'); break;
+    case 'shop': case 'shop1': shop(); break;
     case 'almanac': ui.almanac(save, { back: menu }); break;
     case 'pause': ui.pause({ resume: () => say('Continuar'), restart: () => say('Recomeçar'), checkpoint: () => say('Bandeira'), options, quit: map }); break;
     case 'win': result(true); break;
+    case 'win2': result(true, true); break;
     case 'lose': result(false); break;
     case 'newant': void loop(() => ui.newAnt('mineira')); break;
     case 'newsweet': void loop(() => ui.newSweet('beijinho')); break;
+    case 'newsweet2': void loop(() => ui.newSweet('pacoca')); break;
+    case 'newpower': void loop(() => ui.newPower('tamandua')); break;
+    case 'newpower1': void loop(() => ui.newPower('granulado')); break;
+    case 'newtool': void loop(() => ui.newTool()); break;
     case 'wedding': void loop(() => ui.wedding('brigadeiro', 'beijinho')); break;
+    case 'wedding2': void loop(() => ui.wedding('pacoca', 'brigadeiro')); break;
     case 'loading': ui.loading('Assando a fase'); break;
     case 'confirm': void ui.confirm('Apagar esta jornada para sempre?', 'Apagar', 'Voltar').then((v) => say(v ? 'Sim' : 'Não')); break;
     default: say(`Tela desconhecida: ${name}`); menu();

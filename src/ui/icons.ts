@@ -148,6 +148,38 @@ export const I = {
   question: S(`<path d="M8.6 8.6a3.6 3.6 0 1 1 5.2 3.2c-1.2.6-1.8 1.4-1.8 2.6v.6" ${STROKE} stroke-width="3"/><circle cx="12" cy="19" r="1.7" fill="currentColor"/>`),
   weight: S('<path d="M6.6 8h10.8l3 12H3.6z" fill="#8a6a5a" stroke="#4a2a1e" stroke-width="1.3" stroke-linejoin="round"/><circle cx="12" cy="5.4" r="2.6" fill="none" stroke="#4a2a1e" stroke-width="1.6"/>'),
   shield: S('<path d="M12 2.8l7.5 3v5.6c0 4.8-3.2 8.4-7.5 9.8-4.3-1.4-7.5-5-7.5-9.8V5.8z" fill="#ff8fb3" stroke="#a8305a" stroke-width="1.3" stroke-linejoin="round"/><path d="M12 5.4v13.4" stroke="#fff" stroke-width="1.4" opacity=".6"/>'),
+  caterpillar: S(
+    '<path d="M2.6 19.6l.6 1.8M6.6 18.4l.4 1.9M10.8 18.2l.2 2M15 16.4l.6 1.8" stroke="#2f6a1e" stroke-width="1.3" stroke-linecap="round"/>' +
+      '<g stroke="#2f6a1e" stroke-width="1.1"><circle cx="3.6" cy="17" r="2.7" fill="#8fd84a"/><circle cx="7.6" cy="15.6" r="3" fill="#a8e05a"/><circle cx="11.8" cy="15.4" r="3.1" fill="#8fd84a"/><circle cx="15.6" cy="13.2" r="3.2" fill="#a8e05a"/></g>' +
+      '<circle cx="7.4" cy="14.2" r=".9" fill="#ffd34d"/><circle cx="11.6" cy="14" r=".9" fill="#ffd34d"/><circle cx="15.4" cy="11.8" r=".9" fill="#ffd34d"/>' +
+      '<path d="M18.4 5.6c-.4-1.8-1.4-2.8-2.6-3M21.2 5.8c.6-1.6 1.6-2.4 2.6-2.4" stroke="#2f6a1e" stroke-width="1.1" stroke-linecap="round" fill="none"/><circle cx="15.8" cy="2.6" r="1" fill="#ff5c8a"/><circle cx="23.6" cy="3.4" r="1" fill="#ff5c8a"/>' +
+      '<circle cx="19.6" cy="9.2" r="3.9" fill="#c8f07a" stroke="#2f6a1e" stroke-width="1.1"/><circle cx="20.6" cy="8.6" r="1.1" fill="#2a1a0e"/><circle cx="20.9" cy="8.3" r=".35" fill="#fff"/><ellipse cx="21.4" cy="10.6" rx="1" ry=".6" fill="#ff8fb3"/><path d="M18 10.8q1 1 2 .2" stroke="#2a1a0e" stroke-width=".8" fill="none" stroke-linecap="round"/>',
+  ),
+  butterfly: S(
+    '<path d="M11.4 11C9 5.6 5.4 3 2.6 3.6 1 4 .8 6.4 2 8.6c1.2 2 4.4 3.2 9.4 2.4z" fill="#ff9a5a" stroke="#a8401a" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<path d="M12.6 11c2.4-5.4 6-8 8.8-7.4 1.6.4 1.8 2.8.6 5-1.2 2-4.4 3.2-9.4 2.4z" fill="#ff9a5a" stroke="#a8401a" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<path d="M11.4 12.4c-4.4.2-7 2-7.2 4.4-.2 2 1.6 3.2 3.4 2.6 2.2-.8 3.6-3.4 3.8-7z" fill="#ffd34d" stroke="#a8601a" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<path d="M12.6 12.4c4.4.2 7 2 7.2 4.4.2 2-1.6 3.2-3.4 2.6-2.2-.8-3.6-3.4-3.8-7z" fill="#ffd34d" stroke="#a8601a" stroke-width="1.1" stroke-linejoin="round"/>' +
+      '<circle cx="5.4" cy="6.6" r="1.1" fill="#fff" opacity=".85"/><circle cx="18.6" cy="6.6" r="1.1" fill="#fff" opacity=".85"/><circle cx="7.4" cy="16.4" r=".8" fill="#fff" opacity=".8"/><circle cx="16.6" cy="16.4" r=".8" fill="#fff" opacity=".8"/>' +
+      '<rect x="11" y="6.6" width="2" height="12" rx="1" fill="#5a2a1e"/><path d="M11.6 7c-.6-2-1.6-3.2-2.8-3.6M12.4 7c.6-2 1.6-3.2 2.8-3.6" stroke="#5a2a1e" stroke-width=".9" stroke-linecap="round" fill="none"/>',
+  ),
+  spatula: S(
+    '<g transform="rotate(40 12 12)"><rect x="10.5" y="13.4" width="3" height="10" rx="1.5" fill="#d88a4a" stroke="#8a4a22" stroke-width="1.1"/><rect x="10.8" y="11.6" width="2.4" height="2.6" rx=".6" fill="#c4ccd8" stroke="#7a8698" stroke-width=".8"/>' +
+      '<rect x="7.2" y=".8" width="9.6" height="11.6" rx="3" fill="#ff8fb3" stroke="#c23a66" stroke-width="1.2"/><path d="M10 3.6v5.6M14 3.6v5.6" stroke="#c23a66" stroke-width="1.2" stroke-linecap="round" opacity=".7"/><path d="M8.8 3.4c0-.9.5-1.4 1.2-1.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none" opacity=".85"/></g>',
+  ),
+  anteater: S(
+    '<path d="M15.6 12.4c2.6-.4 5-2.8 5.8-6.4.3-1.4 1.6-1.6 2.2-.4.8 2.2-.4 6.4-3.4 8.6z" fill="#8a6a5a" stroke="#4a2e24" stroke-width="1" stroke-linejoin="round"/>' +
+      '<path d="M7.6 17.4l-.4 3.2M10.4 18l.2 2.8M15.6 17.6l.4 3M18 16.8l.6 3" stroke="#4a2e24" stroke-width="2" stroke-linecap="round"/>' +
+      '<ellipse cx="13" cy="14.6" rx="6.6" ry="4.4" fill="#c8b0a0" stroke="#4a2e24" stroke-width="1"/><path d="M8.4 12.2c2.4 1.6 5 2.6 8 2.4l1.6 2.4c-3.6.6-7-.6-9.8-3z" fill="#2a1a12"/><path d="M8.6 11.6c2.4 1.4 5 2.4 7.8 2.2" stroke="#fff" stroke-width=".9" fill="none" opacity=".9"/>' +
+      '<path d="M8.4 11.4C5.6 11.8 3.4 13 1.4 14.6c0 .7.6 1 1.3.9 2.2-.6 4.4-.8 6.8-.7z" fill="#d8c0b0" stroke="#4a2e24" stroke-width="1" stroke-linejoin="round"/><circle cx="7" cy="12.6" r=".8" fill="#2a1a12"/>' +
+      '<path d="M1.6 15.4c-1 1.4-.6 3.2.8 3.4 1.2.1 1.6-1 1-1.8" stroke="#ff5c8a" stroke-width="1.2" stroke-linecap="round" fill="none"/>',
+  ),
+  tray: S(
+    '<path d="M2.4 14.6h19.2l-1.4 4.6c-.2.8-.9 1.3-1.7 1.3H5.5c-.8 0-1.5-.5-1.7-1.3z" fill="#c4ccd8" stroke="#6a7688" stroke-width="1.2" stroke-linejoin="round"/><path d="M4.4 16.4h15.2" stroke="#fff" stroke-width="1" opacity=".7"/>' +
+      [4.6, 9.6, 14.6]
+        .map((x, i) => `<path d="M${x + 0.4} 10.4h4.2l-.6 4h-3z" fill="${['#ff9fc0', '#9ff0c8', '#ffe28a'][i]}" stroke="#8a4a2e" stroke-width=".8" stroke-linejoin="round"/><path d="M${x} 10.6c-.6-1.8.6-3.2 1.6-3 .4-1.6 2.8-1.6 3.2 0 1-.2 1.8 1.4 1 3z" fill="#fff6fa" stroke="#c4a094" stroke-width=".8"/><circle cx="${x + 2.5}" cy="6.8" r=".9" fill="#e8213f"/>`)
+        .join(''),
+  ),
   wedding: S(
     '<circle cx="9" cy="14" r="6" fill="none" stroke="#ffd34d" stroke-width="2.4"/><circle cx="15" cy="14" r="6" fill="none" stroke="#ffe28a" stroke-width="2.4"/><path d="M12 5.8C9.6 4.2 8.8 3 8.8 2.2c0-.7.6-1.2 1.2-1.2.8 0 1.4.5 2 1.2.6-.7 1.2-1.2 2-1.2.6 0 1.2.5 1.2 1.2 0 .8-.8 2-3.2 3.6z" fill="#ff5c8a"/>',
   ),

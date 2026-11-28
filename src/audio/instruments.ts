@@ -180,7 +180,7 @@ function clarinet(m: number): Rendered {
 
 /** Bass clarinet: the same reed, an octave down, darker and breathier (Dona Lagarta's voice). */
 function bassClarinet(m: number): Rendered {
-  return clarinetVoice(m, { sr: 24000, reg0: 34, roll: 1250, breath: 1.6 });
+  return clarinetVoice(m, { sr: 16000, reg0: 34, roll: 1250, breath: 1.6 });
 }
 
 function clarinetVoice(m: number, o: { sr: number; reg0: number; roll: number; breath: number }): Rendered {
@@ -626,8 +626,8 @@ function chimes(): Rendered {
  */
 function sanfona(m: number): Rendered {
   const f0 = mtof(m);
-  const sr = 32000;
-  const P = 2 * Math.max(1, Math.round((f0 * 1.2) / 2));
+  const sr = 24000;
+  const P = 2 * Math.max(1, Math.round((f0 * 1.0) / 2));
   const L = P / f0;
   const q = (f: number): number => Math.max(1, Math.round(f * L)) / L;
   const reeds: [number, number, number][] = [
@@ -635,7 +635,7 @@ function sanfona(m: number): Rendered {
     [q(f0 * Math.pow(2, 8 / 1200)), 0.7, 0.3],
     [f0 / 2, m < 60 ? 0.22 : 0.4, 0.4],
   ];
-  const ls = 0.8;
+  const ls = 0.7;
   const le = ls + L;
   const n = Math.floor(sr * (le + 0.06));
   const out = new Float32Array(n);

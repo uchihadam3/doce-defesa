@@ -2,7 +2,7 @@
  * O jogo: telas, jornadas (saves), mapa, loja, batalhas e cutscenes.
  */
 import * as THREE from 'three';
-import { Screens } from '../ui/screens';
+import { Screens, traySlots } from '../ui/screens';
 import { audio } from '../audio';
 import { Stage } from '../view/stage';
 import { BattleScene } from './battleScene';
@@ -85,9 +85,11 @@ export class App {
   setWorld(n: number) { (this.stage as unknown as { setWorld?: (n: number) => void }).setWorld?.(n); }
   worldOf(id: string | undefined) { return LEVEL_BY_ID.get(id ?? '1-1')?.world ?? 1; }
 
-  showBackdrop() {
+  backdropWorld = 1;
+  showBackdrop(world?: number) {
     if (this.backdrop) return;
-    const w = this.worldOf(this.save?.current);
+    const w = Math.min(2, world ?? this.worldOf(this.save?.current));
+    this.backdropWorld = w;
     this.setWorld(w);
     const b = new Battle({ level: w >= 2 ? '2-5' : '1-5', loadout: [...CARD_ORDER], seed: 7 });
     const place = (id: SweetId, r: number, c: number) => { b.sugar = 9999; b.cards.forEach((x) => (x.cd = 0)); b.place(id, r, c); };
@@ -202,6 +204,7 @@ export class App {
       shop: () => this.shop(),
       almanac: () => this.screens.almanac(s, { back: () => this.map() }),
       menu: () => { this.save = null; this.menu(); },
+      world: (n: number) => { if (this.stage.camMode === 'free' && this.backdropWorld !== n) { this.hideBackdrop(); this.showBackdrop(n); } },
     });
   }
 
@@ -236,8 +239,9 @@ export class App {
         const price = item.prices[lvl];
         if (price == null || s.coins < price) return false;
         if (item.needs && !s.unlocked.includes(item.needs)) return false;
-        if (item.needsPower && !s.power) return false;
+        if (item.needsPower && !s.power && !s.tamandua) return false;
         if (id === 'sugar2' && !s.shop.sugar1) return false;
+        if (id === 'slot8' && !s.shop.slot7) return false;
         s.coins -= price;
         s.shop[id] = lvl + 1;
         if (id.startsWith('hat:')) s.hats[id.slice(4) as SweetId] = true;
@@ -258,7 +262,7 @@ export class App {
     this.battle?.dispose();
     this.setWorld(lv.world);
     this.playStart = performance.now();
-    this.battle = new BattleScene(this.stage, this.root, lv, loadout.length ? loadout : lv.cards.filter((c) => s.unlocked.includes(c)), {
+    this.battle = new BattleScene(this.stage, this.root, lv, loadout.length ? loadout : lv.cards.filter((c) => s.unlocked.includes(c)).slice(0, traySlots(s)), {
       screens: this.screens,
       save: s,
       settings: this.settings,

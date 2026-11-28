@@ -2,13 +2,17 @@
  * Sound effects of Doce Defesa: pure-DSP recipes rendered once (per variant) into buffers.
  * Cute, sugary and tactile — glass chimes, soft "pff"s, tiny squeaks, chocolate booms.
  */
-import { addPartials, Bq, type BqType, LP1, normalize, peakOf, Pulse, Saw, sn, white } from './dsp';
-import { noteInto } from './instruments';
+import { addPartials, Bq, type BqType, filterBuf, LP1, normalize, peakOf, Pulse, Saw, sn, white } from './dsp';
+import { type InstId, noteInto } from './instruments';
 import type { SfxId } from './types';
 import { clamp, mtof } from './util';
 
 export const SFX_SR = 32000;
-const SR = SFX_SR;
+/** World-2 sounds are lowpassed at ~5 kHz, so they render at lower rates (less memory). */
+export const SFX_SR_W2 = 16000;
+export const SFX_SR_W2_HEAVY = 22050;
+/** The rate of the render in progress (read by every helper below). */
+let SR = SFX_SR;
 
 export interface SfxDef {
   /** renders one variant: mono, or [L, R] */
@@ -27,6 +31,21 @@ export interface SfxDef {
   early?: boolean;
   /** expensive to render: if not ready yet, wait for the background render instead of blocking */
   heavy?: boolean;
+  /** World 2: not pre-rendered at unlock; rendered when a World-2 track starts (or on first use) */
+  lazy?: boolean;
+}
+
+/** Renders one variant of a sound at its own sample rate. */
+export function renderSfx(id: SfxId): { data: Float32Array; right?: Float32Array; sr: number } {
+  const def = SFX[id];
+  const prev = SR;
+  SR = def.lazy ? (def.heavy ? SFX_SR_W2_HEAVY : SFX_SR_W2) : SFX_SR;
+  try {
+    const r = def.render();
+    return Array.isArray(r) ? { data: r[0], right: r[1], sr: SR } : { data: r, sr: SR };
+  } finally {
+    SR = prev;
+  }
 }
 
 // ───────────────────────────── toolkit ─────────────────────────────
@@ -223,6 +242,72 @@ function stereoMix(shared: Float32Array, per: (o: Float32Array) => void): [Float
 }
 
 const note = (o: Float32Array, at: number, inst: Parameters<typeof noteInto>[2], m: number, g: number, maxDur = Infinity): void => noteInto(o, SR, inst, m, at, g, maxDur);
+
+// ───────────────────────────── World-2 toolkit (warm) ─────────────────────────────
+
+/** Warmth guard for World 2: a gentle lowpass + high shelf, so nothing is harsh on a phone. */
+function warm(o: Float32Array, lp = 5200): Float32Array {
+  filterBuf(o, new Bq('lp', lp, 0.6, SR), new Bq('hshelf', 3500, 0.7, SR, -4));
+  return o;
+}
+
+/** stereoMix with the warmth guard applied to each finished channel. */
+function stereoW(shared: Float32Array, per: (o: Float32Array) => void): [Float32Array, Float32Array] {
+  return stereoMix(shared, (d) => {
+    per(d);
+    warm(d);
+  });
+}
+
+/** Finishes a hand-built stereo pair: warmth guard, DC guard, joint normalisation, end fade. */
+function done2(L: Float32Array, R: Float32Array): [Float32Array, Float32Array] {
+  for (const d of [L, R]) {
+    warm(d);
+    let hp = 0;
+    for (let i = 0; i < d.length; i++) {
+      hp += 0.0006 * (d[i] - hp);
+      d[i] -= hp;
+    }
+  }
+  normalize(L, 0.9, R);
+  const nf = Math.min(L.length, Math.floor(0.01 * SR));
+  for (const d of [L, R]) for (let i = 0; i < nf; i++) d[d.length - 1 - i] *= i / nf;
+  return [L, R];
+}
+
+/** A held instrument note of `dur` seconds with a smooth release (sustained samples cut cleanly). */
+function held(o: Float32Array, at: number, inst: InstId, m: number, g: number, dur: number, rel = 0.25): void {
+  const tmp = new Float32Array(Math.ceil((dur + 0.01) * SR));
+  noteInto(tmp, SR, inst, m, 0, g, dur);
+  const nr = Math.min(tmp.length, Math.floor(rel * SR));
+  for (let i = 0; i < nr; i++) tmp[tmp.length - 1 - i] *= Math.pow(i / nr, 1.5);
+  const i0 = Math.floor(at * SR);
+  for (let i = 0; i < tmp.length && i0 + i < o.length; i++) o[i0 + i] += tmp[i];
+}
+
+/** D-major pentatonic (D E F# A B), the key of the orchard. */
+const PENTA = [2, 4, 6, 9, 11];
+const snapPenta = (m: number): number => {
+  let x = Math.round(m);
+  while (!PENTA.includes(((x % 12) + 12) % 12)) x++;
+  return x;
+};
+
+/** Warm sparkle: soft celesta twinkles in a mid register (no glassy high pings). */
+function twinkle(o: Float32Array, at: number, dur: number, count: number, gain = 1, lo = 76, hi = 88): void {
+  for (let k = 0; k < count; k++) {
+    const t = at + Math.random() * dur;
+    note(o, t, 'celesta', Math.min(hi, snapPenta(lo + Math.random() * (hi - lo))), gain * (0.4 + Math.random() * 0.6), 0.9);
+  }
+}
+
+/** Dry crunchy grains (popcorn, paçoca, a bite) — band-limited clicks, nothing above ~3.5 kHz. */
+function grains(o: Float32Array, at: number, dur: number, count: number, gain = 1, lo = 800, hi = 3000, shape = 1.5): void {
+  for (let k = 0; k < count; k++) {
+    const t = at + Math.pow(Math.random(), shape) * dur;
+    click(o, t, lo + Math.random() * (hi - lo), gain * (0.45 + Math.random() * 0.55) * (1 - 0.6 * ((t - at) / Math.max(dur, 1e-3))), 0.0022 + Math.random() * 0.0015);
+  }
+}
 
 // ───────────────────────────── recipes ─────────────────────────────
 
@@ -1073,6 +1158,450 @@ export const SFX: Record<SfxId, SfxDef> = {
         noise(d, 0, 0.9, E.hump(0.9, 0.6), { type: 'bp', f: glide(800, 7000, 0.9), q: 1.2, gain: 0.4 });
         shimmer(d, 0.4, 0.9, 8, 0.2);
       });
+    },
+  },
+
+  // ───────────────────────────── World 2 — "Pomar Cristalizado" ─────────────────────────────
+  // All warm (lowpassed, nothing piercing): sparkles are mid-register celesta, not glass pings.
+
+  // ── sweets ──
+  pop_shoot: {
+    gain: 0.45, vary: 0.06, variants: 4, limit: 6, lazy: true,
+    render: () => {
+      const o = buf(0.4);
+      // the kettle lid rattles…
+      const f = 560 + Math.random() * 120;
+      for (let k = 0; k < 5; k++) {
+        const t = k * 0.016 + Math.random() * 0.006;
+        partials(o, t, f * (0.97 + Math.random() * 0.06), [[1, 1, 0.025], [2.41, 0.45, 0.018], [3.93, 0.2, 0.012]], 0.32 * (1 - k * 0.12));
+      }
+      // …and 2–3 soft pops fly out
+      const n = 2 + (Math.random() < 0.5 ? 1 : 0);
+      for (let k = 0; k < n; k++) {
+        const t = 0.06 + k * (0.05 + Math.random() * 0.03);
+        const p = 420 + Math.random() * 260;
+        tone(o, t, 0.05, settle(p, p * 2.1, 0.012), E.perc(0.0008, 0.012), { gain: 0.8, h: [1, 0.25] });
+        noise(o, t, 0.04, E.perc(0.0005, 0.008), { type: 'bp', f: 1100 + Math.random() * 500, q: 1.1, gain: 0.7, color: 'pink' });
+      }
+      return done(warm(o));
+    },
+  },
+  pop_land: {
+    gain: 0.42, vary: 0.07, variants: 4, limit: 6, lazy: true,
+    render: () => {
+      const o = buf(0.35);
+      tone(o, 0, 0.12, settle(230, 95, 0.025), E.perc(0.001, 0.035), { gain: 0.7 });
+      tone(o, 0, 0.04, settle(500, 1050, 0.01), E.perc(0.0006, 0.01), { gain: 0.55, h: [1, 0.2] });
+      noise(o, 0, 0.05, E.perc(0.0005, 0.01), { type: 'bp', f: 1300, q: 1, gain: 0.8, color: 'pink' });
+      grains(o, 0.012, 0.16, 9, 0.6, 1100, 3200);
+      return done(warm(o), 1.1);
+    },
+  },
+  boing: {
+    gain: 0.48, vary: 0.05, variants: 2, limit: 4, rev: 0.12, lazy: true,
+    render: () => {
+      const o = buf(0.7);
+      const f0 = 200 + Math.random() * 30;
+      // the jelly sheet springs: a decaying wobble on a pitch that settles a little higher
+      const f: Fn = (t) => f0 * (1 + 0.32 * Math.exp(-t / 0.16) * Math.sin(2 * Math.PI * 10 * t)) * (0.85 + 0.25 * Math.min(1, t / 0.25));
+      tone(o, 0, 0.62, f, E.perc(0.004, 0.2), { h: [1, 0.55, 0.25, 0.1], lp: 2200, gain: 0.9 });
+      voice(o, 0, 0.3, (t) => f(t) * 0.5, E.hump(0.3, 0.2, 1), VOW.o, { gain: 0.5 });
+      tone(o, 0, 0.1, settle(160, 70, 0.02), E.perc(0.001, 0.03), { gain: 0.6 });
+      return done(warm(o));
+    },
+  },
+  lemon_spray: {
+    gain: 0.3, vary: 0.05, variants: 3, limit: 4, lazy: true,
+    render: () => {
+      const o = buf(0.35);
+      const env: Env = (t) => E.hump(0.3, 0.12, 1.2)(t) * (0.8 + 0.2 * Math.sin(2 * Math.PI * 45 * t));
+      noise(o, 0, 0.3, env, { type: 'bp', f: glide(3400, 2200, 0.3), q: 0.8, gain: 0.9 });
+      noise(o, 0, 0.3, E.hump(0.3, 0.15), { type: 'lp', f: 1400, gain: 0.25, color: 'pink' });
+      for (let k = 0; k < 4; k++) click(o, 0.05 + Math.random() * 0.2, 1800 + Math.random() * 1000, 0.18, 0.002);
+      note(o, 0.03, 'celesta', [83, 85, 88][Math.floor(Math.random() * 3)], 0.16, 0.3);
+      return done(warm(o, 4800));
+    },
+  },
+  crumble: {
+    gain: 0.45, vary: 0.06, variants: 3, limit: 4, lazy: true,
+    render: () => {
+      const o = buf(0.75);
+      // a first crack, then the dry sandy paçoca trickling apart
+      noise(o, 0, 0.04, E.perc(0.0005, 0.008), { type: 'bp', f: 1500, q: 0.9, gain: 0.9, color: 'pink' });
+      tone(o, 0, 0.08, settle(180, 90, 0.02), E.perc(0.001, 0.025), { gain: 0.45 });
+      grains(o, 0.015, 0.6, 40, 0.6, 700, 3000, 1.8);
+      noise(o, 0.01, 0.6, E.perc(0.01, 0.15), { type: 'bp', f: 1100, q: 0.6, gain: 0.25, color: 'pink' });
+      return done(warm(o), 1.1);
+    },
+  },
+  crumb_trap: {
+    gain: 0.45, vary: 0.05, variants: 2, limit: 4, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      grains(o, 0, 0.09, 12, 0.7, 800, 2800, 1.4);
+      tone(o, 0, 0.1, settle(200, 100, 0.03), E.perc(0.001, 0.03), { gain: 0.5 });
+      // …stuck! a sticky stretchy "nnngk" and a tiny surprised squeak
+      voice(o, 0.07, 0.28, glide(150, 115, 0.25), E.hump(0.28, 0.15, 1), (t) => lerpV(VOW.u, VOW.o, clamp(t / 0.2, 0, 1)), { gain: 0.6, breath: 0.1 });
+      noise(o, 0.07, 0.28, E.hump(0.28, 0.2), { type: 'lp', f: glide(900, 400, 0.25), gain: 0.35, color: 'brown' });
+      tone(o, 0.34, 0.08, glide(1300, 1650, 0.06), E.hump(0.08, 0.3), { h: [1, 0.15], gain: 0.35 });
+      return done(warm(o));
+    },
+  },
+  spatula_lift: {
+    gain: 0.45, vary: 0.03, variants: 2, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // scrape: stick-slip friction through the spatula's metal modes
+      const reso = [new Bq('bp', 1150, 9, SR), new Bq('bp', 2350, 10, SR), new Bq('bp', 3300, 10, SR)];
+      const d = 0.26;
+      let ph = 0;
+      for (let i = 0; i < Math.floor(d * SR); i++) {
+        const t = i / SR;
+        ph += (90 + (160 * t) / d) / SR;
+        let x = white() * 0.08;
+        if (ph >= 1) {
+          ph -= 1;
+          x += 0.8 + white() * 0.3;
+        }
+        o[i] += (reso[0].run(x) + reso[1].run(x) * 0.5 + reso[2].run(x) * 0.2) * E.ar(0.02, 0.06, d)(t);
+      }
+      // lift: a light metal "ting" and a little whoosh up
+      partials(o, 0.27, 620, METAL.map(([r, a, t]) => [r, a, t * 0.35] as [number, number, number]), 0.3);
+      noise(o, 0.26, 0.25, E.hump(0.25, 0.4), { type: 'bp', f: glide(600, 1800, 0.25), q: 0.9, gain: 0.3, color: 'pink' });
+      return done(warm(o));
+    },
+  },
+  spatula_drop: {
+    gain: 0.5, vary: 0.03, variants: 2, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.75);
+      tone(o, 0, 0.25, settle(210, 85, 0.03), E.perc(0.002, 0.06), { gain: 0.9 });
+      noise(o, 0, 0.1, E.perc(0.002, 0.025), { type: 'lp', f: 1200, gain: 0.5, color: 'pink' });
+      const r = [[81, 85, 88], [78, 83, 86], [74, 81, 86]][Math.floor(Math.random() * 3)];
+      r.forEach((m, i) => note(o, 0.08 + i * 0.05, 'celesta', m, 0.3 + i * 0.08, 0.7));
+      return done(warm(o));
+    },
+  },
+
+  // ── ants & critters ──
+  lemon_dodge: {
+    gain: 0.36, vary: 0.07, variants: 3, limit: 4, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // "eek!"…
+      tone(o, 0, 0.11, (t) => 1050 + 650 * Math.min(1, t / 0.03) - (300 * Math.max(0, t - 0.06)) / 0.05, E.hump(0.11, 0.25, 1), { h: [1, 0.2], vib: [30, 60], gain: 0.7 });
+      // …and tiny quick feet to the next lane
+      let t = 0.13;
+      for (let k = 0; k < 7; k++) {
+        partials(o, t, 1300 + (k % 2) * 300 + Math.random() * 150, [[1, 1, 0.01], [2.3, 0.35, 0.006]], 0.5 * (1 - k * 0.08));
+        click(o, t, 2400, 0.22, 0.0015);
+        t += 0.04 + Math.random() * 0.012;
+      }
+      noise(o, 0.12, 0.3, E.hump(0.3, 0.3), { type: 'bp', f: glide(900, 2000, 0.3), q: 0.8, gain: 0.18, color: 'pink' });
+      return done(warm(o));
+    },
+  },
+  leaf_block: {
+    gain: 0.42, vary: 0.08, variants: 3, limit: 5, lazy: true,
+    render: () => {
+      const o = buf(0.32);
+      noise(o, 0, 0.03, E.perc(0.0005, 0.006), { type: 'bp', f: 1200 + Math.random() * 300, q: 0.9, gain: 1 });
+      tone(o, 0, 0.08, settle(170, 85, 0.02), E.perc(0.001, 0.025), { gain: 0.5 });
+      // the leaf's papery rattle
+      const rate = 60 + Math.random() * 25;
+      const rat: Env = (t) => E.perc(0.002, 0.045)(t) * (0.5 + 0.5 * Math.abs(Math.sin(2 * Math.PI * rate * t)));
+      noise(o, 0.004, 0.18, rat, { type: 'bp', f: 2300, q: 0.7, gain: 0.5 });
+      return done(warm(o));
+    },
+  },
+  leaf_drop: {
+    gain: 0.4, vary: 0.05, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(1.2);
+      const rus: Env = (t) => E.hump(0.16, 0.3)(t) * (0.4 + 0.6 * Math.abs(Math.sin(2 * Math.PI * 55 * t)));
+      noise(o, 0, 0.16, rus, { type: 'bp', f: 2000, q: 0.7, gain: 0.7 });
+      // flutter: soft swishes slowing down as it sways to the ground
+      let t = 0.12;
+      let p = 0.075;
+      for (let k = 0; k < 9 && t < 1.0; k++) {
+        const d = p * 1.3;
+        noise(o, t, d, E.hump(d, 0.4, 1.3), { type: 'bp', f: 900 + (k % 2) * 500 + Math.random() * 200, q: 0.8, gain: 0.45 * (1 - k * 0.06), color: 'pink' });
+        t += p;
+        p *= 1.18;
+      }
+      noise(o, 1.02, 0.12, E.perc(0.003, 0.03), { type: 'bp', f: 1400, q: 0.8, gain: 0.25 });
+      return done(warm(o));
+    },
+  },
+  cricket_jump: {
+    gain: 0.38, vary: 0.05, variants: 2, limit: 3, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // chirp: three quick stridulation pulses on a soft carrier
+      const fc = 2050 + Math.random() * 200;
+      for (let k = 0; k < 3; k++) tone(o, k * 0.03, 0.022, () => fc, E.hump(0.022, 0.3, 1), { h: [1, 0.12], gain: 0.4 });
+      // spring hop: "bwip!" + a tiny landing tick
+      tone(o, 0.11, 0.13, glide(280, 950, 0.1), E.perc(0.004, 0.05), { h: [1, 0.4, 0.15], gain: 0.75 });
+      noise(o, 0.11, 0.14, E.hump(0.14, 0.5), { type: 'bp', f: glide(700, 2000, 0.12), q: 0.9, gain: 0.25, color: 'pink' });
+      click(o, 0.32, 1800, 0.3, 0.002);
+      return done(warm(o));
+    },
+  },
+  cricket_chirp: {
+    gain: 0.15, vary: 0.04, variants: 2, limit: 2, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(0.55);
+      const fc = 1950 + Math.random() * 280;
+      for (let c = 0; c < 2; c++) {
+        const n = 3 + (Math.random() < 0.5 ? 1 : 0);
+        for (let k = 0; k < n; k++) tone(o, c * 0.24 + k * 0.033, 0.024, () => fc, E.hump(0.024, 0.35, 1), { gain: 0.6 * (1 - k * 0.1) });
+      }
+      return done(warm(o));
+    },
+  },
+  soldier_shove: {
+    gain: 0.5, vary: 0.05, variants: 2, limit: 3, lazy: true,
+    render: () => {
+      const o = buf(0.7);
+      // "hmph!"
+      voice(o, 0, 0.16, glide(185, 140, 0.14), E.hump(0.16, 0.25, 1), (t) => lerpV(VOW.u, VOW.o, clamp(t / 0.1, 0, 1)), { gain: 1, breath: 0.2 });
+      tone(o, 0.02, 0.12, settle(150, 80, 0.03), E.perc(0.002, 0.04), { gain: 0.5 });
+      // the sweet slides along the board
+      const fr: Env = (t) => E.ar(0.03, 0.15, 0.42)(t) * (0.7 + 0.3 * Math.sin(2 * Math.PI * 23 * t));
+      noise(o, 0.12, 0.42, fr, { type: 'bp', f: glide(1300, 700, 0.42), q: 1.1, gain: 0.55, color: 'pink' });
+      noise(o, 0.12, 0.42, E.ar(0.03, 0.15, 0.42), { type: 'lp', f: 300, gain: 0.25, color: 'brown' });
+      return done(warm(o), 1.1);
+    },
+  },
+  scout_dash: {
+    gain: 0.38, vary: 0.07, variants: 3, limit: 4, lazy: true,
+    render: () => {
+      const o = buf(0.45);
+      let t = 0;
+      let p = 0.03;
+      for (let k = 0; k < 11; k++) {
+        partials(o, t, 1500 + (k % 2) * 350 + Math.random() * 150, [[1, 1, 0.008], [2.3, 0.3, 0.005]], 0.4);
+        click(o, t, 2600, 0.2, 0.0012);
+        t += p;
+        p *= 0.93;
+      }
+      noise(o, 0, 0.4, E.hump(0.4, 0.45, 1.3), { type: 'bp', f: (x) => 600 + 1500 * Math.sin(Math.PI * clamp(x / 0.4, 0, 1)), q: 0.9, gain: 0.55, color: 'pink' });
+      return done(warm(o));
+    },
+  },
+  trail_scent: {
+    gain: 0.36, vary: 0.03, variants: 2, limit: 3, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(0.7);
+      noise(o, 0, 0.16, E.hump(0.16, 0.7, 1.2), { type: 'bp', f: glide(700, 3200, 0.16), q: 1.3, gain: 0.45 });
+      tone(o, 0, 0.16, glide(500, 1300, 0.15), E.hump(0.16, 0.8), { h: [1, 0.2], gain: 0.3 });
+      const r = [[78, 81, 86], [81, 83, 88], [76, 81, 85]][Math.floor(Math.random() * 3)];
+      r.forEach((m, i) => note(o, 0.13 + i * 0.04, 'celesta', m, 0.35 + i * 0.1, 0.6));
+      return done(warm(o));
+    },
+  },
+  tamandua_call: {
+    gain: 0.45, vary: 0.03, variants: 1, limit: 1, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(1.0);
+      // snuffle-snuffle-snuffle…
+      for (let k = 0; k < 3; k++) {
+        const t = k * 0.11;
+        noise(o, t, 0.07, E.hump(0.07, 0.3), { type: 'bp', f: 800 + k * 150 + Math.random() * 100, q: 1.6, gain: 0.6 + k * 0.1, color: 'pink' });
+        noise(o, t, 0.07, E.hump(0.07, 0.3), { type: 'lp', f: 400, gain: 0.25, color: 'brown' });
+      }
+      // …"fiu-fiuu!"
+      const w = 1050 + Math.random() * 80;
+      tone(o, 0.4, 0.14, glide(w * 0.8, w * 1.2, 0.1), E.ar(0.015, 0.04, 0.14), { gain: 0.6 });
+      tone(o, 0.58, 0.32, (t) => w * 1.35 * (1 - 0.18 * Math.min(1, t / 0.3)) * (1 + 0.008 * Math.sin(2 * Math.PI * 6 * t)), E.ar(0.015, 0.12, 0.32), { gain: 0.65 });
+      noise(o, 0.4, 0.5, E.hump(0.5, 0.3), { type: 'bp', f: 1300, q: 1.5, gain: 0.08 });
+      return done(warm(o));
+    },
+  },
+  tamandua_lick: {
+    gain: 0.45, vary: 0.03, variants: 1, limit: 2, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(1.2);
+      const d = 1.0;
+      // the tongue unrolls: a slide whistle swooping out and back…
+      const f: Fn = (t) => {
+        const x = clamp(t / d, 0, 1);
+        return 450 + 900 * Math.sin(Math.PI * Math.pow(x, 0.8)) * (1 - 0.3 * x);
+      };
+      tone(o, 0, d, f, E.ar(0.04, 0.2, d), { h: [1, 0.25, 0.08], vib: [7, 25], gain: 0.5, lp: 2400 });
+      // …over a soft wobbling "lap-lap-lap"
+      const lap: Env = (t) => E.ar(0.05, 0.25, d)(t) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 9 * t));
+      voice(o, 0, d, (t) => 140 + 30 * Math.sin(2 * Math.PI * 3 * t), lap, (t) => lerpV(VOW.i, VOW.u, clamp(t / d, 0, 1)), { gain: 0.35, breath: 0.15 });
+      noise(o, 0, d, lap, { type: 'bp', f: glide(1800, 700, d), q: 0.9, gain: 0.2, color: 'pink' });
+      // and a satisfied "pop!" as it snaps back
+      tone(o, d, 0.08, glide(350, 1000, 0.05), E.perc(0.001, 0.025), { h: [1, 0.3], gain: 0.7 });
+      return done(warm(o));
+    },
+  },
+
+  // ── boss: Dona Lagarta → casulo → Borboleta-Rainha ──
+  munch: {
+    gain: 0.55, vary: 0.04, variants: 2, limit: 2, rev: 0.12, lazy: true,
+    render: () => {
+      const o = buf(1.7);
+      let t = 0;
+      for (let k = 0; k < 5; k++) {
+        const big = k === 0 || k === 3;
+        // jaw "nom" + crunch
+        voice(o, t, 0.12, glide(big ? 150 : 175, 120, 0.1), E.hump(0.12, 0.2, 1), (x) => lerpV(VOW.a, VOW.u, clamp(x / 0.08, 0, 1)), { gain: big ? 0.7 : 0.5, breath: 0.1 });
+        tone(o, t, 0.1, settle(190, 85, 0.02), E.perc(0.001, 0.03), { gain: big ? 0.7 : 0.45 });
+        grains(o, t + 0.01, 0.09, big ? 14 : 8, big ? 0.75 : 0.5, 800, 3200);
+        t += 0.24 + Math.random() * 0.04;
+      }
+      // "mmm!"
+      voice(o, t, 0.2, glide(190, 230, 0.18), E.hump(0.2, 0.5), VOW.u, { gain: 0.35 });
+      return done(warm(o), 1.1);
+    },
+  },
+  cocoon: {
+    heavy: true, gain: 0.5, rev: 0.35, limit: 1, lazy: true,
+    render: () => {
+      const o = buf(1.7);
+      // hardening: a soft rising harp line, then a shimmering crystal chord
+      [62, 66, 69, 73, 74, 78].forEach((m, i) => note(o, 0.1 + i * 0.17, 'harp', m, 0.3 + i * 0.04));
+      note(o, 1.1, 'vibes', 69, 0.5);
+      note(o, 1.1, 'vibes', 74, 0.4);
+      note(o, 1.12, 'celesta', 81, 0.45);
+      note(o, 1.14, 'celesta', 86, 0.3);
+      tone(o, 0, 1.3, (t) => 220 * (1 + 0.004 * Math.sin(2 * Math.PI * 5 * t)), E.ar(0.3, 0.4, 1.3), { gain: 0.12, h: [1, 0.3] });
+      // the silk winds round and round, faster and tighter
+      let ph = 0;
+      const whirl: Env = (t) => {
+        ph += (6 + 14 * clamp(t / 1.1, 0, 1)) / SR;
+        return E.ar(0.15, 0.25, 1.2)(t) * (0.45 + 0.55 * Math.pow(Math.abs(Math.sin(Math.PI * ph)), 2));
+      };
+      noise(o, 0, 1.2, whirl, { type: 'bp', f: (t) => 1300 + 900 * clamp(t / 1.1, 0, 1), q: 1.2, gain: 0.5 });
+      noise(o, 1.1, 0.4, E.perc(0.005, 0.1), { type: 'bp', f: 2200, q: 1, gain: 0.15 });
+      return done(warm(o));
+    },
+  },
+  cocoon_hatch: {
+    heavy: true, gain: 0.6, rev: 0.4, limit: 1, lazy: true,
+    render: () => {
+      const o = buf(2.4);
+      // cracks: small, then wider, then it opens
+      [0, 0.22, 0.38, 0.5, 0.58].forEach((t, i) => {
+        noise(o, t, 0.05, E.perc(0.0005, 0.01 + i * 0.002), { type: 'bp', f: 1400 + Math.random() * 900, q: 1, gain: 0.5 + i * 0.1 });
+        tone(o, t, 0.08, settle(220 - i * 15, 100, 0.02), E.perc(0.001, 0.025), { gain: 0.3 + i * 0.05 });
+        grains(o, t, 0.05, 4 + i, 0.35, 900, 2900);
+      });
+      // bloom: a harp glissando up the D pentatonic into a warm chord (strings + "ooh" choir)
+      [62, 64, 66, 69, 71, 74, 76, 78, 81, 83, 86].forEach((m, i) => note(o, 0.62 + i * 0.035, 'harp', m, 0.35 + i * 0.03));
+      for (const m of [62, 66, 69, 74]) held(o, 0.62, 'strings', m, 0.22, 1.7, 0.7);
+      for (const m of [69, 74, 78]) held(o, 0.66, 'choir', m, 0.22, 1.6, 0.7);
+      note(o, 1.0, 'celesta', 86, 0.4);
+      note(o, 1.0, 'celesta', 81, 0.35);
+      tone(o, 0.6, 0.12, glide(300, 900, 0.08), E.perc(0.001, 0.04), { gain: 0.5 });
+      return stereoW(o, (d) => {
+        noise(d, 0.6, 1.0, E.hump(1.0, 0.25), { type: 'bp', f: glide(700, 2600, 0.8), q: 0.8, gain: 0.16 });
+        twinkle(d, 1.0, 0.9, 6, 0.25);
+      });
+    },
+  },
+  butterfly_flap: {
+    gain: 0.4, vary: 0.05, variants: 2, limit: 2, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(1.0);
+      // four slow wingbeats: a soft downstroke "fwmp" and a lighter upstroke
+      for (let k = 0; k < 4; k++) {
+        const t = k * 0.25;
+        noise(o, t, 0.16, E.hump(0.16, 0.35, 1.4), { type: 'bp', f: glide(500, 900, 0.16), q: 0.8, gain: 0.8, color: 'pink' });
+        noise(o, t, 0.16, E.hump(0.16, 0.35, 1.4), { type: 'lp', f: 260, gain: 0.35, color: 'brown' });
+        noise(o, t + 0.13, 0.1, E.hump(0.1, 0.5), { type: 'bp', f: 1300, q: 0.8, gain: 0.25, color: 'pink' });
+      }
+      return done(warm(o));
+    },
+  },
+  butterfly_pollen: {
+    gain: 0.4, vary: 0.02, variants: 2, limit: 3, rev: 0.4, lazy: true,
+    render: () => {
+      const o = buf(1.2);
+      twinkle(o, 0, 0.55, 9, 0.6, 76, 90);
+      noise(o, 0, 0.6, E.hump(0.6, 0.25), { type: 'bp', f: 3000, q: 0.6, gain: 0.06 });
+      return done(warm(o));
+    },
+  },
+  lagarta_laugh: {
+    gain: 0.5, vary: 0.02, variants: 1, limit: 1, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(1.3);
+      // "nhé-hé-hé-hé… hmmm!": giggles sliding down her chromatic crawl, then a greedy wobble
+      [64, 63, 62, 61].forEach((m, i) => {
+        const t = i * 0.13;
+        voice(o, t, 0.1, (x) => mtof(m) * (1 + 0.04 * Math.exp(-x / 0.02)), E.hump(0.1, 0.25, 1), VOW.e, { gain: 0.7 });
+        held(o, t, 'bclar', m - 12, 0.4, 0.1, 0.03);
+      });
+      voice(o, 0.56, 0.5, (x) => mtof(57) * (1 + 0.025 * Math.sin(2 * Math.PI * 6.5 * x)) * (1 + 0.06 * Math.exp(-x / 0.05)), E.ar(0.03, 0.2, 0.5), (x) => lerpV(VOW.a, VOW.u, clamp(x / 0.35, 0, 1)), { gain: 0.75, breath: 0.05 });
+      held(o, 0.56, 'bclar', 45, 0.45, 0.5, 0.2);
+      return done(warm(o));
+    },
+  },
+
+  // ── story / scene ──
+  bird_morning: {
+    heavy: true, gain: 0.34, rev: 0.45, variants: 1, limit: 2, lazy: true,
+    render: () => {
+      const L = buf(2.3);
+      const R = buf(2.3);
+      const call = (o: Float32Array, at0: number, kind: number, g: number): void => {
+        if (kind === 0) {
+          // "fee-bee": two clear whistled notes, the second lower
+          tone(o, at0, 0.22, (t) => 2100 * (1 - (0.06 * t) / 0.22), E.ar(0.02, 0.08, 0.22), { gain: 0.6 * g });
+          tone(o, at0 + 0.28, 0.26, (t) => 1650 * (1 + 0.03 * Math.sin(2 * Math.PI * 18 * t)), E.ar(0.02, 0.1, 0.26), { gain: 0.55 * g });
+        } else if (kind === 1) {
+          // a little warbling trill
+          tone(o, at0, 0.45, (t) => 1800 + 350 * Math.sin(2 * Math.PI * 14 * t) - 400 * t, (t) => E.ar(0.03, 0.12, 0.45)(t) * (0.6 + 0.4 * Math.sin(2 * Math.PI * 14 * t + 1)), { gain: 0.45 * g });
+        } else {
+          // "tchip-tchip"
+          for (let k = 0; k < 2; k++) tone(o, at0 + k * 0.12, 0.07, glide(1500, 2300, 0.06), E.hump(0.07, 0.4), { gain: 0.5 * g });
+        }
+      };
+      // one bird on the left, another answers from the right, then the first again
+      const ka = Math.floor(Math.random() * 3);
+      const kb = (ka + 1 + Math.floor(Math.random() * 2)) % 3;
+      call(L, 0.05, ka, 1);
+      call(R, 0.07, ka, 0.35);
+      call(R, 0.75, kb, 1);
+      call(L, 0.77, kb, 0.3);
+      if (Math.random() < 0.7) {
+        call(L, 1.5, ka, 0.8);
+        call(R, 1.52, ka, 0.28);
+      }
+      return done2(L, R);
+    },
+  },
+  branch_rustle: {
+    gain: 0.4, vary: 0.06, variants: 3, limit: 2, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.9);
+      const sw = 5 + Math.random() * 2;
+      const sway: Env = (t) => E.hump(0.8, 0.35, 1)(t) * (0.5 + 0.5 * Math.abs(Math.sin(2 * Math.PI * (sw + 3 * t) * t)));
+      noise(o, 0, 0.8, sway, { type: 'bp', f: 2000 + Math.random() * 400, q: 0.6, gain: 0.5 });
+      grains(o, 0, 0.75, 30, 0.35, 1200, 3400, 1);
+      // the branch's soft woody creak
+      const creak = 170 + Math.random() * 30;
+      tone(o, 0.15, 0.3, glide(creak, creak * 0.92, 0.3), E.hump(0.3, 0.5), { wave: 'tri', lp: 900, gain: 0.12 });
+      return done(warm(o));
+    },
+  },
+  veil_find: {
+    heavy: true, gain: 0.5, rev: 0.5, limit: 1, lazy: true,
+    render: () => {
+      const o = buf(2.6);
+      // the head of "Valsa de Cravo e Canela" on the music box (F#–E–C#, in the orchard's D)
+      note(o, 0, 'mbox', 78, 0.8);
+      note(o, 0.42, 'mbox', 76, 0.6);
+      note(o, 0.6, 'mbox', 85, 0.85);
+      note(o, 0.61, 'mbox', 81, 0.3);
+      for (const [m, g] of [[50, 0.35], [57, 0.3], [66, 0.25]] as [number, number][]) note(o, 0.6, 'harp', m, g);
+      held(o, 0.55, 'strings', 62, 0.18, 1.8, 0.8);
+      held(o, 0.55, 'strings', 69, 0.15, 1.8, 0.8);
+      return stereoW(o, (d) => twinkle(d, 0.75, 0.8, 5, 0.22, 81, 90));
     },
   },
 };

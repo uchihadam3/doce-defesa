@@ -16,7 +16,7 @@ import { INSTS, type InstId, zoneOf } from './instruments';
 import { chanGain, type NoteEv, type SongData } from './score';
 import { SFX } from './sfx';
 import { type Out, runTask, type Task } from './tasks';
-import { getSong, getStinger, NEXT, type StingerKey, type TrackId } from './songs';
+import { getSong, getStinger, NEXT, type StingerKey, type TrackId, WORLD2_TRACKS } from './songs';
 import type { AudioApi, MusicId, SfxId, StingerId } from './types';
 import { clamp, report } from './util';
 
@@ -628,6 +628,7 @@ class Engine implements AudioApi {
   private sfxRot = new Map<SfxId, number>();
   private lastSfx = new Map<SfxId, number>();
   private sfxVoices: SfxVoice[] = [];
+  private lazyQueued = false;
 
   constructor() {
     try {
@@ -818,10 +819,17 @@ class Engine implements AudioApi {
     const ids = Object.keys(SFX) as SfxId[];
     for (const id of ids) if (SFX[id].early) this.queueSfx(id, 1);
     void jobs.add('song:menu', 2, { local: () => void this.bank!.ensure(getSong('menu'), 2) });
-    for (const id of ids) if (!SFX[id].early) this.queueSfx(id, 3);
+    for (const id of ids) if (!SFX[id].early && !SFX[id].lazy) this.queueSfx(id, 3);
     for (const k of ['level_start', 'victory', 'stars1', 'stars2', 'stars3', 'defeat', 'world_clear'] as StingerKey[]) {
       void jobs.add('st:' + k, 4, { local: () => void this.bank!.ensure(getStinger(k), 4) });
     }
+  }
+
+  /** World-2 sounds are rendered in the background only once World 2 is in play. */
+  private queueLazySfx(): void {
+    if (this.lazyQueued || !this.jobs) return;
+    this.lazyQueued = true;
+    for (const id of Object.keys(SFX) as SfxId[]) if (SFX[id].lazy) this.queueSfx(id, 5);
   }
 
   private queueSfx(id: SfxId, prio: number): void {
@@ -874,6 +882,7 @@ class Engine implements AudioApi {
       }
       if (this.current && this.current.id === id) return;
       if (!(id in NEXT)) return;
+      if (WORLD2_TRACKS.has(id as TrackId)) this.queueLazySfx();
       const entry: { id: MusicId; p: Player | null; loading: boolean } = { id, p: null, loading: true };
       this.current = entry;
       const song = getSong(id as TrackId);
@@ -983,6 +992,7 @@ class Engine implements AudioApi {
       for (const v of this.sfxVoices) if (v.id === id) same++;
       if (same >= limit || this.sfxVoices.length >= 40) return;
       let list = this.sfxBufs.get(id);
+      if (!list && def.lazy) this.queueLazySfx();
       if (!list && def.heavy && this.jobs!.usesWorker) {
         // long cinematic sounds: don't block the main thread, play as soon as the worker is done
         const t0 = now;
