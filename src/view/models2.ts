@@ -245,9 +245,10 @@ function limao(): SweetModel {
   return { root, body, p: { candy, fanL: fans[0], fanR: fans[1], leaf }, face: f };
 }
 
-function pipoqueira(): SweetModel {
+function pipoqueira(caramel = false): SweetModel {
   const root = new THREE.Group(), body = group(root);
   const pot = group(body);
+  const popM = caramel ? glossy(0xe8a040, 0.25, 1, { bumpMap: TEX.noise, bumpScale: 1.5, emissive: new THREE.Color(0x8a4a10), emissiveIntensity: 0.15 }) : M2.popcorn();
   const prof = [[0, 0.05], [0.17, 0.05], [0.215, 0.09], [0.24, 0.17], [0.238, 0.26], [0.222, 0.335], [0.232, 0.355], [0.235, 0.37]].map(([x, y]) => new THREE.Vector2(x, y));
   add(pot, cached('pot', () => new THREE.LatheGeometry(prof, 40)), M2.pot());
   add(pot, cached('potRim', () => new THREE.TorusGeometry(0.232, 0.016, 8, 40)), M2.metal(), [0, 0.365, 0], { r: [Math.PI / 2, 0, 0] });
@@ -256,7 +257,7 @@ function pipoqueira(): SweetModel {
   for (const s of [-1, 1]) add(pot, cached('potH', () => new THREE.TorusGeometry(0.06, 0.016, 8, 16, Math.PI)), M2.metal(), [s * 0.245, 0.28, 0], { r: [0, 0, -s * Math.PI / 2] });
   // pipocas espiando pela borda
   const peek = group(pot, [0, 0.37, 0]);
-  for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; add(peek, popGeo(), M2.popcorn(), [Math.cos(a) * 0.18, 0.01, Math.sin(a) * 0.18], { r: [rr(0, 3), rr(0, 3), 0], s: [0.85, 0.85, 0.85] }); }
+  for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.3; add(peek, popGeo(), popM, [Math.cos(a) * 0.18, 0.01, Math.sin(a) * 0.18], { r: [rr(0, 3), rr(0, 3), 0], s: [0.85, 0.85, 0.85] }); }
   // tampa
   const lid = group(pot, [0, 0.375, 0]);
   add(lid, SPH(0.235, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), M2.metal(), [0, 0, 0], { s: [1, 0.42, 1] });
@@ -265,6 +266,16 @@ function pipoqueira(): SweetModel {
   add(lid, SPH(0.045, 16, 12), M2.potRed(), [0, 0.15, 0]);
   shineDot(lid, [-0.08, 0.08, 0.06], [0.05, 0.012, 0.025], [0.3, 0.6, 0.3]);
   const f = face(pot, { y: 0.2, z: 0.232, gap: 0.085, r: 0.058, smile: 0.034, brows: true, browMat: glossy(0x8a1020, 0.4, 0.5) });
+  if (caramel) {
+    // casou com o doce de leite: calda escorrendo pela tampa, laço e véu
+    const cm = glossy(0xc8782a, 0.12, 1, { emissive: new THREE.Color(0x6a2a08), emissiveIntensity: 0.18 });
+    add(lid, SPH(0.2, 24, 8, 0, Math.PI * 2, 0, Math.PI / 2.6), cm, [0, 0.012, 0], { s: [1, 0.45, 1], cast: false });
+    for (let i = 0; i < 8; i++) { const a = i * 0.785 + 0.2; add(pot, cached('pcDrip', () => new THREE.CapsuleGeometry(0.016, 0.05 + (i % 3) * 0.02, 4, 8)), cm, [Math.cos(a) * 0.236, 0.34 - (i % 3) * 0.015, Math.sin(a) * 0.236], { cast: false }); }
+    const bw = group(lid, [0.12, 0.1, 0.12]); bw.rotation.set(0.3, 0.6, -0.3);
+    for (const k of [-1, 1]) add(bw, cached('bpBow', () => new THREE.ConeGeometry(0.035, 0.065, 12)), MAT.ribbon, [k * 0.032, 0, 0], { r: [0, 0, k * Math.PI / 2] });
+    add(bw, SPH(0.017, 8, 6), MAT.pearl);
+    add(lid, SPH(0.24, 20, 10, Math.PI * 1.05, Math.PI * 0.9, 0.15, 1.35), MAT.veil, [0, 0.0, -0.02], { s: [1.05, 0.9, 1.1], r: [-0.25, 0, 0.15], cast: false });
+  }
   return { root, body, p: { pot, lid, peek }, face: f };
 }
 
@@ -369,7 +380,7 @@ function brigPacoca(): SweetModel {
   return { root, body, p: { ball, cup, bow }, face: f };
 }
 
-const SWEET2: Partial<Record<SweetId, () => SweetModel>> = { limao, pipoqueira, jujuba, pacoca, brigPacoca };
+const SWEET2: Partial<Record<SweetId, () => SweetModel>> = { limao, pipoqueira: () => pipoqueira(false), pipocaCaramelada: () => pipoqueira(true), jujuba, pacoca, brigPacoca };
 export function buildSweet2(id: SweetId): SweetModel | null { return SWEET2[id]?.() ?? null; }
 
 /** a pipoca voando */

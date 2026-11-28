@@ -10,12 +10,18 @@ import { colX, rowZ } from './stage';
 import type { Fx } from './fx';
 import { animGrilo, animLagarta, animSweet2, antExtras, faceAfter2, gaitOf } from './actors2';
 import { crumbGeo, M2 } from './models2';
+import { animBesourao, animSweet3, animVespa, antExtras3, GAIT3 } from './actors3';
+import { rosquinhaModel } from './models3';
 
 export interface Ctx {
   time: number; facing: number; fx: Fx; nearAnt: (s: SweetE) => number;
   /** distância (em casas) até a formiga mais próxima à frente na faixa (Infinity se nenhuma) */
   closest: (s: SweetE) => number;
   sfx: (id: string, x: number, vol?: number) => void;
+  /** Mundo 3: a faixa é de calda? */
+  liquid: (row: number) => boolean;
+  /** tem vespa voando na faixa, à frente? */
+  air: (s: SweetE) => boolean;
 }
 
 export class SweetActor {
@@ -35,6 +41,9 @@ export class SweetActor {
   override: THREE.Vector3 | null = null;
   /** levantado pela espátula (prévia de arrastar) */
   picked = false;
+  /** Mundo 3: a rosquinha embaixo (doce boiando na calda) */
+  boia: SweetModel | null = null;
+  splashT = 9;
   constructor(public s: SweetE, hat: boolean, public root: THREE.Object3D) {
     this.m = buildSweet(s.type, hat);
     root.add(this.m.root);
@@ -73,6 +82,16 @@ export class SweetActor {
     const wob = this.wob.step(dt);
     if (this.override) o.position.copy(this.override);
     else o.position.set(colX(s.x), s.y + (this.picked ? 0.14 + Math.sin(this.t * 9) * 0.03 : 0), rowZ(s.z));
+    // Mundo 3: boiando na calda (a rosquinha vai embaixo dos outros doces)
+    if (s.boia && s.type !== 'rosquinha' && !this.boia) { this.boia = rosquinhaModel(false); this.boia.body.scale.setScalar(1.38); o.add(this.boia.root); m.body.position.y = 0.17; }
+    if (!s.boia && this.boia) { this.boia.root.removeFromParent(); this.boia = null; m.body.position.y = 0; }
+    const floating = !this.override && c.liquid(s.row) && (s.state === 'idle' || s.state === 'windup');
+    if (floating) {
+      const ph = s.col * 0.9;
+      o.position.y += -0.1 + Math.sin(this.t * 1.8 + ph) * 0.025;
+      o.rotation.x = Math.sin(this.t * 1.3 + ph) * 0.035;
+      if (this.boia) this.boia.p.ring.rotation.y = Math.sin(this.t * 0.5) * 0.3;
+    } else o.rotation.x = 0;
     o.rotation.y = damp(o.rotation.y, c.facing, 6, dt);
     const scared = clamp(s.scared, 0, 1);
     const near = c.nearAnt(s); // 0..1 o quanto uma formiga está perto
@@ -89,7 +108,7 @@ export class SweetActor {
     o.rotation.z = wob;
     let sx = 1, sy = 1;
     const mood: { lookX: number; lookY: number; scared: number; sleep: number; happy: number; angry: number } = { lookX: near > 0 ? 1 : Math.sin(this.t * 0.45) * 0.6, lookY: 0, scared, sleep: 0, happy: s.state === 'return' ? 1 : 0, angry: 0 };
-    const r2 = animSweet2(this, dt, c, mood);
+    const r2 = animSweet2(this, dt, c, mood) ?? animSweet3(this, dt, c, mood);
     if (r2) { sx = r2[0]; sy = r2[1]; }
     switch (s.type) {
       case 'cupcake': {
@@ -227,6 +246,8 @@ export class AntActor {
   flingV = new V3();
   prevX: number; prevZ: number;
   lagLast = ''; lagT = 0; wave = 0;
+  // Mundo 3
+  prevX2 = 0; cannonT = 9; surfT = 9;
   private crumbPile: THREE.InstancedMesh | null = null;
   constructor(public a: AntE, public root: THREE.Object3D) {
     this.m = buildAnt(a.kind);
@@ -256,6 +277,19 @@ export class AntActor {
     fx.flutter(cap, new V3(R(0.6, 1.2), 2.2, R(-0.5, 0.5)));
   }
   onDodge() { this.dodgeT = 0; }
+  onCannon() { this.cannonT = 0; }
+  onSurface() { this.surfT = 0; }
+  /** besouro: a bola de açúcar se despedaça */
+  breakBall(fx: Fx) {
+    const cap = this.m.cap;
+    if (!cap || this.capGone) return;
+    this.capGone = true;
+    const w = cap.getWorldPosition(new V3());
+    cap.visible = false;
+    fx.bits(w, [0xfff6fa, 0xffffff, 0xffd84d, 0xff4f8a], 16, 1.8, 0.05);
+    fx.sparkle(w, new THREE.Color(3, 3, 3.2), 8, 0.5);
+    fx.puff(w, 0xffffff, 6, 0.6);
+  }
   onShove() { this.shoveT = 0; }
   onStuck() { this.stuck = true; }
   fling(dir = 1) { if (this.flingT >= 0) return; this.flingT = 0; this.flingV.set(R(0.4, 1.4) * dir, R(3.2, 4.2), R(-0.8, 0.8)); }
@@ -315,6 +349,8 @@ export class AntActor {
     this.yaw = damp(this.yaw, dead ? this.yaw : want, 8, dt);
     o.rotation.y = this.yaw;
     if (kind === 'lagarta') { animLagarta(this, dt, c, sq); this.prevX = a.x; this.prevZ = a.z; return; }
+    if (kind === 'vespa' && (a.state !== 'dead' || a.y > 0.05)) { animVespa(this, dt, c, sq); this.prevX = a.x; this.prevZ = a.z; if (a.state === 'dead') { o.rotation.z = damp(o.rotation.z, Math.PI * 0.6, 6, dt); } else o.rotation.z = 0; return; }
+    if (kind === 'besourao' && a.state !== 'dead') { animBesourao(this, dt, c, sq); this.prevX = a.x; this.prevZ = a.z; return; }
     const moving = a.state === 'walk' || a.state === 'carry' || a.state === 'carrySlice' || a.state === 'boss';
     // mineira cavando: some a formiga, aparece o montinho de terra andando
     if (kind === 'mineira') {
@@ -345,6 +381,9 @@ export class AntActor {
       return;
     }
     o.position.y = kind === 'grilo' ? a.y : 0;
+    // Mundo 3: nadando na calda (só a parte de cima aparece, deixa um rastrinho)
+    const swim = c.liquid(a.row) && Math.abs(a.z - a.row) < 0.3 && kind !== 'grilo' && (a.state === 'walk' || a.state === 'carry' || a.state === 'grab' || a.state === 'steal' || a.state === 'carrySlice');
+    if (swim) { o.position.y = -0.13 + Math.sin(this.t * 4 + a.id) * 0.015; if (Math.random() < dt * 5) c.fx.trail(o.position.clone().add(new V3(R(0.1, 0.35), 0.14, R(-0.15, 0.15))), 0x9a5a34, 0.04); }
     if (kind === 'sargento') return this.boss(dt, c, sq);
     // atolada no farelo de paçoca
     const stun = a.stun > 0;
@@ -352,7 +391,7 @@ export class AntActor {
     this.pile(this.stuck && stun);
     if (kind === 'grilo') { animGrilo(this, dt, c, sq); this.reactions(dt, c); return; }
     // andar: trípode (3 patas de cada vez), com o jeito de cada uma
-    const G = gaitOf(kind);
+    const G = gaitOf(kind) ?? GAIT3[kind];
     const gait = G ? G.f : kind === 'tampinha' ? 12 : kind === 'mineira' ? 19 : 15.5;
     const fr = (a.state === 'carry' || a.state === 'carrySlice' ? gait * 0.8 : gait) * (slow ? 0.45 : 1);
     const ph = this.t * fr;
@@ -385,7 +424,8 @@ export class AntActor {
     if (m.cap && !this.capGone && kind !== 'sauva') m.cap.rotation.x = Math.sin(ph) * 0.08;
     if (stun) { m.head.rotation.z = Math.sin(this.t * 10) * 0.3; }
     antExtras(this, dt, c, moving && !stun, ph);
-    const s = 1.05 * (kind === 'soldado' ? 1.25 / 1.05 : 1);
+    antExtras3(this, dt, c, moving && !stun, ph);
+    const s = 1.05 * (kind === 'soldado' ? 1.25 / 1.05 : kind === 'correicao' ? 0.62 / 1.05 : 1);
     m.body.scale.set(s / Math.sqrt(sq), s * sq, s / Math.sqrt(sq));
     this.reactions(dt, c);
     faceTick(m.face, dt, { lookY: 0.3, scared: stun || this.dodgeT < 0.6 ? 0.7 : 0, angry: kind === 'tampinha' || kind === 'soldado' || kind === 'sauva' ? 0.6 : kind === 'batedora' ? 0.35 : a.state === 'grab' ? 0.5 : 0 });

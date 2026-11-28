@@ -577,6 +577,8 @@ export class BattleView {
       nearAnt: (s) => (b.ants.some((a) => a.row === s.row && a.x > s.x && a.x - s.x < 3.5 && live0(a)) ? 1 : 0),
       closest: (s) => { let d = Infinity; for (const a of b.ants) if (a.row === s.row && a.x > s.x - 0.2 && live0(a)) d = Math.min(d, a.x - s.x); return d; },
       sfx: (id, x, vol = 1) => { if (id === 'cricket_chirp') { if (this.chirpCd > 0) return; this.chirpCd = 2.5; } this.sfx(id as SfxId, x, vol); },
+      liquid: (r) => b.isLiquid(r),
+      air: (s) => b.ants.some((a) => a.row === s.row && a.state === 'fly' && a.x > s.x),
     };
     if (this.chirpCd > 0) this.chirpCd -= dt;
     // doces: sincroniza

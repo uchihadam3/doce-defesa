@@ -125,7 +125,7 @@ export async function playWorld2(stage: Stage, root: HTMLElement): Promise<void>
 
   // ───────────── estado ao longo do tempo ─────────────
   const ctxFacing = { v: 0.9 };
-  const ctx: Ctx = { time: 0, facing: 0.9, fx, nearAnt: () => 0, closest: () => Infinity, sfx: () => {} };
+  const ctx: Ctx = { time: 0, facing: 0.9, fx, nearAnt: () => 0, closest: () => Infinity, sfx: () => {}, liquid: () => false, air: () => false };
   const T = new V3(), T2 = new V3();
   let lastT = 0;
   const cravoX = (t: number) => pw(t, [[13, -8.2], [21.5, -2.4], [24.5, -1.75], [50, -1.75], [58.5, -1.2]], E.inOut);
