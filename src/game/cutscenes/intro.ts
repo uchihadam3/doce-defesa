@@ -29,27 +29,26 @@ const TOP = 2.0; // superfície do andar de cima do bolo
 const FLOOR = -7;
 const WIN = { x0: -4.4, x1: 2.8, y0: 3.7, y1: 7.1, z: -5.4 };
 const MOON_D = new V3(0.08, -0.62, 0.75).normalize(); // direção da luz da lua (entra pela janela)
-const DOOR = { x: 15, z0: 2.7, z1: 7.3, top: 4, gap: 0.5, open: 0.62 };
+const DOOR = { x: 15, z0: 2.7, z1: 7.3, top: 4, gap: 0.46, open: 0.62 };
 const CAKE_Y = 0.36;
+const NIGHT = { env: 0.06, hemi: 0.9 };
 const CHERRY0: V3L = [0, 2.08, -0.32];
 const C0: V3L = [-0.15, TOP, 0.1], N0: V3L = [0.15, TOP, 0.02];
-const LAND: V3L = [1.0, 0, 2.05], CRAVO_F: V3L = [1.6, 0, 1.95];
+const LAND: V3L = [1.0, 0, 2.05], CRAVO_F: V3L = [1.75, 0, 1.95];
 const BRIG_A = new V3(4.6, 0, 1.95);
-const DOOR_PT = new V3(15, -5.5, 5);
 
 const v3 = (a: V3L) => new V3(a[0], a[1], a[2]);
 const yawTo = (from: THREE.Vector3, to: THREE.Vector3) => Math.atan2(to.x - from.x, to.z - from.z);
-const wrapA = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const T0 = new V3(), T1 = new V3(), T2 = new V3(), Q0 = new THREE.Quaternion();
 
 // ───────────────────────── rostos ─────────────────────────
-interface FP { open?: number; lx?: number; ly?: number; scared?: number; angry?: number; happy?: number; yawn?: number; seed?: number; blink?: boolean }
+interface FP { flat?: number; open?: number; lx?: number; ly?: number; scared?: number; angry?: number; happy?: number; yawn?: number; seed?: number; blink?: boolean }
 function poseFace(f: Face, t: number, p: FP) {
   const open = clamp(p.open ?? 1, 0, 1), seed = p.seed ?? 0;
   let b = 0;
   if (p.blink !== false && open > 0.6) { const P = 3.2 + ((seed * 0.731) % 1) * 2.1; const ph = (t + seed * 1.37) % P; if (ph < 0.16) b = Math.sin((ph / 0.16) * Math.PI); }
   const closed = clamp(Math.max(1 - open, b), 0, 1);
-  if (f.lids.length) { for (const l of f.lids) { l.visible = closed > 0.04; l.scale.y = 1.15 * Math.max(0.05, closed); } f.eyes.scale.y = 1; }
+  if (f.lids.length) { for (const l of f.lids) { l.visible = closed > 0.04; l.scale.y = 1.15 * Math.max(0.05, closed); } f.eyes.scale.y = 1 - Math.max(0, closed - 0.5) * 1.6; }
   else f.eyes.scale.y = 1 - closed * 0.92;
   const sc = p.scared ?? 0, hp = p.happy ?? 0, an = p.angry ?? 0;
   for (const q of f.pupils) { q.position.x = (p.lx ?? 0) * f.r * 0.28; q.position.y = (p.ly ?? 0) * f.r * 0.22; q.scale.setScalar(1 - sc * 0.38 + hp * 0.08); }
@@ -57,7 +56,7 @@ function poseFace(f: Face, t: number, p: FP) {
     const o = Math.max(p.yawn ?? 0, sc >= 0.5 ? 0.45 + (sc - 0.5) * 0.8 : 0);
     f.mouth.visible = o < 0.06; f.mouthO.visible = o >= 0.06;
     f.mouthO.scale.set(0.7 + o * 0.45, (0.55 + o * 1.1) * 1.2, 0.5);
-    f.mouth.scale.set(1 + hp * 0.25, (1 - an * 1.8) * (1 + hp * 0.25), 1);
+    f.mouth.scale.set(1 + hp * 0.25, (1 - an * 1.8) * (1 + hp * 0.25) * (1 - (p.flat ?? 0) * 0.85), 1);
   }
   for (let i = 0; i < f.brows.length; i++) { const s = i ? 1 : -1; f.brows[i].rotation.z = Math.PI / 2 + s * (0.3 - an * 0.75 + sc * 0.5); f.brows[i].position.y = f.r * (1.5 + sc * 0.35); }
 }
@@ -258,7 +257,7 @@ function buildSet(root: THREE.Group) {
   }
   add(g, new THREE.BoxGeometry(0.08, 6.4, 7.6), woodL, [8.02, -3.75, -1.5], { cast: false });
   const mt = TEX.marble.clone(); mt.repeat.set(4, 2); mt.needsUpdate = true;
-  add(g, new THREE.BoxGeometry(18.4, 0.25, 8.15), std(0xffffff, 0.3, { map: mt }), [-1.2, -0.125, -1.33], { cast: false });
+  add(g, new THREE.BoxGeometry(18.4, 0.25, 8.15), std(0xffffff, 0.5, { map: mt }), [-1.2, -0.125, -1.33], { cast: false });
   // parede do fundo com o buraco da janela (projeta a sombra: a luz só entra pela janela)
   const tt = TEX.tiles.clone(); tt.repeat.set(0.25, 0.25); tt.wrapS = tt.wrapT = THREE.RepeatWrapping; tt.needsUpdate = true;
   const wallMat = std(0xffffff, 0.6, { map: tt });
@@ -302,7 +301,7 @@ function buildSet(root: THREE.Group) {
   add(pend, new THREE.BoxGeometry(0.04, 1.3, 0.02), MAT.brass, [0, -0.65, 0], { cast: false });
   add(pend, new THREE.CylinderGeometry(0.2, 0.2, 0.04, 28), MAT.brass, [0, -1.35, 0], { r: [Math.PI / 2, 0, 0], cast: false });
   add(clock, new THREE.BoxGeometry(0.7, 1.9, 0.12), std(0x6a3a22, 0.55), [0, -1.75, -0.08], { cast: false });
-  const chime = sprite(TEX.glow, new THREE.Color(1.5, 1.25, 0.8), 3.2, 0); chime.position.set(0, 0, 0.4); clock.add(chime);
+  const chime = sprite(TEX.glow, new THREE.Color(1.2, 1.0, 0.65), 2.2, 0); chime.position.set(0, 0, 0.4); clock.add(chime);
   // prateleira com potes
   const shelf = group(g, [5.4, 3.1, WIN.z + 0.4]);
   add(shelf, new THREE.BoxGeometry(4.2, 0.12, 0.8), woodL, [0, 0, 0]);
@@ -349,8 +348,8 @@ function buildSet(root: THREE.Group) {
   add(door, new THREE.BoxGeometry(0.05, 0.08, dW - 1.4), casing, [-0.17, dH - 1.5, -dW / 2], { cast: false });
   add(door, SPH(0.16, 14, 10), MAT.brass, [-0.22, 4.5, -dW + 0.45], { cast: false });
   // lá fora: luz do poste (quente) — aparece pela fresta e quando a porta abre
-  const outside = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.7, 1.15, 0.6), fog: false });
-  add(g, new THREE.PlaneGeometry(9, 14), outside, [DOOR.x + 0.9, -1, 5], { r: [0, -Math.PI / 2, 0], cast: false, recv: false });
+  const outside = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.64, 0.34), fog: false });
+  add(g, new THREE.PlaneGeometry(16, 18), outside, [DOOR.x + 4.5, 0, 5], { r: [0, -Math.PI / 2, 0], cast: false, recv: false });
   // fresta embaixo da porta + mancha de luz no chão
   const gapSpill = new THREE.Mesh(new THREE.PlaneGeometry(1.6, DOOR.z1 - DOOR.z0), spillMat(new THREE.Color(1.0, 0.7, 0.4), 0.55));
   gapSpill.geometry.rotateX(-Math.PI / 2); gapSpill.geometry.rotateY(-Math.PI / 2);
@@ -427,7 +426,8 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
   canela.root.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh && m.material === MAT.cheek) m.material = blushN; });
   const brows: THREE.Mesh[] = [];
   for (const s of [-1, 1]) brows.push(add(cravo.face.g, cached('cvbrow', () => new THREE.CapsuleGeometry(0.0055, 0.024, 3, 6)), MAT.hairD, [s * 0.04, 0.044, 0.01], { cast: false }));
-  const veil = canela.head.children.find((o) => (o as THREE.Mesh).material === MAT.veil) ?? null;
+  const veil = canela.head.children.find((o) => (o as THREE.Mesh).material === MAT.veil) as THREE.Mesh | undefined;
+  if (veil) { const vm = (veil.material as THREE.MeshPhysicalMaterial).clone(); vm.opacity = 0.32; veil.material = vm; }
   // o buquê: sai da mão e vira um objeto solto (cai em câmera lenta, o Cravo pega)
   const bouquet = canela.arms[0].children.find((c) => (c as THREE.Group).isGroup && c.children.length > 3) as THREE.Group;
   bouquet.removeFromParent(); G.add(bouquet);
@@ -435,18 +435,18 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
   add(bouquet, cached('bqst', () => new THREE.CylinderGeometry(0.012, 0.008, 0.07, 6)), MAT.stem, [0, -0.05, 0]);
   add(bouquet, SPH(0.025, 8, 6), MAT.ribbon, [0, -0.03, 0.01], { cast: false });
   const cherryGlow = cherry.children.find((c) => (c as THREE.Sprite).isSprite) as THREE.Sprite;
-  const cherryStar = sprite(TEX.star, new THREE.Color(4, 3.2, 1.6), 0.4, 0); cherryStar.position.set(0.05, 0.06, 0.08); cherry.add(cherryStar);
+  const cherryStar = sprite(TEX.star, new THREE.Color(3, 2.4, 1.2), 0.2, 0); cherryStar.position.set(0.05, 0.06, 0.08); cherry.add(cherryStar);
   // a "marquinha" onde a cereja ficava
   const dent = add(G, new THREE.CircleGeometry(0.09, 20), std(0xe8d8c8, 0.7), [CHERRY0[0], TOP + 0.003, CHERRY0[2]], { r: [-Math.PI / 2, 0, 0], cast: false });
   dent.visible = false;
 
   // docinhos
   const mk = (id: SweetId, A: V3L, Gp: V3L, S: V3L, F: V3L, yaw0: number, seed: number): Sw => { const m = buildSweet(id); G.add(m.root); return { id, m, A: v3(A), G: v3(Gp), S: v3(S), F: v3(F), yaw0, seed }; };
-  const cup = mk('cupcake', [-3.3, 0, 1.3], [-1.75, 0, 1.4], [-2.9, 0, 1.25], [0.95, 0, 1.45], 0.35, 1);
-  const alg = mk('algodao', [-2.2, 0, 2.0], [-0.95, 0, 2.05], [-2.1, 0, 2.2], [0.25, 0, 1.75], 0.2, 2);
-  const pao = mk('paoDeMel', [2.2, 0, 1.9], [0.95, 0, 2.05], [-1.25, 0, 2.35], [0.35, 0, 2.42], -0.2, 3);
-  const bei = mk('beijinho', [3.3, 0, 1.25], [1.75, 0, 1.4], [-3.1, 0, 2.1], [1.0, 0, 2.4], -0.35, 4);
-  const bri = mk('brigadeiro', [BRIG_A.x, 0, BRIG_A.z], [BRIG_A.x, 0, BRIG_A.z], [BRIG_A.x, 0, BRIG_A.z], [1.7, 0, 1.45], -0.45, 5);
+  const cup = mk('cupcake', [-3.3, 0, 1.3], [-1.75, 0, 1.4], [-2.9, 0, 1.25], [1.05, 0, 1.35], 0.35, 1);
+  const alg = mk('algodao', [-2.2, 0, 2.0], [-0.95, 0, 2.05], [-2.1, 0, 2.2], [0.35, 0, 1.55], 0.2, 2);
+  const pao = mk('paoDeMel', [2.2, 0, 1.9], [0.95, 0, 2.05], [-1.25, 0, 2.35], [0.45, 0, 2.5], -0.2, 3);
+  const bei = mk('beijinho', [3.3, 0, 1.25], [1.75, 0, 1.4], [-3.1, 0, 2.1], [1.15, 0, 2.45], -0.35, 4);
+  const bri = mk('brigadeiro', [BRIG_A.x, 0, BRIG_A.z], [BRIG_A.x, 0, BRIG_A.z], [BRIG_A.x, 0, BRIG_A.z], [1.78, 0, 1.45], 0.1, 5);
   const sweets = [cup, alg, pao, bei, bri];
   // a forminha do brigadeiro fica para trás quando ele sai rolando
   const briCup = bri.m.p.cup; briCup.removeFromParent(); briCup.scale.setScalar(1.38); briCup.position.copy(BRIG_A); briCup.rotation.y = bri.yaw0; G.add(briCup);
@@ -459,16 +459,16 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
 
   // o raio de lua (orbe mágico)
   const orb = new THREE.Group(); G.add(orb);
-  const orbGlow = sprite(TEX.glow, new THREE.Color(1.8, 2.2, 3.4), 1.0, 0.9); orb.add(orbGlow);
-  const orbCore = sprite(TEX.star, new THREE.Color(4, 4.2, 5), 0.55, 1); orb.add(orbCore);
-  const orbHalo = sprite(TEX.glow, new THREE.Color(0.5, 0.7, 1.4), 2.4, 0.35); orb.add(orbHalo);
+  const orbGlow = sprite(TEX.glow, new THREE.Color(1.1, 1.4, 2.3), 0.55, 0.8); orb.add(orbGlow);
+  const orbCore = sprite(TEX.star, new THREE.Color(2.6, 2.8, 3.5), 0.32, 1); orb.add(orbCore);
+  const orbHalo = sprite(TEX.glow, new THREE.Color(0.4, 0.55, 1.1), 1.3, 0.25); orb.add(orbHalo);
   // coração grande (o "plim" do amor)
   const bigHeart = sprite(TEX.heart, new THREE.Color(2.4, 1.0, 1.4), 0.3, 1, false); bigHeart.visible = false; G.add(bigHeart);
   const glint = sprite(TEX.star, new THREE.Color(3, 3.2, 4), 0.6, 0); G.add(glint);
   const passRing = sprite(TEX.glow, new THREE.Color(0.8, 1.0, 1.8), 0.5, 0); G.add(passRing);
 
   // luz mágica (a 4ª luz): segue o orbe, depois vira o brilho dourado da cereja
-  const magic = new THREE.PointLight(0xffffff, 0, 5, 1.6); G.add(magic);
+  const magic = new THREE.PointLight(0xffffff, 0, 5, 2); G.add(magic);
   const rim = scene.children.find((o) => (o as THREE.DirectionalLight).isDirectionalLight && o !== stage.sun) as THREE.DirectionalLight | undefined;
 
   // caminhos das formigas
@@ -476,7 +476,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
     [[15.5, FLOOR, 4.75], [13.2, FLOOR, 4.1], [11.0, FLOOR, 2.9], [8.7, FLOOR, 1.35], [8.07, FLOOR, 1.05], [8.07, -0.02, 1.05], [7.85, 0.01, 1.05], [5.4, 0.01, 1.05], [3.2, 0.01, 0.95], [1.78, 0.01, 0.5]],
     [[0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0], [1, 0, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0], [0, 1, 0]],
   );
-  const exitPath = new Path([[9.2, FLOOR, 1.6], [11.8, FLOOR, 2.7], [14.0, FLOOR, 3.05], [16.6, FLOOR, 3.1]], [[0, 1, 0], [0, 1, 0], [0, 1, 0]]);
+  const exitPath = new Path([[9.2, FLOOR, 1.6], [11.8, FLOOR, 2.55], [14.0, FLOOR, 2.85], [16.6, FLOOR, 2.95]], [[0, 1, 0], [0, 1, 0], [0, 1, 0]]);
   const cakePaths = [-0.15, 0.35, -0.75, -1.35, -1.95, 0.85].map((th) => cakePath(th));
   const STREAM = { t0: 63.46, v: 1.24, gap: 0.7, n: 44 };
 
@@ -486,7 +486,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
   const setNight = () => {
     scene.background = new THREE.Color(0x070a1c);
     scene.fog = new THREE.Fog(0x0a0e24, 26, 75);
-    scene.environmentIntensity = 0.32;
+    scene.environmentIntensity = NIGHT.env;
     stage.renderer.toneMappingExposure = 1.05;
     stage.world.visible = false; stage.set.visible = false;
     stage.camMode = 'free';
@@ -535,7 +535,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
       out.y += Math.sin(t * 9) * 0.012 * env(t, 89.2, 89.6, 97.5, 98.4);
       return out;
     }
-    const s = (t - 99.4) * 2.35;
+    const s = (t - 99.4) * 3.0;
     exitPath.at(s, out, Q0); out.y += 0.48 + Math.abs(Math.sin(t * 8)) * 0.02;
     return out;
   };
@@ -547,7 +547,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
     const mins = t < 4.3 ? -0.105 : -0.105 * Math.max(0, 1 - (t - 4.3) / 0.12) + wob(t, 4.42, 0.05, 6, 9);
     set.minH.rotation.z = -mins; set.hourH.rotation.z = 0.01;
     set.pend.rotation.z = Math.sin(t * Math.PI) * 0.22;
-    (set.chime.material as THREE.SpriteMaterial).opacity = env(t, 4.3, 4.45, 4.6, 6.2) * 0.7 + env(t, 5.6, 5.7, 5.8, 7.0) * 0.35;
+    (set.chime.material as THREE.SpriteMaterial).opacity = env(t, 4.3, 4.45, 4.6, 6.2) * 0.3 + env(t, 5.6, 5.7, 5.8, 7.0) * 0.15;
     // ── céu ──
     for (let i = 0; i < set.clouds.length; i++) {
       const c = set.clouds[i];
@@ -561,19 +561,19 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
     set.moonTw.material.rotation = t * 0.6;
     // ── porta ──
     const open = pw(t, [[72.0, 0], [73.5, DOOR.open], [101.6, DOOR.open], [102.6, 0]], E.inOut) + wob(t, 102.6, 0.03, 4, 6);
-    set.door.rotation.y = Math.max(0, open);
+    set.door.rotation.y = -Math.max(0, open); // abre para fora
     const op = clamp(open / DOOR.open, 0, 1);
     (set.gapSpill.material as THREE.ShaderMaterial).uniforms.uI.value = 0.6 * (1 - op * 0.6) * (1 - prog(t, 102.4, 103.0) * 0.3);
     {
       const L = DOOR.z1 - DOOR.z0, th = Math.max(0, open);
-      const free = T0.set(DOOR.x - L * Math.sin(th), FLOOR + 0.015, DOOR.z1 - L * Math.cos(th));
+      const free = T0.set(DOOR.x, FLOOR + 0.015, DOOR.z1 - L * (1 - Math.cos(th)) * 2.2); void L;
       const fr = T1.set(DOOR.x, FLOOR + 0.015, DOOR.z0);
       const dirv = T2.set(-7.5, 0, -1.6);
       const pa = set.spill.geometry.attributes.position as THREE.BufferAttribute;
       pa.setXYZ(0, fr.x, fr.y, fr.z); pa.setXYZ(1, free.x, free.y, free.z);
       pa.setXYZ(2, fr.x + dirv.x, fr.y, fr.z + dirv.z * 1.3); pa.setXYZ(3, free.x + dirv.x * 0.8, free.y, free.z + dirv.z);
       pa.needsUpdate = true;
-      (set.spill.material as THREE.ShaderMaterial).uniforms.uI.value = op * 0.75;
+      (set.spill.material as THREE.ShaderMaterial).uniforms.uI.value = op * 0.45;
     }
     // ── redoma ──
     const domeA = t < 82 ? 0 : t < 82.6 ? -0.1 * prog(t, 82, 82.6, E.out) + Math.sin(t * 40) * 0.006 : t < 83.8 ? lerp(-0.1, -Math.PI / 2, prog(t, 82.6, 83.8, E.in3)) : -Math.PI / 2 + Math.abs(wob(t, 83.8, 0.12, 3, 6));
@@ -595,7 +595,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
       const pulse = 1 + bump(t, 27.4, 0.5) * 0.6 + bump(t, 14.9, 0.6) * 0.2;
       orb.scale.setScalar(orbOn * pulse);
       orbCore.material.rotation = t * 1.2;
-      (orbHalo.material as THREE.SpriteMaterial).opacity = 0.35 + Math.sin(t * 3) * 0.08;
+      (orbHalo.material as THREE.SpriteMaterial).opacity = 0.12 + Math.sin(t * 3) * 0.03;
     }
     // vidro brilha quando o orbe passa
     (glint.material as THREE.SpriteMaterial).opacity = env(t, 20.5, 20.8, 21.0, 21.5);
@@ -610,12 +610,12 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
     poseCanela(t);
     // ── cereja ──
     cherryAt(t, cherry.position);
-    cherry.visible = t < 98.6 || (t >= 99.4 && t < 102.2);
+    cherry.visible = t < 98.6 || (t >= 99.4 && t < 101.85);
     cherry.rotation.set(0, t * 0.3, Math.sin(t * 6) * 0.15 * env(t, 89, 89.5, 101, 102));
     const precious = env(t, 46.0, 48.0, 59.5, 61.0) * (0.6 + 0.4 * Math.sin(t * 2.4)) + env(t, 53.6, 54.6, 56.6, 57.4) * 0.6;
-    cherryGlow.scale.setScalar(0.6 + precious * 0.5);
-    (cherryGlow.material as THREE.SpriteMaterial).opacity = 0.55 + precious * 0.35;
-    (cherryStar.material as THREE.SpriteMaterial).opacity = Math.max(0, Math.sin(t * 1.7)) ** 6 * (0.3 + precious) + env(t, 55.0, 55.2, 55.4, 56.0);
+    cherryGlow.scale.setScalar(0.45 + precious * 0.18);
+    (cherryGlow.material as THREE.SpriteMaterial).opacity = 0.4 + precious * 0.2;
+    (cherryStar.material as THREE.SpriteMaterial).opacity = Math.min(0.8, Math.max(0, Math.sin(t * 1.7)) ** 6 * (0.3 + precious * 0.5) + env(t, 55.0, 55.2, 55.4, 56.0) * 0.7);
     cherryStar.material.rotation = t * 0.8;
     dent.visible = t >= 89.2;
     // ── buquê ──
@@ -912,7 +912,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
       lx = t > 118.0 && t < 120.0 ? 1 : 0;
     }
     fig(cravo, { pos: CP, yaw, lean, tilt, sy, hy, hx, aL, aR, step, stepAmp });
-    poseFace(cravo.face, t, { open, lx, ly, scared, angry, happy, seed: 7 });
+    poseFace(cravo.face, t, { open, lx, ly, scared, angry, happy, seed: 7, flat: env(t, 89.0, 89.3, 110.4, 110.8) });
     // sobrancelhas (decisão)
     for (let i = 0; i < 2; i++) { const s = i ? 1 : -1; brows[i].rotation.z = Math.PI / 2 + s * (0.15 - angry * 0.5 + scared * 0.35); brows[i].position.y = 0.044 + scared * 0.008 - angry * 0.004; brows[i].visible = open > 0.3; }
     blushC.opacity = 0.42 + blush * 0.45;
@@ -952,7 +952,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
     } else if (t < 87.6) {
       const th = waltzTh(WALTZ[1]);
       const endP = T0.set(WC.x + Math.cos(th) * 0.14, TOP, WC.z - Math.sin(th) * 0.14);
-      const hold = new V3(0.07, TOP, 0.17);
+      const hold = new V3(0.0, TOP, -0.03);
       const u = prog(t, 70.2, 70.9);
       NP.lerpVectors(endP, hold, u);
       yaw = lerp(-Math.PI / 2, -2 * Math.PI + 1.0, prog(t, 59.8, 60.4));
@@ -964,7 +964,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
       lean = -u * 0.05;
       if (t > 87.2) yaw = lerp(1.0, 2.95, prog(t, 87.2, 87.8));
     } else if (t < 99.4) {
-      const hold = new V3(0.07, TOP, 0.17), back = new V3(0.07, TOP, 0.24);
+      const hold = new V3(0.0, TOP, -0.03), back = new V3(0.04, TOP, 0.1);
       NP.lerpVectors(hold, back, prog(t, 88.0, 88.5));
       yaw = t < 87.8 ? lerp(1.0, 2.95, prog(t, 87.2, 87.8)) : 2.95;
       open = 1; scared = pw(t, [[87.6, 0.7], [88.8, 0.7], [89.0, 1]]);
@@ -999,16 +999,16 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
       // levada pela porta, sentadinha agarrada na cereja, olhando para trás
       cherryAt(t, T1);
       NP.set(T1.x - 0.04, T1.y - 0.4, T1.z + 0.06);
-      exitPath.at((t - 99.4) * 2.35, T2, Q0);
+      exitPath.at((t - 99.4) * 3.0, T2, Q0);
       const fw = new V3(1, 0, 0).applyQuaternion(Q0);
       yaw = Math.atan2(fw.x, fw.z) + Math.PI / 2;
       aL = [-1.5, -0.35]; aR = [-1.5, 0.35]; hy = 1.3; lx = 1; open = 1; scared = 0.6;
-      vis = t < 101.9;
+      vis = t < 101.85;
     } else vis = false;
     fig(canela, { pos: NP, yaw, lean, tilt, sy, hy, hx, aL, aR, step, stepAmp, vis });
-    poseFace(canela.face, t, { open, lx, ly, scared, happy, seed: 9 });
+    poseFace(canela.face, t, { open, lx, ly, scared, happy, seed: 9, flat: env(t, 59.6, 60.0, 103, 104) });
     blushN.opacity = 0.42 + blush * 0.45;
-    if (veil) { const v = veil; const spin = t > WALTZ[0] && t < WALTZ[1] ? env(t, WALTZ[0], WALTZ[0] + 1, WALTZ[1] - 1, WALTZ[1]) : 0; v.rotation.set(-0.15 * spin + Math.sin(t * 2.1) * 0.03, 0, Math.sin(t * 3.4) * 0.05 + spin * 0.18); }
+    if (veil) { const v = veil; const spin = t > WALTZ[0] && t < WALTZ[1] ? env(t, WALTZ[0], WALTZ[0] + 1, WALTZ[1] - 1, WALTZ[1]) : 0; v.rotation.set(-0.3 - 0.2 * spin + Math.sin(t * 2.1) * 0.03, 0, Math.sin(t * 3.4) * 0.05 + spin * 0.18); }
   };
 
   // ───────── buquê ─────────
@@ -1111,7 +1111,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
     }
     // 6) saindo pela porta com a cereja (e a Canela)
     if (t >= 99.4 && t < 103.0) {
-      const sc = (t - 99.4) * 2.35;
+      const sc = (t - 99.4) * 3.0;
       for (let i = 0; i < 4; i++) {
         const a = heroes[i]; show(a, 0.95);
         const off = [0.25, 0.25, -0.25, -0.25][i], side = [0.22, -0.22, 0.22, -0.22][i];
@@ -1119,7 +1119,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
         a.root.position.add(T0.set(0, 0, 1).applyQuaternion(a.root.quaternion).multiplyScalar(side));
         poseAnt(a, t, { walk: 1, ph: t * 17 + i, rear: 0.35, arms: 1, seed: i });
       }
-      for (let i = 0; i < 16; i++) { const s = sc - 0.9 - i * 0.55; if (s < 0 || s > exitPath.total) continue; exitPath.at(s, T0, Q0); swarm.put(T0, Q0, 1, t * 16 + i); }
+      for (let i = 0; i < 9; i++) { const s = sc - 0.7 - i * 0.4; if (s < 0 || s > exitPath.total) continue; exitPath.at(s, T0, Q0); swarm.put(T0, Q0, 1, t * 16 + i); }
     }
     swarm.end();
   };
@@ -1129,7 +1129,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
     const on = t >= 72.0 && t < 102.4;
     queen.root.visible = on;
     if (!on) return;
-    const Qo = T0.set(16.4, FLOOR, 3.1), Qi = T1.set(13.5, FLOOR, 3.05);
+    const Qo = T0.set(17.2, FLOOR, 4.0), Qi = T1.set(13.6, FLOOR, 4.6);
     const walkIn = prog(t, 73.2, 74.8, E.inOut);
     const exit = prog(t, 101.0, 101.9, E.in);
     queen.root.position.lerpVectors(Qo, Qi, walkIn).lerp(Qo, exit);
@@ -1144,8 +1144,8 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
     queen.head.rotation.set(0, pw(t, [[75.2, 0], [75.6, -0.15]]), pw(t, [[74.6, -0.05], [75.4, -0.05], [75.8, 0.16], [76.5, 0.16], [76.8, 0.06]]));
     const point = env(t, 76.5, 76.95, 79.0, 79.6, E.outBack);
     const A = queen.arms[1];
-    A.shoulder.rotation.set(-0.15 - point * 0.25, point * 0.25, lerp(0.1, 1.85, point) + wob(t, 76.95, 0.08, 3, 5));
-    A.elbow.rotation.z = lerp(0.5, -1.05, point);
+    A.shoulder.rotation.set(-0.15 * (1 - point), -0.33 * point, lerp(0.1, 2.1, point) + wob(t, 76.95, 0.08, 3, 5));
+    A.elbow.rotation.z = lerp(0.5, -1.12, point);
     const B = queen.arms[0];
     B.shoulder.rotation.set(0.15, 0, 0.1 + Math.sin(t * 1.3) * 0.04 + env(t, 75.2, 75.5, 75.9, 76.2) * 0.3);
     B.elbow.rotation.z = 0.5;
@@ -1153,7 +1153,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
     for (const [i, g] of queen.antennae.entries()) { g.rotation.z = Math.sin(t * 2.4 + i) * 0.15; g.rotation.x = Math.sin(t * 1.9 + i * 2) * 0.12; }
     const crownBob = Math.sin(t * 1.4) * 0.03;
     queen.crown.rotation.z = -0.16 + crownBob;
-    setQueenSpell(queen, pw(t, [[74.8, 0.12], [75.1, 0.95], [75.9, 0.42]]));
+    setQueenSpell(queen, pw(t, [[74.8, 0.08], [75.1, 0.7], [75.9, 0.22]]));
     const swish = env(t, 100.3, 100.6, 100.9, 101.6) * (t < 100.9 ? 1 : 1);
     waveCape(queen, t, 0.35 + walking * 0.5, swish * 0.9);
     poseFace(queen.face, t, { open: pw(t, [[74.9, 0.75], [75.1, 1], [75.5, 1], [75.7, 0.7]]), ly: pw(t, [[75.6, 0], [76.0, -0.4]]), lx: 0, angry: 0.45, happy: 0.4, seed: 3 });
@@ -1162,7 +1162,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
   // ═════════════════════════ PARTÍCULAS ═════════════════════════
   const acc: Record<string, number> = {};
   const every = (id: string, rate: number, dt: number, fn: () => void) => { acc[id] = (acc[id] ?? 0) + rate * dt; while (acc[id] >= 1) { acc[id] -= 1; fn(); } };
-  const SPARK = new THREE.Color(2.6, 2.8, 3.6), GOLD = new THREE.Color(3, 2.3, 1.2);
+  const SPARK = new THREE.Color(1.5, 1.7, 2.3), GOLD = new THREE.Color(2.1, 1.6, 0.8);
   const fall = (pos: THREE.Vector3, n: number, spread = 0.2, color = SPARK, size = 1) => {
     for (let i = 0; i < n; i++) {
       const s = sprite(TEX.star, color, R(0.06, 0.13) * size); s.position.copy(pos).add(new V3(R(-spread, spread), R(-0.08, 0.08), R(-spread, spread)));
@@ -1176,7 +1176,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
     if (orb.visible) {
       every('trail', 26, dt, () => fall(orb.position, 1, 0.12));
       const dusting = env(t, 14.8, 15.0, 15.6, 15.8) + env(t, 17.9, 18.0, 18.5, 18.7) + env(t, 21.6, 21.8, 22.2, 22.4) + env(t, 24.3, 24.4, 24.7, 24.9) + env(t, 26.5, 26.6, 27.0, 27.2) + env(t, 27.4, 27.5, 27.9, 28.1) * 2;
-      if (dusting > 0) every('dust', 60 * dusting, dt, () => fall(orb.position, 1, 0.3));
+      if (dusting > 0) every('dust', 34 * dusting, dt, () => fall(orb.position, 1, 0.3));
       if (t > 32.5 && t < 35.2) every('spiral', 30, dt, () => fall(orb.position, 1, 0.1));
     }
     // poeira de lua no raio e luzinhas
@@ -1185,10 +1185,10 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
     if (t < 118.6) every('z', t > 29.4 && t < 30.4 ? 2.5 : 0.75, dt, () => zzz(new V3(BRIG_A.x + 0.2, 0.75, BRIG_A.z), t > 29.4 && t < 30.4 ? 1.6 : 1));
     // amor: corações e brilhos durante a valsa
     if (t > 46.8 && t < 59.0) {
-      every('love', 3.2, dt, () => fx.hearts(T0.set(WC.x, TOP + 0.55, WC.z), 1, 0.55));
-      every('lovesp', 9, dt, () => fx.sparkle(T0.set(WC.x + R(-0.4, 0.4), TOP + R(0.1, 0.7), WC.z + R(-0.4, 0.4)), GOLD, 1, 0.05));
+      every('love', 1.3, dt, () => fx.hearts(T0.set(WC.x, TOP + 0.55, WC.z), 1, 0.55));
+      every('lovesp', 3, dt, () => fx.sparkle(T0.set(WC.x + R(-0.4, 0.4), TOP + R(0.1, 0.7), WC.z + R(-0.4, 0.4)), GOLD, 1, 0.05));
     }
-    if (t > 53.6 && t < 56.8) every('cherrysp', 6, dt, () => fx.sparkle(T0.copy(cherry.position).add(new V3(0, 0.05, 0)), GOLD, 1, 0.12));
+    if (t > 53.6 && t < 56.8) every('cherrysp', 2.5, dt, () => fx.sparkle(T0.copy(cherry.position).add(new V3(0, 0.05, 0)), GOLD, 1, 0.12));
     // pétalas do buquê caindo devagar
     if (t > DROP_T && t < 98) every('petal', 3, dt, () => petal(bouquet.position));
   };
@@ -1200,21 +1200,22 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
   const light = (t: number) => {
     const sad = env(t, 103.4, 105.2, 110.8, 112.2);
     sun.intensity = 1.7 * (1 - sad * 0.7) * (1 + env(t, 121.6, 123, 140, 141) * 0.15) * (1 - env(t, 60.4, 60.6, 68.4, 68.6) * 0.25);
-    hemi.intensity = 0.42 * (1 - sad * 0.4) + env(t, 35.4, 38, 59, 61) * 0.1;
+    hemi.intensity = NIGHT.hemi * (1 - sad * 0.4) + env(t, 35.4, 38, 59, 61) * 0.1;
     set.shaft.uniforms.uI.value = 0.075 * (1 - sad * 0.85) + env(t, 12.0, 12.4, 13.0, 14.0) * 0.05;
     set.shaft.uniforms.uT.value = t;
     set.dustMat.opacity = 0.85 * (1 - sad * 0.8);
     set.moveDust(t);
     // porta: luz quente de fora
-    const op = clamp(set.door.rotation.y / DOOR.open, 0, 1);
+    const op = clamp(-set.door.rotation.y / DOOR.open, 0, 1);
     if (rim) rim.intensity = t > 60 && t < 104 ? 0.18 + op * 1.6 : 0.06;
     // luz mágica
-    if (orb.visible) { magic.position.copy(orb.position); magic.color.setRGB(0.7, 0.85, 1.0); magic.intensity = 7 * orb.scale.x; magic.distance = 4.5; }
+    if (t > 71.8 && t < 79.0) { magic.position.set(11.4, -4.6, 4.0); magic.color.setRGB(0.6, 0.7, 1.0); magic.intensity = 3.5; magic.distance = 7; }
+    else if (orb.visible) { magic.position.copy(orb.position); magic.color.setRGB(0.7, 0.85, 1.0); magic.intensity = 0.9 * orb.scale.x; magic.distance = 3.0; }
     else if (t < 98.6 || (t > 99.4 && t < 102.2)) {
-      magic.position.copy(cherry.position).add(T0.set(0, 0.25, 0.15));
+      if (t < 88) magic.position.set(0.3, 3.7, 1.5); else magic.position.copy(cherry.position).add(T0.set(0, 0.55, 0.3));
       magic.color.setRGB(1.0, 0.72, 0.36);
       const pr = env(t, 36.0, 38.0, 60, 62) * 0.6 + env(t, 46.0, 48.0, 59.5, 61.0) * (1.4 + 0.5 * Math.sin(t * 2.4)) + env(t, 53.6, 54.6, 56.6, 57.4);
-      magic.intensity = (0.5 + pr * 2.2) * (t > 99.4 ? 0.9 : 1); magic.distance = t > 99 ? 6 : 3.5;
+      magic.intensity = (t < 88 ? 1.4 + pr * 2.4 : 0.6 + pr * 0.9) * (t > 99.4 ? 2.5 : 1); magic.distance = t > 99 ? 5 : t < 88 ? 5 : 3;
     } else magic.intensity = 0;
     // varal de luzinhas cintila
     set.bulbs.forEach((m, i) => { const k = 0.85 + 0.15 * Math.sin(t * 1.3 + i * 1.7); m.color.setRGB(2.4 * k, (i % 3 === 1 ? 1.2 : 1.7) * k, (i % 3 === 1 ? 1.4 : 0.8) * k).multiplyScalar(1 - sad * 0.3); });
@@ -1237,40 +1238,41 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
     S(0, 6.8, [[-7.0, 5.45, -1.55], [-7.0, 5.55, -2.25]], [[-7.0, 5.5, -5.3]], { fov: 30, focus: [-7.0, 5.6, -5.2], band: 0.3, blur: 1.6, sway: 0.006 }),
     S(6.8, 12.2, [[-7.0, 5.55, -2.25], [-4.6, 5.9, -0.6], [-1.6, 4.9, 4.2], [1.6, 3.35, 10.6]], [[-7.0, 5.5, -5.3], [-3.6, 6.6, -9], [-0.8, 2.8, -2.2], [0, 1.15, 0.2]], { fov: [30, 32], ease: E.inOut, band: 0.32, blur: 1.4, focus: () => null }),
     S(12.2, 14.9, [[-1.6, 4.2, 5.8], [-3.6, 2.1, 5.6]], [[-1.4, 4.6, -3.2], [-3.2, 1.2, 1.1]], { fov: 32, cam: follow(orbP, 0.55), focus: orbP, band: 0.22, blur: 2 }),
-    S(14.9, 17.8, [[-2.45, 0.78, 3.55], [-2.62, 0.68, 3.15]], [[-3.3, 0.6, 1.3]], { fov: 30, focus: () => cup.m.root.getWorldPosition(T2).add(T0.set(0, 0.45, 0)), band: 0.1, blur: 3 }),
-    S(17.8, 20.4, [[-1.35, 1.1, 4.25], [-1.55, 1.0, 3.85]], [[-2.25, 0.82, 1.95]], { fov: 30, focus: () => alg.m.p.cloud.getWorldPosition(T2), band: 0.1, blur: 3 }),
+    S(14.9, 17.8, [[-2.2, 0.98, 4.6], [-2.38, 0.88, 4.15]], [[-3.3, 0.74, 1.3]], { fov: 30, focus: () => cup.m.root.getWorldPosition(T2).add(T0.set(0, 0.45, 0)), band: 0.1, blur: 3 }),
+    S(17.8, 20.4, [[-1.2, 1.25, 5.0], [-1.4, 1.12, 4.6]], [[-2.3, 0.92, 1.95]], { fov: 30, focus: () => alg.m.p.cloud.getWorldPosition(T2), band: 0.1, blur: 3 }),
     S(20.4, 22.0, [[-1.3, 1.45, 5.6], [1.5, 1.3, 5.5]], [[-0.8, 1.2, 1.8], [1.6, 1.1, 1.8]], { fov: 32, ease: E.sine, cam: follow(orbP, 0.4), focus: orbP, band: 0.18, blur: 2.4 }),
-    S(22.0, 24.2, [[2.95, 0.66, 3.75], [2.82, 0.6, 3.45]], [[2.2, 0.4, 1.9]], { fov: 30, focus: [2.2, 0.38, 1.9], band: 0.1, blur: 3 }),
-    S(24.2, 26.4, [[3.7, 0.62, 3.25], [3.75, 0.56, 3.0]], [[3.3, 0.42, 1.25]], { fov: 31, focus: () => bei.m.root.getWorldPosition(T2).add(T0.set(0, 0.35, 0)), band: 0.11, blur: 3 }),
-    S(26.4, 28.2, [[5.0, 0.52, 3.3], [4.9, 0.46, 3.05]], [[4.6, 0.32, 1.95]], { fov: 30, focus: [4.6, 0.35, 1.95], band: 0.1, blur: 3.2 }),
-    S(28.2, 31.8, [[6.55, 0.62, 3.35], [6.45, 0.75, 3.3]], [[1.2, 0.45, 1.5], [1.6, 0.85, 1.4]], { fov: 34, focus: () => cup.m.root.position, band: 0.3, blur: 1.6 }),
+    S(22.0, 24.2, [[3.1, 0.82, 4.6], [2.95, 0.74, 4.25]], [[2.2, 0.48, 1.9]], { fov: 30, focus: [2.2, 0.38, 1.9], band: 0.1, blur: 3 }),
+    S(24.2, 26.4, [[3.95, 0.8, 4.1], [3.95, 0.72, 3.8]], [[3.3, 0.55, 1.25]], { fov: 31, focus: () => bei.m.root.getWorldPosition(T2).add(T0.set(0, 0.35, 0)), band: 0.11, blur: 3 }),
+    S(26.4, 28.2, [[5.15, 0.72, 4.5], [5.05, 0.64, 4.2]], [[4.6, 0.45, 1.95]], { fov: 30, focus: [4.6, 0.35, 1.95], band: 0.1, blur: 3.2 }),
+    S(28.2, 31.8, [[2.4, 1.3, 7.1], [2.5, 1.4, 6.85]], [[1.4, 0.55, 1.6], [1.5, 0.95, 1.4]], { fov: 42, focus: [1.0, 0.5, 1.7], band: 0.32, blur: 1.4 }),
     S(31.8, 35.4, [[2.7, 0.95, 4.7], [2.1, 1.9, 4.0], [1.25, 2.75, 3.25]], [[1.6, 1.4, 1.2], [0.4, 1.8, 0.4], [0, 2.4, 0.06]], { fov: 30, cam: follow(orbP, 0.5), focus: orbP, band: 0.16, blur: 2.4 }),
-    S(35.4, 39.4, [[-0.35, 2.5, 0.92], [-0.3, 2.52, 0.74]], [[-0.15, 2.5, 0.1]], { fov: 28, focus: headW(cravo), band: 0.08, blur: 3.6, sway: 0.004 }),
-    S(39.4, 43.6, [[-0.66, 2.75, 0.62], [-0.6, 2.72, 0.54]], [[0.14, 2.47, 0.0]], { fov: 28, focus: () => { const k = prog(tNow, 39.9, 40.6); cravo.head.getWorldPosition(T0); canela.head.getWorldPosition(T1); return T2.lerpVectors(T0, T1, k); }, band: 0.06, blur: 4, sway: 0.004 }),
-    S(43.6, 47.0, [[0.02, 2.54, 1.3], [0.02, 2.52, 1.08]], [[0, 2.44, 0.05]], { fov: 28, focus: between, band: 0.1, blur: 3.4, sway: 0.004 }),
-    S(47.0, 51.2, [[0, 0, 0]], [[0, 2.36, 0.06]], { fov: 30, cam: (u, _t, c) => { const a = lerp(0.35, 1.9, E.inOut(u)); c.pos.set(Math.sin(a) * 1.3, 2.62 + Math.sin(u * Math.PI) * 0.08, 0.06 + Math.cos(a) * 1.3); }, focus: () => WC.clone().setY(2.45), band: 0.12, blur: 3, sway: 0.004 }),
+    S(35.4, 39.4, [[-0.5, 2.62, 1.75], [-0.42, 2.6, 1.45]], [[-0.08, 2.46, 0.06]], { fov: 24, focus: headW(cravo), band: 0.08, blur: 3.6, sway: 0.004 }),
+    S(39.4, 43.6, [[-0.95, 2.85, 1.15], [-0.86, 2.82, 1.02]], [[0.1, 2.46, 0.0]], { fov: 24, focus: () => { const k = prog(tNow, 39.9, 40.6); cravo.head.getWorldPosition(T0); canela.head.getWorldPosition(T1); return T2.lerpVectors(T0, T1, k); }, band: 0.06, blur: 4, sway: 0.004 }),
+    S(43.6, 47.0, [[0.02, 2.6, 1.95], [0.02, 2.56, 1.7]], [[0, 2.44, 0.05]], { fov: 26, focus: between, band: 0.1, blur: 3.4, sway: 0.004 }),
+    S(47.0, 51.2, [[0, 0, 0]], [[0, 2.36, 0.06]], { fov: 30, cam: (u, _t, c) => { const a = lerp(0.35, 1.9, E.inOut(u)); c.pos.set(Math.sin(a) * 1.95, 2.72 + Math.sin(u * Math.PI) * 0.1, 0.06 + Math.cos(a) * 1.95); }, focus: () => WC.clone().setY(2.45), band: 0.12, blur: 3, sway: 0.004 }),
     S(51.2, 53.6, [[0.6, 0.38, 5.6], [-0.1, 0.5, 5.25]], [[0, 1.2, 0.9], [0, 1.35, 0.7]], { fov: 34, focus: () => alg.m.root.position, band: 0.22, blur: 2 }),
-    S(53.6, 56.8, [[0.62, 2.48, 0.85], [0.36, 2.36, 0.52]], [[0.02, 2.2, -0.2], [0, 2.14, -0.3]], { fov: 28, focus: () => (tNow < 54.6 ? between() : cherry.position), band: 0.08, blur: 3.6, sway: 0.004 }),
-    S(56.8, 60.4, [[0.78, 2.46, 0.88], [0.64, 2.46, 0.74]], [[0, 2.42, 0.05]], { fov: 28, focus: between, band: 0.1, blur: 3.4, sway: 0.004 }),
-    S(60.4, 64.4, [[12.55, -6.83, 4.45], [13.05, -6.86, 4.65]], [[15.0, -6.8, 4.85]], { fov: 30, focus: [15.0, -6.8, 4.8], band: 0.12, blur: 3, sway: 0.003 }),
+    S(53.6, 56.8, [[-0.75, 3.25, 1.25], [-0.5, 3.05, 0.95]], [[0.02, 2.25, -0.1], [0, 2.12, -0.3]], { fov: 26, focus: () => (tNow < 54.6 ? between() : cherry.position), band: 0.08, blur: 3.6, sway: 0.004 }),
+    S(56.8, 60.4, [[1.25, 2.52, 1.45], [1.05, 2.5, 1.25]], [[0, 2.42, 0.05]], { fov: 26, focus: between, band: 0.1, blur: 3.4, sway: 0.004 }),
+    S(60.4, 64.4, [[11.7, -6.7, 4.4], [12.2, -6.74, 4.6]], [[15.0, -6.75, 4.85]], { fov: 30, focus: [15.0, -6.8, 4.8], band: 0.12, blur: 3, sway: 0.003 }),
     S(64.4, 68.4, [[9.4, -6.78, 1.4], [9.9, -6.8, 1.75]], [[14.2, -6.55, 4.3], [12.4, -6.65, 3.4]], { fov: 32, focus: () => heroes[2].root.position, band: 0.14, blur: 2.6 }),
     S(68.4, 70.4, [[3.7, 1.05, 5.7], [3.45, 0.98, 5.35]], [[0.2, 0.7, 1.5]], { fov: 34, focus: () => pao.m.root.position, band: 0.26, blur: 1.8, sway: 0.02 }),
-    S(70.4, 71.8, [[0.62, 2.56, 1.02], [0.56, 2.54, 0.94]], [[-0.02, 2.44, 0.12]], { fov: 28, focus: between, band: 0.1, blur: 3.4, sway: 0.006 }),
-    S(71.8, 76.2, [[11.3, -6.86, 2.4], [11.75, -6.85, 2.6]], [[14.4, -4.8, 3.3], [14.0, -4.6, 3.2]], { fov: 34, focus: () => queen.head.getWorldPosition(T2), band: 0.18, blur: 2.4 }),
-    S(76.2, 79.0, [[14.85, -4.0, 1.95], [14.7, -4.15, 1.85]], [[3.0, -0.2, 1.0]], { fov: 34, focus: [1.0, 0.8, 0.5], band: 0.22, blur: 2.2 }),
+    S(70.4, 71.8, [[1.4, 2.64, 1.15], [1.28, 2.62, 1.05]], [[-0.05, 2.44, 0.05]], { fov: 26, focus: between, band: 0.1, blur: 3.4, sway: 0.006 }),
+    S(71.8, 76.2, [[10.0, -6.6, 3.4], [10.4, -6.65, 3.6]], [[14.8, -5.0, 4.6], [13.6, -4.85, 4.6]], { fov: 36, focus: () => queen.head.getWorldPosition(T2), band: 0.18, blur: 2.4 }),
+    S(76.2, 77.7, [[11.2, -6.2, 7.2], [11.4, -6.15, 7.0]], [[13.0, -4.8, 4.4]], { fov: 36, focus: () => queen.head.getWorldPosition(T2), band: 0.2, blur: 2.2 }),
+    S(77.7, 79.0, [[11.8, -5.6, 4.0], [11.3, -5.4, 3.8]], [[0.6, 1.4, 0.4]], { fov: 34, focus: [0.5, 1.4, 0.4], band: 0.25, blur: 2.0 }),
     S(79.0, 81.4, [[9.85, 0.95, 2.85], [9.55, 0.75, 2.55]], [[8.0, -2.6, 1.05], [7.6, -1.2, 1.05]], { fov: 34, focus: [8.0, -1.8, 1.05], band: 0.2, blur: 2.2 }),
     S(81.4, 85.0, [[4.75, 1.3, 4.7], [4.35, 1.45, 4.45]], [[0.6, 1.1, 0.2], [0.3, 1.3, -0.3]], { fov: 34, focus: [1.3, 0.3, 0.8], band: 0.22, blur: 2.2, sway: 0.02 }),
     S(85.0, 87.6, [[3.1, 1.05, 4.5], [2.4, 1.6, 3.9]], [[0, 1.2, 0], [0, 1.5, 0]], { fov: 32, focus: [0.6, 1.2, 0.8], band: 0.24, blur: 2.0, sway: 0.02 }),
-    S(87.6, 91.6, [[0.95, 2.55, 0.8], [0.82, 2.5, 0.64]], [[0, 2.3, -0.2]], { fov: 30, focus: () => cherry.position, band: 0.12, blur: 3, sway: 0.01 }),
-    S(91.6, 94.0, [[-1.0, 2.62, 0.62], [-0.9, 2.6, 0.5]], [[0.05, 2.3, -0.3]], { fov: 30, focus: () => cravo.head.getWorldPosition(T2), band: 0.14, blur: 2.8, sway: 0.01 }),
-    S(94.0, 99.4, [[0.95, 2.62, 0.42], [0.8, 2.55, 0.3]], [[0.02, 2.3, -0.5], [0.02, 2.2, -0.45]], { fov: 30, focus: () => (tNow < 96.5 ? canela.head.getWorldPosition(T2) : tNow < 98.2 ? bouquet.position : cravo.head.getWorldPosition(T2)), band: 0.1, blur: 3.4, sway: 0.004 }),
-    S(99.4, 103.0, [[8.9, -4.3, 9.6], [9.3, -4.5, 9.4]], [[13.4, -6.2, 3.8]], { fov: 32, focus: () => cherry.position, band: 0.2, blur: 2.2 }),
+    S(87.6, 91.6, [[1.5, 2.72, 1.4], [1.3, 2.64, 1.2]], [[0, 2.3, -0.2]], { fov: 28, focus: () => cherry.position, band: 0.12, blur: 3, sway: 0.01 }),
+    S(91.6, 94.0, [[-1.55, 2.8, 1.1], [-1.4, 2.75, 0.95]], [[0.05, 2.3, -0.3]], { fov: 28, focus: () => cravo.head.getWorldPosition(T2), band: 0.14, blur: 2.8, sway: 0.01 }),
+    S(94.0, 99.4, [[1.6, 2.95, 1.0], [1.4, 2.85, 0.85]], [[0.02, 2.3, -0.5], [0.02, 2.2, -0.45]], { fov: 26, focus: () => (tNow < 96.5 ? canela.head.getWorldPosition(T2) : tNow < 98.2 ? bouquet.position : cravo.head.getWorldPosition(T2)), band: 0.1, blur: 3.4, sway: 0.004 }),
+    S(99.4, 103.0, [[8.0, -5.2, -1.2], [9.0, -5.4, -0.8]], [[13.0, -6.3, 3.0]], { fov: 32, cam: follow(() => cherry.position, 0.7), focus: () => cherry.position, band: 0.2, blur: 2.2 }),
     S(103.0, 106.8, [[2.0, 4.5, 4.4], [1.7, 4.85, 3.9]], [[0, 2.05, -0.2]], { fov: 30, focus: () => cravo.root.position, band: 0.2, blur: 2.2, sway: 0.006 }),
-    S(106.8, 112.2, [[0.08, 2.36, 0.48], [0.07, 2.37, 0.36]], [[0.03, 2.33, -0.29], [0.03, 2.4, -0.29]], { fov: 28, focus: () => cravo.head.getWorldPosition(T2), band: 0.08, blur: 3.6, sway: 0.003 }),
+    S(106.8, 112.2, [[0.14, 2.45, 1.2], [0.11, 2.45, 0.98]], [[0.03, 2.3, -0.29], [0.03, 2.4, -0.29]], { fov: 24, focus: () => cravo.head.getWorldPosition(T2), band: 0.08, blur: 3.6, sway: 0.003 }),
     S(112.2, 115.6, [[2.6, 1.7, 3.6], [2.9, 0.9, 4.3]], [[0.3, 1.8, 0.3], [1.2, 0.4, 1.9]], { fov: 32, cam: follow(() => cravo.root.position, 0.55), focus: () => cravo.root.position, band: 0.18, blur: 2.4 }),
     S(115.6, 121.6, [[3.3, 0.78, 5.0], [3.0, 0.8, 4.75]], [[1.4, 0.4, 1.9], [1.3, 0.42, 1.9]], { fov: 34, focus: () => cravo.root.position, band: 0.24, blur: 2 }),
-    S(121.6, 124.6, [[3.6, 0.16, 2.55], [3.45, 0.14, 2.35]], [[1.2, 0.55, 1.9]], { fov: 34, focus: () => cravo.head.getWorldPosition(T2), band: 0.22, blur: 2 }),
-    S(124.6, 131.6, [[-0.9, 0.16, 2.6], [-1.6, 0.75, 2.4]], [[15, 0.5, 4.6], [15, 1.6, 4.8]], { fov: [36, 34], focus: () => cravo.root.position, band: 0.34, blur: 1.4, sway: 0.01 }),
+    S(121.6, 124.6, [[3.75, 0.16, 2.55], [3.6, 0.14, 2.35]], [[1.3, 0.5, 1.95]], { fov: 34, focus: () => cravo.head.getWorldPosition(T2), band: 0.22, blur: 2 }),
+    S(124.6, 131.6, [[-1.9, 1.4, 2.0], [-2.6, 1.8, 2.0]], [[12, 0.0, 3.6], [12, 0.4, 3.8]], { fov: [36, 34], focus: () => cravo.root.position, band: 0.34, blur: 1.4, sway: 0.01 }),
   ];
   let tNow = 0;
 
@@ -1321,7 +1323,7 @@ export async function playIntro(stage: Stage, root: HTMLElement): Promise<void> 
     C(89.0, (s) => snd(s, 'gasp')),
     C(90.7, (s) => snd(s, 'gasp', { pitch: 1.25 })),
     C(93.8, (s) => mus(s, 'cine_sad', 1.0)),
-    C(98.0, (s) => { snd(s, 'sparkle', { vol: 0.35, pitch: 0.7 }); fx.sparkle(new V3(0.07, 2.08, -0.12), new THREE.Color(1.6, 0.8, 1.0), 4, 0.06); }),
+    C(98.0, (s) => snd(s, 'sparkle', { vol: 0.35, pitch: 0.7 })),
     C(100.4, (s) => snd(s, 'whoosh', { vol: 0.6, pitch: 0.7 })),
     C(101.6, (s) => snd(s, 'door_creak', { pitch: 0.8 })),
     C(102.6, (s) => snd(s, 'thud', { vol: 0.5, pitch: 0.5 })),

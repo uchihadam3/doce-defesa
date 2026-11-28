@@ -154,8 +154,8 @@ export function snapshotStage(stage: Stage) {
 // ───────────────────────── DOM ─────────────────────────
 const CSS = `
 .cine{position:absolute;inset:0;z-index:60;overflow:hidden;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;font-family:Fredoka,'Trebuchet MS',sans-serif;cursor:default}
-.cine .bar{position:absolute;left:0;right:0;height:0;background:#000;will-change:transform}
-.cine .bar.t{top:0}.cine .bar.b{bottom:0}
+.cine .lbx{position:absolute;left:0;right:0;height:0;background:#000;will-change:transform}
+.cine .lbx.lbt{top:0}.cine .lbx.lbb{bottom:0}
 .cine .blk{position:absolute;inset:0;background:#000;opacity:1;pointer-events:none}
 .cine .card{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#fff4e6;pointer-events:none;opacity:0;padding:0 24px}
 .cine .card .k{font-weight:600;font-size:clamp(13px,2.1vw,20px);letter-spacing:.42em;text-transform:uppercase;color:#ffd9a8;opacity:.9;margin-bottom:.5em;padding-left:.42em}
@@ -198,9 +198,9 @@ export class Director {
   constructor(public stage: Stage, public root: HTMLElement, public def: CutsceneDef) {
     const el = (this.el = document.createElement('div'));
     el.className = 'cine';
-    el.innerHTML = `<style>${CSS}</style><div class="blk"></div><div class="bar t"></div><div class="bar b"></div><div class="card"></div>
+    el.innerHTML = `<style>${CSS}</style><div class="blk"></div><div class="lbx lbt"></div><div class="lbx lbb"></div><div class="card"></div>
       <div class="skip"><svg viewBox="0 0 46 46"><circle class="bg" cx="23" cy="23" r="21"/><circle class="pr" cx="23" cy="23" r="21" stroke-dasharray="131.95" stroke-dashoffset="131.95"/><path class="ic" d="M15 15.5l9 7.5-9 7.5zM24 15.5l9 7.5-9 7.5z"/></svg></div>`;
-    this.blk = el.querySelector('.blk')!; this.barT = el.querySelector('.bar.t')!; this.barB = el.querySelector('.bar.b')!; this.card = el.querySelector('.card')!;
+    this.blk = el.querySelector('.blk')!; this.barT = el.querySelector('.lbx.lbt')!; this.barB = el.querySelector('.lbx.lbb')!; this.card = el.querySelector('.card')!;
     this.skipEl = el.querySelector('.skip')!; this.ring = el.querySelector('.pr')!;
     root.appendChild(el);
     // segurar para pular
@@ -260,15 +260,16 @@ export class Director {
   private frame = (now: number) => {
     if (this.ended) return;
     this.raf = requestAnimationFrame(this.frame);
-    let dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
+    const raw = Math.min(0.25, Math.max(0, (now - this.last) / 1000)); // tempo real (segurar/pular)
+    let dt = Math.min(0.05, raw);
     this.last = now;
     if (document.hidden) dt = 0;
     this.patchTilt();
     // segurar para pular
-    if (this.holding && this.skipping < 0) { this.holdT += dt; if (this.holdT >= 0.9) this.skip(); } else this.holdT = Math.max(0, this.holdT - dt * 3);
-    this.hintT -= dt;
+    if (this.holding && this.skipping < 0) { this.holdT += raw; if (this.holdT >= 0.9) this.skip(); } else this.holdT = Math.max(0, this.holdT - raw * 3);
+    this.hintT -= raw;
     if (this.skipping >= 0) {
-      this.skipping += dt;
+      this.skipping += raw;
       if (this.skipping >= 0.4) { this.finish(true); return; }
     } else if (!this.paused && dt > 0) {
       const t0 = this.t, t1 = Math.min(this.def.duration, this.t + dt);
