@@ -48,7 +48,12 @@ export type MusicId =
   | 'boss8' // World 8 boss (Rainha Formiga): epic G-minor theme (ostinato, brass, choir, bells)
   | 'cine_anthill' // cutscene: the minor main theme, hushed
   | 'cine_rainha' // cutscene: the Queen's motif, slow and grand
-  | 'cine_wedding'; // the ending: the main theme as a triumphant wedding waltz
+  | 'cine_wedding' // the ending: the main theme as a triumphant wedding waltz
+  // Secret World I — "Fábrica de Chiclete"
+  | 'battle21' // bouncy D-major factory polka (tuba, marimba, wood block, clarinet)
+  | 'boss21' // the Doctor's mad-scientist D-minor galop
+  | 'cine_factory' // cutscene: the polka slow and sweet
+  | 'cine_gafanhoto'; // cutscene: the Doctor's sneaky motif
 
 export type SfxId =
   // UI
@@ -115,7 +120,9 @@ export type SfxId =
   // ── World 7 — "Vila dos Biscoitos" (lazy too) ──
   | 'disc_throw' | 'disc_whoosh' | 'hole_pop' | 'hole_clang' | 'swallow' | 'fortune' | 'chomp' | 'lady_flutter' | 'shell_hide' | 'stomp' | 'wall_build' | 'centopeia_laugh' | 'train_power'
   // ── World 8 — "Formigueiro Real" (lazy too) ──
-  | 'tunnel_in' | 'tunnel_out' | 'glare' | 'nut_throw' | 'nut_crack' | 'royal_decree' | 'rainha_laugh' | 'wing_buzz' | 'rice_power';
+  | 'tunnel_in' | 'tunnel_out' | 'glare' | 'nut_throw' | 'nut_crack' | 'royal_decree' | 'rainha_laugh' | 'wing_buzz' | 'rice_power'
+  // ── Mundo Secreto I — Fábrica de Chiclete ──
+  | 'belt_move' | 'gum_blow' | 'bubble_trap' | 'bubble_pop' | 'gum_splat' | 'confete_shoot' | 'pudim_throw' | 'pudim_splat' | 'wind_up' | 'forklift' | 'gaf_hop' | 'gaf_lever' | 'gaf_laugh' | 'factory_horn';
 
 export type StingerId = 'victory' | 'defeat' | 'stars' | 'level_start' | 'world_clear';
 
@@ -146,6 +153,7 @@ export const MUSIC_IDS: MusicId[] = [
   'battle6', 'boss6', 'cine_volcano', 'cine_escorpiao',
   'battle7', 'boss7', 'cine_village', 'cine_centopeia',
   'battle8', 'boss8', 'cine_anthill', 'cine_rainha', 'cine_wedding',
+  'battle21', 'boss21', 'cine_factory', 'cine_gafanhoto',
 ];
 
 export const SFX_IDS: SfxId[] = [
@@ -183,6 +191,7 @@ export const SFX_IDS: SfxId[] = [
   'disc_throw', 'disc_whoosh', 'hole_pop', 'hole_clang', 'swallow', 'fortune', 'chomp', 'lady_flutter', 'shell_hide', 'stomp', 'wall_build', 'centopeia_laugh', 'train_power',
   // World 8
   'tunnel_in', 'tunnel_out', 'glare', 'nut_throw', 'nut_crack', 'royal_decree', 'rainha_laugh', 'wing_buzz', 'rice_power',
+  'belt_move', 'gum_blow', 'bubble_trap', 'bubble_pop', 'gum_splat', 'confete_shoot', 'pudim_throw', 'pudim_splat', 'wind_up', 'forklift', 'gaf_hop', 'gaf_lever', 'gaf_laugh', 'factory_horn',
 ];
 
 export const STINGER_IDS: StingerId[] = ['victory', 'defeat', 'stars', 'level_start', 'world_clear'];

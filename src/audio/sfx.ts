@@ -2477,4 +2477,148 @@ export const SFX: Record<SfxId, SfxDef> = {
       return done(warm(o, 4200));
     },
   },
+  // ── Mundo Secreto I — Fábrica de Chiclete ──
+  belt_move: {
+    gain: 0.32, vary: 0.05, variants: 2, limit: 1, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.8);
+      // the conveyor clunks one step: motor whirr + a ratchet clack
+      tone(o, 0, 0.6, glide(70, 110, 0.4), E.hump(0.6, 0.3), { wave: 'saw', lp: 500, gain: 0.3 });
+      for (let i = 0; i < 4; i++) tone(o, 0.1 + i * 0.1, 0.04, () => 420 - i * 30, E.perc(0.001, 0.02), { h: [1, 0.5, 0.2], gain: 0.35 });
+      noise(o, 0.5, 0.1, E.perc(0.002, 0.04), { type: 'lp', f: 900, gain: 0.5 });
+      return done(warm(o, 2600));
+    },
+  },
+  gum_blow: {
+    gain: 0.34, vary: 0.06, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // blowing a bubble: a soft "fffuu" and a rising rubbery tone
+      noise(o, 0, 0.3, E.hump(0.3, 0.4), { type: 'bp', f: 900, q: 1.2, gain: 0.3, color: 'pink' });
+      tone(o, 0.05, 0.3, glide(220, 480, 0.28), E.hump(0.3, 0.5), { wave: 'tri', lp: 1200, gain: 0.3 });
+      return done(warm(o, 3000));
+    },
+  },
+  bubble_trap: {
+    gain: 0.36, vary: 0.06, variants: 2, limit: 3, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // the ant gets sealed in: a squelchy "bloop" and a wobble
+      tone(o, 0, 0.35, (t) => 260 * (1 + 0.25 * Math.sin(2 * Math.PI * 9 * t)) * (1 + t), E.perc(0.01, 0.14), { wave: 'sine', gain: 0.5 });
+      tone(o, 0.03, 0.2, glide(600, 300, 0.18), E.perc(0.005, 0.07), { wave: 'tri', lp: 1600, gain: 0.25 });
+      return done(warm(o, 2800));
+    },
+  },
+  bubble_pop: {
+    gain: 0.36, vary: 0.08, variants: 3, limit: 4, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.3);
+      // POP!
+      noise(o, 0, 0.06, E.perc(0.001, 0.02), { type: 'bp', f: 1400, q: 1, gain: 0.7 });
+      tone(o, 0, 0.12, glide(700, 220, 0.1), E.perc(0.001, 0.04), { wave: 'sine', gain: 0.4 });
+      return done(warm(o, 3400));
+    },
+  },
+  gum_splat: {
+    gain: 0.34, vary: 0.06, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.4);
+      // a wet gum splat
+      noise(o, 0, 0.18, E.perc(0.004, 0.06), { type: 'lp', f: 900, gain: 0.6, color: 'brown' });
+      tone(o, 0.01, 0.15, glide(300, 140, 0.12), E.perc(0.004, 0.05), { wave: 'sine', gain: 0.35 });
+      return done(warm(o, 2600));
+    },
+  },
+  confete_shoot: {
+    gain: 0.24, vary: 0.08, variants: 3, limit: 6, rev: 0.1, lazy: true,
+    render: () => {
+      const o = buf(0.18);
+      // a tiny candy "pip"
+      tone(o, 0, 0.08, glide(900, 600, 0.06), E.perc(0.001, 0.025), { wave: 'tri', lp: 2400, gain: 0.35 });
+      noise(o, 0, 0.03, E.perc(0.001, 0.01), { type: 'bp', f: 1800, q: 1, gain: 0.25 });
+      return done(warm(o, 3400));
+    },
+  },
+  pudim_throw: {
+    gain: 0.3, vary: 0.06, variants: 2, limit: 4, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.4);
+      // a spoon flick: whoosh + wobbly flan
+      noise(o, 0, 0.22, E.hump(0.22, 0.4), { type: 'bp', f: glide(500, 1400, 0.2), q: 0.8, gain: 0.35 });
+      tone(o, 0.02, 0.25, (t) => 330 * (1 + 0.08 * Math.sin(2 * Math.PI * 14 * t)), E.perc(0.01, 0.1), { wave: 'sine', gain: 0.25 });
+      return done(warm(o, 3000));
+    },
+  },
+  pudim_splat: {
+    gain: 0.38, vary: 0.06, variants: 2, limit: 4, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // SPLAT of pudding + caramel drip
+      noise(o, 0, 0.25, E.perc(0.003, 0.09), { type: 'lp', f: 1100, gain: 0.7, color: 'brown' });
+      tone(o, 0.01, 0.25, glide(240, 110, 0.2), E.perc(0.004, 0.08), { wave: 'sine', gain: 0.45 });
+      tone(o, 0.22, 0.1, glide(900, 1300, 0.08), E.perc(0.002, 0.03), { wave: 'sine', gain: 0.12 });
+      return done(warm(o, 2800));
+    },
+  },
+  wind_up: {
+    gain: 0.26, vary: 0.06, variants: 2, limit: 2, rev: 0.1, lazy: true,
+    render: () => {
+      const o = buf(0.9);
+      // a clockwork key being wound: click-click-click
+      for (let i = 0; i < 8; i++) tone(o, i * 0.1, 0.03, () => 1500 + (i % 2) * 300, E.perc(0.001, 0.012), { h: [1, 0.4], gain: 0.25, lp: 2600 });
+      return done(warm(o, 3000));
+    },
+  },
+  forklift: {
+    gain: 0.3, vary: 0.05, variants: 1, limit: 2, rev: 0.1, lazy: true,
+    render: () => {
+      const o = buf(0.8);
+      // hydraulic lift: a rising motor hum + beep
+      tone(o, 0, 0.6, glide(90, 160, 0.5), E.hump(0.6, 0.4), { wave: 'saw', lp: 600, gain: 0.3 });
+      tone(o, 0.5, 0.12, () => 880, E.ar(0.005, 0.02, 0.12), { wave: 'sine', gain: 0.18 });
+      return done(warm(o, 2600));
+    },
+  },
+  gaf_hop: {
+    gain: 0.45, vary: 0.05, variants: 2, limit: 2, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(1.0);
+      // a huge spring jump: boing whoosh + landing thud
+      tone(o, 0, 0.4, glide(120, 520, 0.35), E.hump(0.4, 0.2), { wave: 'tri', lp: 1400, gain: 0.4 });
+      noise(o, 0.05, 0.35, E.hump(0.35, 0.5), { type: 'bp', f: glide(400, 1200, 0.3), q: 0.8, gain: 0.3 });
+      tone(o, 0.7, 0.2, glide(90, 50, 0.15), E.perc(0.002, 0.08), { wave: 'sine', gain: 0.6 });
+      noise(o, 0.7, 0.2, E.perc(0.002, 0.07), { type: 'lp', f: 400, gain: 0.5, color: 'brown' });
+      return done(warm(o, 2600));
+    },
+  },
+  gaf_lever: {
+    heavy: true, gain: 0.45, rev: 0.3, limit: 1, lazy: true,
+    render: () => {
+      const o = buf(1.6);
+      // the big lever: CLUNK, a siren-ish horn and the factory speeding up
+      tone(o, 0, 0.12, settle(200, 120, 0.02), E.perc(0.002, 0.05), { h: [1, 0.7, 0.4, 0.2], gain: 0.6 });
+      tone(o, 0.15, 1.0, (t) => 300 + 80 * Math.sin(2 * Math.PI * 2 * t), E.hump(1.0, 0.3), { wave: 'saw', lp: 1200, gain: 0.25 });
+      tone(o, 0.2, 1.2, glide(60, 140, 1.0), E.hump(1.2, 0.6), { wave: 'saw', lp: 500, gain: 0.3 });
+      return done(warm(o, 2800));
+    },
+  },
+  gaf_laugh: {
+    gain: 0.4, vary: 0.04, variants: 1, limit: 1, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(1.3);
+      // the Doctor's nerdy "heh-heh-heh"
+      for (let i = 0; i < 4; i++) voice(o, i * 0.22, 0.16, (t) => 330 - i * 15 + 40 * t, E.hump(0.16, 0.3, 1), VOW.e, { gain: 0.45, breath: 0.25 });
+      return done(warm(o, 3400));
+    },
+  },
+  factory_horn: {
+    heavy: true, gain: 0.4, rev: 0.4, limit: 1, lazy: true,
+    render: () => {
+      const o = buf(1.8);
+      // the factory whistle: two-tone steam horn
+      for (const f of [233, 294]) tone(o, 0, 1.4, (t) => f * (1 + 0.004 * Math.sin(2 * Math.PI * 5 * t)), E.ar(0.08, 0.4, 1.4), { wave: 'saw', lp: 1100, gain: 0.22 });
+      noise(o, 0, 1.4, E.ar(0.05, 0.4, 1.4), { type: 'bp', f: 1200, q: 0.7, gain: 0.08, color: 'pink' });
+      return done(warm(o, 2600));
+    },
+  },
 };

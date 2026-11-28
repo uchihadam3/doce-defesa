@@ -63,6 +63,10 @@ const MUSIC_LABEL: Record<MusicId, string> = {
   cine_anthill: 'Cena: o formigueiro',
   cine_rainha: 'Cena: a Rainha Formiga',
   cine_wedding: 'Final: valsa do casamento',
+  battle21: 'Secreto I — polca da esteira',
+  boss21: 'Chefão secreto I — o Doutor Gafanhoto',
+  cine_factory: 'Cena: a fábrica de chiclete',
+  cine_gafanhoto: 'Cena: o Doutor Gafanhoto',
 };
 
 const CSS = `

@@ -12,6 +12,7 @@ import { battle5, boss5, cineBarao, cineSnow } from './world5';
 import { battle6, boss6, cineEscorpiao, cineVolcano } from './world6';
 import { battle7, boss7, cineCentopeia, cineVillage } from './world7';
 import { battle8, boss8, cineAnthill, cineRainha, cineWedding } from './world8';
+import { battle21, boss21, cineFactory, cineGafanhoto } from './world21';
 
 export type TrackId =
   | 'menu' | 'map' | 'shop' | 'battle1' | 'boss1' | 'cine_wonder' | 'cine_love' | 'cine_danger' | 'cine_sad' | 'cine_hope' | 'credits'
@@ -21,10 +22,11 @@ export type TrackId =
   | 'battle5' | 'boss5' | 'cine_snow' | 'cine_barao'
   | 'battle6' | 'boss6' | 'cine_volcano' | 'cine_escorpiao'
   | 'battle7' | 'boss7' | 'cine_village' | 'cine_centopeia'
-  | 'battle8' | 'boss8' | 'cine_anthill' | 'cine_rainha' | 'cine_wedding';
+  | 'battle8' | 'boss8' | 'cine_anthill' | 'cine_rainha' | 'cine_wedding'
+  | 'battle21' | 'boss21' | 'cine_factory' | 'cine_gafanhoto';
 
 /** World-2/3 tracks: requesting one also warms up the lazy (World 2 and 3) sound effects. */
-export const WORLD2_TRACKS: ReadonlySet<TrackId> = new Set<TrackId>(['battle2', 'boss2', 'cine_orchard', 'cine_friend', 'cine_lagarta', 'battle3', 'boss3', 'cine_lake', 'cine_captain', 'battle4', 'boss4', 'cine_night', 'cine_aranha', 'battle5', 'boss5', 'cine_snow', 'cine_barao', 'battle6', 'boss6', 'cine_volcano', 'cine_escorpiao', 'battle7', 'boss7', 'cine_village', 'cine_centopeia', 'battle8', 'boss8', 'cine_anthill', 'cine_rainha', 'cine_wedding']);
+export const WORLD2_TRACKS: ReadonlySet<TrackId> = new Set<TrackId>(['battle2', 'boss2', 'cine_orchard', 'cine_friend', 'cine_lagarta', 'battle3', 'boss3', 'cine_lake', 'cine_captain', 'battle4', 'boss4', 'cine_night', 'cine_aranha', 'battle5', 'boss5', 'cine_snow', 'cine_barao', 'battle6', 'boss6', 'cine_volcano', 'cine_escorpiao', 'battle7', 'boss7', 'cine_village', 'cine_centopeia', 'battle8', 'boss8', 'cine_anthill', 'cine_rainha', 'cine_wedding', 'battle21', 'boss21', 'cine_factory', 'cine_gafanhoto']);
 
 export const TRACKS: Record<TrackId, () => SongData> = {
   menu,
@@ -68,12 +70,16 @@ export const TRACKS: Record<TrackId, () => SongData> = {
   cine_anthill: cineAnthill,
   cine_rainha: cineRainha,
   cine_wedding: cineWedding,
+  battle21,
+  boss21,
+  cine_factory: cineFactory,
+  cine_gafanhoto: cineGafanhoto,
 };
 
 /** The tracks most likely to be requested after each one (prefetched in the background). */
 export const NEXT: Record<TrackId, TrackId[]> = {
   menu: ['map', 'cine_wonder', 'battle1'],
-  map: ['battle1', 'shop', 'battle2', 'battle3', 'battle4', 'battle5', 'battle6', 'battle7', 'battle8'],
+  map: ['battle1', 'shop', 'battle2', 'battle3', 'battle4', 'battle5', 'battle6', 'battle7', 'battle8', 'battle21'],
   shop: ['map', 'battle1'],
   battle1: ['boss1', 'map'],
   boss1: ['map', 'cine_hope'],
@@ -113,6 +119,10 @@ export const NEXT: Record<TrackId, TrackId[]> = {
   cine_anthill: ['cine_rainha', 'battle8'],
   cine_rainha: ['battle8'],
   cine_wedding: ['credits'],
+  battle21: ['boss21', 'map'],
+  boss21: ['map'],
+  cine_factory: ['cine_gafanhoto', 'battle21'],
+  cine_gafanhoto: ['battle21'],
 };
 
 export type StingerKey = 'victory' | 'defeat' | 'stars1' | 'stars2' | 'stars3' | 'level_start' | 'world_clear';
