@@ -182,37 +182,40 @@ export class Stage {
     const P = this.portrait;
     this.camera.fov = P ? 44 : 30;
     this.camera.updateProjectionMatrix();
-    const pitch = P ? 1.12 : 0.98; // ~64° / 56°
+    // bem de cima e perto: o tabuleiro ocupa o máximo da tela (o bolo pode ficar cortado na borda)
+    const pitch = P ? 1.2 : 1.15; // ~69° / 66°
     const yaw = P ? -Math.PI / 2 : 0;
     const look = P ? new V3(-0.35, 0, 0.05) : new V3(-0.35, 0, 0.15);
     const dir = new V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     const pts: THREE.Vector3[] = [];
-    for (const x of P ? [-6.3, 5.3] : [-7.1, 6.0]) for (const z of [-2.85, 2.85]) for (const y of [0, 0.8]) pts.push(new V3(x, y, z));
-    if (!P) pts.push(new V3(-5.95, 2.3, 0));
+    for (const x of P ? [-6.0, 5.0] : [-6.2, 5.2]) { pts.push(new V3(x, 0, 2.85), new V3(x, 0, -2.85), new V3(x, 0.5, -2.85)); }
     const f = this.frame;
-    let lo = 6, hi = 60;
-    for (let it = 0; it < 24; it++) {
-      const d = (lo + hi) / 2;
-      this.camera.position.copy(look).addScaledVector(dir, d);
-      this.camera.lookAt(look);
-      this.camera.updateMatrixWorld();
-      let fits = true;
-      for (const p of pts) {
-        const v = p.clone().project(this.camera);
-        const sx = (v.x + 1) / 2, sy = (1 - v.y) / 2;
-        if (sx < f.left || sx > 1 - f.right || sy < f.top || sy > 1 - f.bottom) { fits = false; break; }
-      }
-      if (fits) hi = d; else lo = d;
-    }
-    // centraliza a área livre (desloca o olhar conforme as margens)
-    this.base.look.copy(look);
-    this.base.pos.copy(look).addScaledVector(dir, hi);
     const up = P ? new V3(1, 0, 0) : new V3(0, 0, -1);
     const right = P ? new V3(0, 0, 1) : new V3(1, 0, 0);
-    const vshift = (f.top - f.bottom) * 0.5 * hi * Math.tan((this.camera.fov * Math.PI) / 360) * 2 * 0.95;
-    const hshift = (f.left - f.right) * 0.5 * hi * Math.tan((this.camera.fov * Math.PI) / 360) * 2 * this.camera.aspect * 0.95;
-    this.base.look.addScaledVector(up, vshift).addScaledVector(right, -hshift);
-    this.base.pos.addScaledVector(up, vshift).addScaledVector(right, -hshift);
+    const tanH = Math.tan((this.camera.fov * Math.PI) / 360);
+    const L = new V3(), v = new V3();
+    // para uma distância d, centraliza os pontos na área livre (algumas iterações) e diz se cabem
+    const place = (d: number) => {
+      let su = 0, sr = 0, ok = false;
+      for (let k = 0; k < 6; k++) {
+        L.copy(look).addScaledVector(up, su).addScaledVector(right, sr);
+        this.camera.position.copy(L).addScaledVector(dir, d);
+        this.camera.lookAt(L);
+        this.camera.updateMatrixWorld();
+        let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+        for (const p of pts) { v.copy(p).project(this.camera); const sx = (v.x + 1) / 2, sy = (1 - v.y) / 2; x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy); }
+        ok = x1 - x0 <= 1 - f.left - f.right && y1 - y0 <= 1 - f.top - f.bottom;
+        const ey = (y0 + y1) / 2 - (f.top + 1 - f.bottom) / 2, ex = (x0 + x1) / 2 - (f.left + 1 - f.right) / 2;
+        const H = 2 * d * tanH;
+        su -= ey * H * 0.9; sr += ex * H * this.camera.aspect * 0.9;
+      }
+      return ok;
+    };
+    let lo = 4, hi = 60;
+    for (let it = 0; it < 22; it++) { const d = (lo + hi) / 2; if (place(d)) hi = d; else lo = d; }
+    place(hi);
+    this.base.look.copy(L);
+    this.base.pos.copy(this.camera.position);
     this.camera.position.copy(this.base.pos);
     this.camera.lookAt(this.base.look);
   }
