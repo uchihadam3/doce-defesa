@@ -34,6 +34,15 @@ const GRADE = {
   void main(){ vec4 c=texture2D(tDiffuse,vUv); float l=dot(c.rgb,vec3(.299,.587,.114)); c.rgb=mix(vec3(l),c.rgb,sat); c.rgb*=tint; vec2 q=vUv-0.5; c.rgb*=1.0-dot(q,q)*vig; c.rgb*=1.0-fade; gl_FragColor=c; }`,
 };
 
+const SANITIZE = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: VS,
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+  void main(){ vec4 c = texture2D(tDiffuse, vUv);
+    if (any(isnan(c)) || any(isinf(c))) c = vec4(0.0, 0.0, 0.0, 1.0);
+    gl_FragColor = clamp(c, vec4(0.0), vec4(64.0)); }`,
+};
+
 export interface Frame { portrait: boolean; top: number; bottom: number; left: number; right: number } // margens reservadas para a interface (fração da tela)
 
 export class Stage {
@@ -113,6 +122,9 @@ export class Stage {
     this.composer?.dispose();
     this.composer = new EffectComposer(this.renderer, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
+    // algumas placas de vídeo de celular soltam pixels inválidos (NaN/infinito); o brilho e o desfoque
+    // espalhariam isso pela tela inteira (tela preta). Este filtro troca esses pixels antes.
+    this.composer.addPass(new ShaderPass(SANITIZE));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.2, 0.5, 1.4);
     this.bloom.enabled = q !== 'baixa';
     this.composer.addPass(this.bloom);

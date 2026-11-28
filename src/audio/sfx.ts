@@ -1020,16 +1020,15 @@ export const SFX: Record<SfxId, SfxDef> = {
     },
   },
   moon_chime: {
-    heavy: true, gain: 0.5, rev: 0.55,
+    // badalada de relógio de parede à meia-noite: sino grave, corpo de vibrafone, sem agudos
+    heavy: true, gain: 0.55, rev: 0.5,
     render: () => {
-      const o = buf(3.0);
-      note(o, 0, 'celesta', 88, 0.6);
-      note(o, 0.18, 'celesta', 95, 0.5);
-      ping(o, 0.18, 100, 0.5, 1.4);
-      return stereoMix(o, (d) => {
-        ping(d, 0.38 + Math.random() * 0.06, 105 + Math.random() * 3, 0.25, 1.2);
-        noise(d, 0, 1.6, E.hump(1.6, 0.3), { type: 'hp', f: 8000, gain: 0.05 });
-      });
+      const o = buf(4.0);
+      note(o, 0, 'bell', 55, 0.75);
+      note(o, 0.004, 'vibes', 55, 0.4);
+      note(o, 0.006, 'vibes', 62, 0.14);
+      note(o, 0.01, 'marimba', 43, 0.3);
+      return stereoMix(o, (d) => { note(d, 0.012 + Math.random() * 0.01, 'bell', 62, 0.12); });
     },
   },
   tiny_steps: {

@@ -48,7 +48,7 @@ let SPIRAL: THREE.Texture | null = null;
 export function buildQueen(): QueenModel {
   const root = new THREE.Group();
   const body = group(root);
-  const M = glossy(0x9e3a1c, 0.3, 1, { sheen: 0.35, sheenColor: new THREE.Color(0xff9060) });
+  const M = glossy(0x9e3a1c, 0.3, 1);
   const D = glossy(0x561c0e, 0.38, 0.8);
   const ring = glossy(0x6e2412, 0.34, 0.9);
 
@@ -116,7 +116,7 @@ export function buildQueen(): QueenModel {
   // ── coroa: anel de cubinhos de açúcar, balas e pontas douradas, almofadinha de veludo ──
   const crown = group(head, [0.0, 0.19, 0]);
   crown.rotation.set(0.12, 0, -0.16);
-  const cushion = glossy(0x7a2a9a, 0.6, 0.3, { sheen: 1, sheenColor: new THREE.Color(0xd8a0ff) });
+  const cushion = glossy(0x7a2a9a, 0.6, 0.3);
   add(crown, SPH(0.12, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), cushion, [0, 0.02, 0], { s: [1, 0.7, 1] });
   const candy = [0xff3a6a, 0x3ac8ff, 0x8fe36b, 0xffd84d];
   for (let i = 0; i < 8; i++) {
@@ -198,7 +198,7 @@ export function buildQueen(): QueenModel {
   }
   capeGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
   capeGeo.computeVertexNormals();
-  const capeMat = new THREE.MeshPhysicalMaterial({ color: 0x6a2a9a, vertexColors: true, roughness: 0.75, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color(0xe0a8ff), side: THREE.DoubleSide, envMapIntensity: 0.5 });
+  const capeMat = new THREE.MeshPhysicalMaterial({ color: 0x6a2a9a, vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, envMapIntensity: 0.5 });
   const cape = new THREE.Mesh(capeGeo, capeMat);
   cape.castShadow = true; cape.receiveShadow = true;
   body.add(cape);
