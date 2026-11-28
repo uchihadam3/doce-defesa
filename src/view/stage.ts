@@ -18,6 +18,7 @@ import { buildGrove, type Grove } from './grove';
 import { buildPeaks, type Peaks } from './peaks';
 import { buildVolcano, type Volcano } from './volcano';
 import { buildVillage, type Village } from './village';
+import { buildAnthill, type Anthill } from './anthill';
 
 export const colX = (c: number) => c - 4;
 export const rowZ = (r: number) => r - 2;
@@ -65,6 +66,14 @@ const LOOK3: Look = {
   sun: [0xffb890, 2.35, -10, 6.4, 4.6],
   rim: [0xc8a8ff, 1.0, 7, 5, -9],
   env: 0.14, exposure: 1.02, tint: [1.04, 0.98, 1.0], sat: 1.1, vig: 0.72,
+};
+
+const LOOK8: Look = {
+  bg: 0x3a2014, fog: [0x4a2a1a, 26, 70],
+  hemi: [0xffd8a8, 0x4a2a1a, 0.7],
+  sun: [0xffc890, 2.2, -8, 9, 5],
+  rim: [0xff9a6a, 1.0, 7, 5, -9],
+  env: 0.13, exposure: 1.04, tint: [1.05, 0.99, 0.94], sat: 1.08, vig: 0.8,
 };
 
 const LOOK7: Look = {
@@ -123,6 +132,7 @@ export class Stage {
   private peaks: Peaks | null = null;
   volcano: Volcano | null = null;
   village: Village | null = null;
+  anthill: Anthill | null = null;
   private look1!: Look;
   private ambT = 0;
   portrait = false;
@@ -297,8 +307,13 @@ export class Stage {
    * destaque e câmera continuam iguais. O pomar é montado na primeira vez que for pedido.
    */
   setWorld(n: number) {
-    const w = n >= 2 && n <= 7 ? n : 1;
-    if (w === this.worldId && (w === 1 || (w === 2 && this.orchard) || (w === 3 && this.lake) || (w === 4 && this.grove) || (w === 5 && this.peaks) || (w === 6 && this.volcano) || (w === 7 && this.village))) return;
+    const w = n >= 2 && n <= 8 ? n : 1;
+    if (w === this.worldId && (w === 1 || (w === 2 && this.orchard) || (w === 3 && this.lake) || (w === 4 && this.grove) || (w === 5 && this.peaks) || (w === 6 && this.volcano) || (w === 7 && this.village) || (w === 8 && this.anthill))) return;
+    if (w === 8 && !this.anthill) {
+      this.anthill = buildAnthill();
+      this.set.add(this.anthill.set);
+      this.board.add(this.anthill.board);
+    }
     if (w === 7 && !this.village) {
       this.village = buildVillage();
       this.set.add(this.village.set);
@@ -337,7 +352,8 @@ export class Stage {
     if (this.peaks) { this.peaks.set.visible = this.peaks.board.visible = w === 5; if (w !== 5) this.peaks.setIce([]); }
     if (this.volcano) this.volcano.set.visible = this.volcano.board.visible = w === 6;
     if (this.village) { this.village.set.visible = this.village.board.visible = w === 7; if (w !== 7) this.village.setHoles([]); }
-    this.applyLook(w === 7 ? LOOK7 : w === 6 ? LOOK6 : w === 5 ? LOOK5 : w === 4 ? LOOK4 : w === 3 ? LOOK3 : w === 2 ? LOOK2 : this.look1);
+    if (this.anthill) { this.anthill.set.visible = this.anthill.board.visible = w === 8; if (w !== 8) this.anthill.setTunnels([]); }
+    this.applyLook(w === 8 ? LOOK8 : w === 7 ? LOOK7 : w === 6 ? LOOK6 : w === 5 ? LOOK5 : w === 4 ? LOOK4 : w === 3 ? LOOK3 : w === 2 ? LOOK2 : this.look1);
     this.moonV = -1; this.setMoon(0);
     // a sombra do sol baixo é mais comprida: um pouco mais de folga na caixa da sombra
     Object.assign(this.sun.shadow.camera, w >= 2 ? { left: -12, right: 12, top: 9, bottom: -9, near: 2, far: 40 } : { left: -10, right: 10, top: 8, bottom: -8, near: 2, far: 34 });
@@ -355,6 +371,8 @@ export class Stage {
   }
   /** Mundo 3: faixas de calda (os quadradinhos da barra derretem) */
   setLiquid(rows: number[]) { this.lake?.setLiquid(this.worldId === 3 ? rows : []); }
+  /** Mundo 8: túneis */
+  setTunnels(t: [number, number, number, number][]) { this.anthill?.setTunnels(this.worldId === 8 ? t : []); }
   /** Mundo 7: bueiros */
   setHoles(h: [number, number][]) { this.village?.setHoles(this.worldId === 7 ? h : []); }
   /** Mundo 5: pistas de gelo liso */
@@ -383,6 +401,7 @@ export class Stage {
     if (this.lake && this.worldId === 3 && this.set.visible) { this.ambT += dt; this.lake.tick(Math.min(dt, 0.05), this.ambT); }
     if (this.grove && this.worldId === 4 && this.set.visible) { this.ambT += dt; this.grove.tick(Math.min(dt, 0.05), this.ambT); }
     if (this.peaks && this.worldId === 5 && this.set.visible) { this.ambT += dt; this.peaks.tick(Math.min(dt, 0.05), this.ambT); }
+    if (this.anthill && this.worldId === 8 && this.set.visible) { this.ambT += dt; this.anthill.tick(Math.min(dt, 0.05), this.ambT); }
     if (this.village && this.worldId === 7 && this.set.visible) { this.ambT += dt; this.village.tick(Math.min(dt, 0.05), this.ambT); }
     if (this.volcano && this.worldId === 6 && this.set.visible) { this.ambT += dt; this.volcano.tick(Math.min(dt, 0.05), this.ambT); }
     if (this.camMode === 'battle') {
@@ -498,7 +517,7 @@ export class Stage {
     for (const l of this.lanes) l.removeFromParent();
     this.lanes = [];
     this.openLanes = [...open];
-    const y = this.worldId === 2 && this.orchard ? this.orchard.laneY : this.worldId === 3 && this.lake ? this.lake.laneY : this.worldId === 4 && this.grove ? this.grove.laneY : this.worldId === 5 && this.peaks ? this.peaks.laneY : this.worldId === 6 && this.volcano ? this.volcano.laneY : this.worldId === 7 && this.village ? this.village.laneY : 0.17;
+    const y = this.worldId === 2 && this.orchard ? this.orchard.laneY : this.worldId === 3 && this.lake ? this.lake.laneY : this.worldId === 4 && this.grove ? this.grove.laneY : this.worldId === 5 && this.peaks ? this.peaks.laneY : this.worldId === 6 && this.volcano ? this.volcano.laneY : this.worldId === 7 && this.village ? this.village.laneY : this.worldId === 8 && this.anthill ? this.anthill.laneY : 0.17;
     for (let r = 0; r < 5; r++) {
       if (open.includes(r)) continue;
       const m = add(this.board, cached('laneG', () => new THREE.PlaneGeometry(9.4, 0.98)), new THREE.MeshBasicMaterial({ color: this.worldId >= 2 ? 0x3a2410 : 0x3a1a0e, transparent: true, opacity: this.worldId >= 2 ? 0.5 : 0.42, depthWrite: false }), [0, y, rowZ(r)], { r: [-Math.PI / 2, 0, 0], cast: false, recv: false });

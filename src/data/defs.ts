@@ -3,9 +3,9 @@
  * Unidades: posição em casas (coluna 0..8, linha 0..4), tempo em segundos, velocidade em casas/s.
  */
 
-export type SweetId = 'cupcake' | 'algodao' | 'paoDeMel' | 'brigadeiro' | 'beijinho' | 'casadinho' | 'limao' | 'pipoqueira' | 'jujuba' | 'pacoca' | 'brigPacoca' | 'rosquinha' | 'churros' | 'doceDeLeite' | 'bombom' | 'churrosChoc' | 'pipocaCaramelada' | 'bemCasado' | 'vela' | 'estrela' | 'pirulito' | 'suspiro' | 'cupcakeVela' | 'tortaLimao' | 'algodaoEstrela' | 'chocolateQuente' | 'picole' | 'casquinha' | 'napolitano' | 'chocMarsh' | 'picoleCoco' | 'casquinhaTrufada' | 'guardaChuva' | 'balaPicante' | 'peDeMoleque' | 'quindim' | 'cupcakePimenta' | 'quindimCoco' | 'peMel' | 'gengibre' | 'wafer' | 'biscoitoSorte' | 'macaron' | 'gengibreGlace' | 'macaronCoco' | 'waferChoc';
-export type AntKind = 'operaria' | 'tampinha' | 'mineira' | 'sargento' | 'batedora' | 'sauva' | 'soldado' | 'grilo' | 'lagarta' | 'vespa' | 'correicao' | 'besouro' | 'besourao' | 'sombra' | 'mariposa' | 'aranhinha' | 'aranha' | 'patinadora' | 'pulga' | 'ieti' | 'barao' | 'brasinha' | 'tatu' | 'cupim' | 'escorpiao' | 'joaninha' | 'caracol' | 'pedreira' | 'centopeia';
-export type PowerKind = 'granulado' | 'tamandua' | 'colher' | 'lua' | 'sol' | 'chuva' | 'trem';
+export type SweetId = 'cupcake' | 'algodao' | 'paoDeMel' | 'brigadeiro' | 'beijinho' | 'casadinho' | 'limao' | 'pipoqueira' | 'jujuba' | 'pacoca' | 'brigPacoca' | 'rosquinha' | 'churros' | 'doceDeLeite' | 'bombom' | 'churrosChoc' | 'pipocaCaramelada' | 'bemCasado' | 'vela' | 'estrela' | 'pirulito' | 'suspiro' | 'cupcakeVela' | 'tortaLimao' | 'algodaoEstrela' | 'chocolateQuente' | 'picole' | 'casquinha' | 'napolitano' | 'chocMarsh' | 'picoleCoco' | 'casquinhaTrufada' | 'guardaChuva' | 'balaPicante' | 'peDeMoleque' | 'quindim' | 'cupcakePimenta' | 'quindimCoco' | 'peMel' | 'gengibre' | 'wafer' | 'biscoitoSorte' | 'macaron' | 'gengibreGlace' | 'macaronCoco' | 'waferChoc' | 'cajuzinho' | 'olhoSogra' | 'camafeu' | 'paoDeLo' | 'cajuCoco' | 'camafeuGlace' | 'boloNoivos';
+export type AntKind = 'operaria' | 'tampinha' | 'mineira' | 'sargento' | 'batedora' | 'sauva' | 'soldado' | 'grilo' | 'lagarta' | 'vespa' | 'correicao' | 'besouro' | 'besourao' | 'sombra' | 'mariposa' | 'aranhinha' | 'aranha' | 'patinadora' | 'pulga' | 'ieti' | 'barao' | 'brasinha' | 'tatu' | 'cupim' | 'escorpiao' | 'joaninha' | 'caracol' | 'pedreira' | 'centopeia' | 'guarda' | 'cavadora' | 'alada' | 'rainha';
+export type PowerKind = 'granulado' | 'tamandua' | 'colher' | 'lua' | 'sol' | 'chuva' | 'trem' | 'arroz';
 export type Tier = 0 | 1 | 2 | 3; // 0 = sem treino, 1 bronze, 2 prata, 3 ouro
 
 export interface SweetDef {
@@ -303,8 +303,51 @@ export const SWEETS: Record<SweetId, SweetDef> = {
     how: 'Nasce de um casamento: ponha um Brigadeiro em cima de um Wafer.',
     tiers: ['', '', ''],
   },
+  // ── Mundo 8 · Formigueiro Real (túneis) — os doces da festa de casamento ──
+  cajuzinho: {
+    id: 'cajuzinho', name: 'Cajuzinho', role: 'açúcar', cost: 50, bake: 8, weight: 2, card: true,
+    desc: 'Docinho de amendoim em forma de caju, com uma castanha no topo. Faz torrões de açúcar sem parar.',
+    how: 'Gerador barato: um torrão de tempos em tempos.',
+    tiers: ['Primeiro torrão sai mais cedo', 'Faz torrões 15% mais rápido', 'Ouro: às vezes o torrão é dourado'],
+  },
+  olhoSogra: {
+    id: 'olhoSogra', name: 'Olho de Sogra', role: 'controle', cost: 100, bake: 12, weight: 2, card: true,
+    desc: 'Uma ameixa com olho de coco que não pisca nunca. Quem sai de um túnel perto dela leva um olhar tão bravo que fica paralisado.',
+    how: 'Vigia as saídas de túnel por perto e, de tempos em tempos, encara a formiga da frente.',
+    tiers: ['Paralisa por mais tempo', 'Encara mais vezes', 'Ouro: vigia muito mais longe'],
+  },
+  camafeu: {
+    id: 'camafeu', name: 'Camafeu', role: 'ataque', cost: 175, bake: 8, weight: 2, card: true,
+    desc: 'Docinho de nozes com fondant. Atira nozes que, ao acertar, espirram pedacinhos nas faixas vizinhas.',
+    how: 'Atirador que acerta a faixa e um pouquinho das faixas do lado.',
+    tiers: ['+25% de força', 'Atira 20% mais rápido', 'Ouro: espirro mais forte'],
+  },
+  paoDeLo: {
+    id: 'paoDeLo', name: 'Pão de Ló', role: 'defesa', cost: 125, bake: 14, weight: 3, card: true,
+    desc: 'Fofinho e enorme: as formigas afundam nele e demoram muito para conseguir levantar.',
+    how: 'Muralha pesada e demorada de levantar.',
+    tiers: ['Ainda mais demorado', 'Mais pesado', 'Ouro: quem fica preso nele leva farelo no olho (dano)'],
+  },
+  cajuCoco: {
+    id: 'cajuCoco', name: 'Cajuzinho de Coco', role: 'especial', cost: 0, bake: 0, weight: 2,
+    desc: 'Cajuzinho + Beijinho, casados. Faz torrões bem mais rápido.',
+    how: 'Nasce de um casamento: ponha um Beijinho em cima de um Cajuzinho.',
+    tiers: ['', '', ''],
+  },
+  camafeuGlace: {
+    id: 'camafeuGlace', name: 'Camafeu Glaçado', role: 'especial', cost: 0, bake: 0, weight: 2,
+    desc: 'Camafeu + Cupcake, casados. Nozes com granulado, mais rápidas e com espirro maior.',
+    how: 'Nasce de um casamento: ponha um Cupcake em cima de um Camafeu.',
+    tiers: ['', '', ''],
+  },
+  boloNoivos: {
+    id: 'boloNoivos', name: 'Bolo dos Noivos', role: 'especial', cost: 0, bake: 0, weight: 4,
+    desc: 'Pão de Ló + Brigadeiro, casados. Um bolo de casamento de três andares: pesadíssimo e lindo.',
+    how: 'Nasce de um casamento: ponha um Brigadeiro em cima de um Pão de Ló.',
+    tiers: ['', '', ''],
+  },
 };
-export const CARD_ORDER: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron'];
+export const CARD_ORDER: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'cajuzinho', 'olhoSogra', 'camafeu', 'paoDeLo'];
 /** casamentos: [a, b] em qualquer ordem → resultado */
 export const WEDDINGS: { a: SweetId; b: SweetId; out: SweetId; id: string }[] = [
   { a: 'brigadeiro', b: 'beijinho', out: 'casadinho', id: 'casadinho' },
@@ -324,6 +367,9 @@ export const WEDDINGS: { a: SweetId; b: SweetId; out: SweetId; id: string }[] = 
   { a: 'gengibre', b: 'cupcake', out: 'gengibreGlace', id: 'gengibreGlace' },
   { a: 'macaron', b: 'beijinho', out: 'macaronCoco', id: 'macaronCoco' },
   { a: 'wafer', b: 'brigadeiro', out: 'waferChoc', id: 'waferChoc' },
+  { a: 'cajuzinho', b: 'beijinho', out: 'cajuCoco', id: 'cajuCoco' },
+  { a: 'camafeu', b: 'cupcake', out: 'camafeuGlace', id: 'camafeuGlace' },
+  { a: 'paoDeLo', b: 'brigadeiro', out: 'boloNoivos', id: 'boloNoivos' },
 ];
 
 /** números de combate (com o treino aplicado em sim/battle.ts) */
@@ -385,6 +431,15 @@ export const STATS = {
   caracol: { hide: 1.8, cd: 5, armor: 0.15 },
   pedreira: { wall: 8, build: 1.2 },
   trem: { kills: 28, dmg: 30, boss: 50 },
+  // Mundo 8 (formigueiro)
+  tunnel: { time: 1.2 },
+  cajuzinho: { first: 5, every: 10, value: 25 },
+  olhoSogra: { r: 3, stun: 2.4, every: 7, glance: 1.2, dmg: 3 },
+  camafeu: { rate: 2.2, dmg: 2.4, split: 1.2, speed: 4.6 },
+  paoDeLo: { lift: 2.5 },
+  cavadora: { dive: 1.0, back: 1.4 },
+  alada: { land: 4.5 },
+  arroz: { kills: 28, dmg: 12, boss: 24, push: 1.5, stun: 0.8 },
 };
 
 export interface AntDef {
@@ -426,13 +481,17 @@ export const ANTS: Record<AntKind, AntDef> = {
   caracol: { id: 'caracol', name: 'Caracol', hp: 24, speed: 0.17, desc: 'Devagar e sempre: quando leva um tiro, se esconde na concha e os tiros quase não machucam.', counter: 'Espere ele sair da concha. Explosões, o Brigadeiro e o Trem não ligam para a concha.' },
   pedreira: { id: 'pedreira', name: 'Formiga-Pedreira', hp: 12, speed: 0.28, desc: 'De capacete e colher de pedreiro: levanta um muro de biscoito na faixa que segura os tiros.', counter: 'O disco do Gengibre e a pipoca passam por cima do muro. Derrube-a antes que construa.' },
   centopeia: { id: 'centopeia', name: 'Madame Centopeia', hp: 205, speed: 0.135, boss: true, desc: 'A dona da vila, de chapéu de flores e cem tênis. Pisa forte, deixa os doces tontos e corre de faixa em faixa.', counter: 'Muralhas pesadas seguram a Madame. Brigadeiro derruba ela; o Trem de Biscoito atropela tudo na faixa.' },
+  guarda: { id: 'guarda', name: 'Formiga-Guarda', hp: 9, cap: 9, speed: 0.22, desc: 'Da guarda real: escudo de casca de noz na frente e lança de palito. O escudo segura os tiros retos.', counter: 'Explosões, a pipoca e o espirro do Camafeu passam pelo escudo. O Brigadeiro derruba o escudo.' },
+  cavadora: { id: 'cavadora', name: 'Formiga-Cavadora', hp: 8, speed: 0.3, desc: 'Quando chega num doce, cava por baixo dele e sai do outro lado.', counter: 'Tenha atiradores atrás dos seus doces da frente. O Olho de Sogra paralisa quem sai do buraco.' },
+  alada: { id: 'alada', name: 'Formiga Alada', hp: 7, speed: 0.48, desc: 'Da família real: voa por cima dos doces da frente e pousa no meio do tabuleiro.', counter: 'Churros e pipoca pegam ela no ar; depois que pousa, é uma formiga comum.' },
+  rainha: { id: 'rainha', name: 'Rainha Formiga', hp: 320, speed: 0.11, boss: true, desc: 'A dona do formigueiro, de coroa e manto. Chama a guarda real, dá ordens que apressam as formigas e foge pelos túneis.', counter: 'Use tudo o que aprendeu! Brigadeiro derruba a Rainha; a Chuva de Arroz empurra a corte para trás.' },
   lagarta: { id: 'lagarta', name: 'Dona Lagarta', hp: 250, speed: 0.12, boss: true, desc: 'Gulosa e enfeitiçada: come os doces da faixa, vira casulo e sai como Borboleta-Rainha.', counter: 'Enquanto rasteja, segure-a com muralhas e Brigadeiros. Como borboleta, ela voa trocando de faixa: espalhe atiradores e Pipoqueiras.' },
 };
 
 // ───────────────────────── fases ─────────────────────────
 export interface Spawn { t: number; kind: AntKind; row?: number; n?: number }
 export interface Step { name: string; delay: number; spawns: Spawn[]; final?: boolean }
-export interface Objective { id: 'noTheft' | 'algodoes3' | 'noLoss' | 'roll3' | 'weddings2' | 'brigBoss3' | 'dodge8' | 'leaves6' | 'boing10' | 'pacoca2' | 'tamandua2' | 'vespas6' | 'boias8' | 'bombom3' | 'weddings3' | 'colher2' | 'velas6' | 'mariposas5' | 'hypno8' | 'sleep10' | 'quentes4' | 'freeze8' | 'scoops8' | 'blocked5' | 'fire25' | 'pricks15' | 'quindim3' | 'sealed3' | 'discs30' | 'fortunes6' | 'chomps10'; text: string }
+export interface Objective { id: 'noTheft' | 'algodoes3' | 'noLoss' | 'roll3' | 'weddings2' | 'brigBoss3' | 'dodge8' | 'leaves6' | 'boing10' | 'pacoca2' | 'tamandua2' | 'vespas6' | 'boias8' | 'bombom3' | 'weddings3' | 'colher2' | 'velas6' | 'mariposas5' | 'hypno8' | 'sleep10' | 'quentes4' | 'freeze8' | 'scoops8' | 'blocked5' | 'fire25' | 'pricks15' | 'quindim3' | 'sealed3' | 'discs30' | 'fortunes6' | 'chomps10' | 'glares8' | 'splits20' | 'cajus4'; text: string }
 export interface Turn { row: number; col: number; to: number }
 export interface LevelDef {
   id: string; // '1-1'
@@ -462,6 +521,9 @@ export interface LevelDef {
   unlockChuva?: boolean;
   holes?: [number, number][]; // Mundo 7: bueiros [faixa, coluna] de onde saem formigas
   unlockTrem?: boolean;
+  tunnels?: [number, number, number, number][]; // Mundo 8: túneis [faixa, coluna de entrada, faixa de saída, coluna de saída]
+  unlockArroz?: boolean;
+  outro?: string; // cutscene depois de vencer (o final da história)
   unlockLua?: boolean;
   grant?: SweetId[]; // receitas dadas ao entrar na fase
   unlockPower?: boolean;
@@ -940,6 +1002,71 @@ export const LEVELS: LevelDef[] = [
       { name: 'A Madame Centopeia', delay: 10, final: true, spawns: [S(0, 'centopeia', 2), S(16, 'joaninha', undefined, 2), S(30, 'caracol', undefined, 2), S(44, 'correicao', undefined, 5), S(56, 'pedreira', undefined, 2), S(70, 'joaninha', undefined, 2)] },
     ],
   },
+  {
+    id: '8-1', world: 8, index: 1, name: 'Portão do Formigueiro', rows: [0, 1, 2, 3, 4], tunnels: [[1, 7, 3, 4], [3, 7, 1, 4]], grant: ['olhoSogra'], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'olhoSogra'], startSugar: 175, sky: true,
+    tutorial: 'tunnels', newAnts: ['guarda'], unlock: 'camafeu', spatula: true, power: 'trem', coins: 760, cine: 'world8',
+    objective: { id: 'glares8', text: 'Paralise 8 formigas com o Olho de Sogra' },
+    steps: [
+      { name: 'Entrada', delay: 26, spawns: [S(0, 'operaria', 1, 3), S(8, 'guarda'), S(14, 'joaninha', undefined, 2), S(20, 'guarda', undefined, 2), S(28, 'tampinha', undefined, 2)] },
+      { name: 'Corredores', delay: 6, spawns: [S(0, 'guarda', undefined, 2), S(6, 'soldado', undefined, 2), S(10, 'correicao', undefined, 4), S(14, 'caracol'), S(20, 'brasinha', undefined, 2), S(24, 'vespa', undefined, 2), S(30, 'guarda', 3, 2)] },
+      { name: 'Salão', delay: 6, spawns: [S(0, 'guarda', 1, 2), S(0, 'guarda', 3, 2), S(6, 'sauva', undefined, 2), S(10, 'cupim', undefined, 2), S(16, 'mineira', undefined, 2), S(20, 'soldado', undefined, 2), S(24, 'tatu', undefined, 2), S(30, 'ieti')] },
+      { name: 'Trono', delay: 8, final: true, spawns: [S(0, 'guarda', 0, 2), S(0, 'guarda', 4, 2), S(6, 'ieti', 2), S(10, 'correicao', undefined, 4), S(14, 'besouro', undefined, 2), S(18, 'mineira', undefined, 2), S(22, 'pedreira', undefined, 2), S(26, 'joaninha', undefined, 2), S(30, 'vespa', undefined, 2)] },
+    ],
+  },
+  {
+    id: '8-2', world: 8, index: 2, name: 'Galerias Escuras', rows: [0, 1, 2, 3, 4], tunnels: [[0, 7, 2, 4], [4, 7, 2, 5], [2, 8, 0, 3]], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'olhoSogra', 'camafeu'], startSugar: 175, sky: true,
+    tutorial: 'camafeu', newAnts: ['cavadora'], unlock: 'cajuzinho', spatula: true, power: 'trem', coins: 780,
+    objective: { id: 'splits20', text: 'Acerte 20 formigas com os espirros do Camafeu' },
+    steps: [
+      { name: 'Entrada', delay: 26, spawns: [S(0, 'guarda', undefined, 2), S(8, 'cavadora', 2), S(16, 'operaria', undefined, 3), S(22, 'cavadora', undefined, 2), S(30, 'soldado', undefined, 2)] },
+      { name: 'Corredores', delay: 6, spawns: [S(0, 'cavadora', undefined, 2), S(4, 'brasinha', undefined, 2), S(6, 'guarda', undefined, 2), S(12, 'besouro', undefined, 2), S(16, 'correicao', undefined, 4), S(20, 'cavadora', undefined, 2), S(26, 'vespa', undefined, 2), S(30, 'mineira', undefined, 2)] },
+      { name: 'Salão', delay: 6, spawns: [S(0, 'soldado', undefined, 2), S(4, 'cavadora', 1, 2), S(4, 'cavadora', 3, 2), S(10, 'guarda', undefined, 2), S(16, 'sauva', undefined, 2), S(20, 'ieti'), S(24, 'mineira', undefined, 2), S(28, 'caracol', undefined, 2)] },
+      { name: 'Trono', delay: 8, final: true, spawns: [S(0, 'cavadora', undefined, 2), S(4, 'guarda', 0, 2), S(4, 'guarda', 4, 2), S(10, 'soldado', undefined, 2), S(14, 'besouro', undefined, 2), S(18, 'correicao', undefined, 4), S(22, 'cavadora', undefined, 2), S(26, 'mineira', undefined, 2), S(30, 'ieti')] },
+    ],
+  },
+  {
+    id: '8-3', world: 8, index: 3, name: 'Ninho das Aladas', rows: [0, 1, 2, 3, 4], tunnels: [[1, 7, 4, 4], [3, 7, 0, 4], [2, 8, 2, 4]], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'olhoSogra', 'camafeu', 'cajuzinho'], startSugar: 175, sky: true,
+    tutorial: 'cajuzinho', newAnts: ['alada'], unlock: 'paoDeLo', unlockArroz: true, spatula: true, power: 'trem', coins: 800,
+    objective: { id: 'cajus4', text: 'Tenha 4 Cajuzinhos no tabuleiro' },
+    steps: [
+      { name: 'Entrada', delay: 26, spawns: [S(0, 'operaria', undefined, 3), S(8, 'alada', 2, 2), S(16, 'guarda', undefined, 2), S(22, 'cavadora', undefined, 2), S(30, 'alada', undefined, 2)] },
+      { name: 'Corredores', delay: 6, spawns: [S(0, 'alada', undefined, 2), S(6, 'guarda', undefined, 2), S(10, 'cavadora', undefined, 2), S(14, 'correicao', undefined, 4), S(20, 'soldado', undefined, 2), S(24, 'alada', undefined, 2), S(30, 'vespa', undefined, 2)] },
+      { name: 'Salão', delay: 6, spawns: [S(0, 'alada', 1, 2), S(0, 'alada', 3, 2), S(6, 'ieti'), S(10, 'besouro', undefined, 2), S(14, 'guarda', undefined, 2), S(20, 'mineira', undefined, 2), S(22, 'cavadora', undefined, 2), S(28, 'pedreira', undefined, 2)] },
+      { name: 'Trono', delay: 8, final: true, spawns: [S(0, 'alada', 0, 2), S(0, 'alada', 4, 2), S(4, 'guarda', undefined, 2), S(8, 'cavadora', undefined, 3), S(12, 'soldado', undefined, 2), S(16, 'ieti', 2), S(20, 'correicao', undefined, 4), S(24, 'mineira', undefined, 2), S(28, 'alada', undefined, 3), S(30, 'soldado', undefined, 2)] },
+    ],
+  },
+  {
+    id: '8-4', world: 8, index: 4, name: 'Despensa Real', rows: [0, 1, 2, 3, 4], tunnels: [[0, 7, 3, 3], [4, 7, 1, 3], [1, 8, 4, 5], [3, 8, 0, 5]], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'olhoSogra', 'camafeu', 'cajuzinho', 'paoDeLo'], startSugar: 200, sky: true,
+    tutorial: 'paoDeLo', newAnts: [], spatula: true, power: 'arroz', coins: 820,
+    objective: { id: 'noTheft', text: 'Não deixe levarem nenhuma fatia do bolo' },
+    steps: [
+      { name: 'Entrada', delay: 26, spawns: [S(0, 'alada', undefined, 2), S(8, 'guarda', undefined, 2), S(14, 'cavadora', undefined, 2), S(20, 'correicao', undefined, 4), S(26, 'soldado', undefined, 2)] },
+      { name: 'Corredores', delay: 6, spawns: [S(0, 'guarda', undefined, 2), S(6, 'cavadora', undefined, 2), S(10, 'vespa', undefined, 2), S(14, 'alada', undefined, 3), S(20, 'besouro', undefined, 2), S(24, 'mineira', undefined, 2), S(28, 'ieti')] },
+      { name: 'Salão', delay: 6, spawns: [S(0, 'soldado', undefined, 2), S(4, 'guarda', undefined, 2), S(8, 'cavadora', undefined, 2), S(12, 'alada', undefined, 3), S(16, 'correicao', undefined, 4), S(20, 'caracol', undefined, 2), S(24, 'mineira', undefined, 2), S(28, 'cupim', undefined, 2)] },
+      { name: 'Trono', delay: 8, final: true, spawns: [S(0, 'guarda', 0, 2), S(0, 'guarda', 2, 2), S(0, 'guarda', 4, 2), S(6, 'alada', undefined, 3), S(10, 'cavadora', undefined, 3), S(14, 'soldado', undefined, 2), S(18, 'besouro', undefined, 2), S(22, 'correicao', undefined, 4), S(26, 'ieti'), S(28, 'vespa', undefined, 2)] },
+    ],
+  },
+  {
+    id: '8-5', world: 8, index: 5, name: 'Salão de Festas', rows: [0, 1, 2, 3, 4], tunnels: [[0, 8, 4, 4], [4, 8, 0, 4], [1, 7, 3, 3], [3, 7, 1, 3]], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'olhoSogra', 'camafeu', 'cajuzinho', 'paoDeLo'], startSugar: 200, sky: true,
+    tutorial: 'weds8', newAnts: [], spatula: true, power: 'arroz', coins: 840,
+    objective: { id: 'weddings3', text: 'Faça 3 casamentos' },
+    steps: [
+      { name: 'Entrada', delay: 28, spawns: [S(0, 'alada', undefined, 2), S(8, 'ieti'), S(14, 'guarda', undefined, 2), S(20, 'correicao', undefined, 4), S(26, 'cavadora', undefined, 2)] },
+      { name: 'Corredores', delay: 6, spawns: [S(0, 'cavadora', undefined, 2), S(4, 'guarda', undefined, 2), S(10, 'alada', undefined, 3), S(14, 'vespa', undefined, 2), S(18, 'besouro', undefined, 2), S(22, 'mineira', undefined, 2), S(26, 'tatu', undefined, 2), S(30, 'ieti')] },
+      { name: 'Salão', delay: 6, spawns: [S(0, 'soldado', undefined, 2), S(4, 'correicao', undefined, 4), S(8, 'guarda', undefined, 2), S(12, 'cavadora', undefined, 2), S(16, 'alada', undefined, 3), S(20, 'mineira', undefined, 2), S(24, 'sauva', undefined, 2), S(28, 'cupim', undefined, 2)] },
+      { name: 'Trono', delay: 8, final: true, spawns: [S(0, 'ieti', 1), S(0, 'ieti', 3), S(4, 'guarda', undefined, 2), S(8, 'cavadora', undefined, 2), S(12, 'besouro', undefined, 2), S(16, 'alada', undefined, 3), S(20, 'correicao', undefined, 4), S(24, 'vespa', undefined, 2), S(28, 'mineira', undefined, 2), S(30, 'guarda', 2, 2)] },
+    ],
+  },
+  {
+    id: '8-6', world: 8, index: 6, name: 'A Rainha Formiga', rows: [0, 1, 2, 3, 4], tunnels: [[1, 7, 3, 4], [3, 7, 1, 4]], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'olhoSogra', 'camafeu', 'cajuzinho', 'paoDeLo'], startSugar: 250, sky: true,
+    newAnts: ['rainha'], boss: 'rainha', spatula: true, power: 'arroz', coins: 1000, outro: 'final',
+    objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou derrubado' },
+    steps: [
+      { name: 'Entrada', delay: 28, spawns: [S(0, 'guarda', undefined, 3), S(8, 'alada', undefined, 2), S(14, 'cavadora', undefined, 2), S(20, 'correicao', undefined, 5), S(26, 'soldado', undefined, 2)] },
+      { name: 'Corredores', delay: 6, spawns: [S(0, 'cavadora', undefined, 2), S(4, 'guarda', undefined, 2), S(8, 'ieti'), S(14, 'besouro'), S(20, 'mineira'), S(22, 'alada', undefined, 2)] },
+      { name: 'A Rainha Formiga', delay: 10, final: true, spawns: [S(0, 'rainha', 2), S(18, 'alada', undefined, 2), S(32, 'cavadora', undefined, 2), S(46, 'correicao', undefined, 5), S(58, 'guarda', undefined, 2), S(72, 'alada', undefined, 2)] },
+    ],
+  },
 ];
 export const LEVEL_BY_ID = new Map(LEVELS.map((l) => [l.id, l]));
 
@@ -952,7 +1079,7 @@ export const WORLDS: WorldDef[] = [
   { n: 5, name: 'Picos de Sorvete', board: 'Degraus de sorvete', open: true, color: ['#a8f0ff', '#4a9ac8'] },
   { n: 6, name: 'Vulcão de Caramelo', board: 'Caramelo quente', open: true, color: ['#ffb84a', '#c8401a'] },
   { n: 7, name: 'Vila dos Biscoitos', board: 'Biscoitos', open: true, color: ['#f0c890', '#a8703a'] },
-  { n: 8, name: 'Formigueiro Real', board: 'Túneis', open: false, color: ['#d86a5a', '#5a1a1a'] },
+  { n: 8, name: 'Formigueiro Real', board: 'Túneis', open: true, color: ['#d86a5a', '#5a1a1a'] },
   { n: 21, name: 'Fábrica de Chiclete', board: 'Esteira', open: false, secret: true, color: ['#ff9ad8', '#9a4ad8'] },
   { n: 51, name: 'Caverna de Rapadura', board: 'Bolo no meio', open: false, secret: true, color: ['#d8a85a', '#6a4a1a'] },
   { n: 81, name: 'O Banquete Proibido', board: 'Mesa giratória', open: false, secret: true, color: ['#ffd36b', '#8a1a4a'] },

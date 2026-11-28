@@ -33,7 +33,7 @@ export function play(level: LevelDef, skill: Skill, seed = 1, tiers = {}) {
       think = P.think;
       decide(b, P, rows, r);
     }
-    if (b.powerReady() && P.smart && (b.powerKind === 'lua' || b.powerKind === 'sol' || b.powerKind === 'chuva')) {
+    if (b.powerReady() && P.smart && (b.powerKind === 'lua' || b.powerKind === 'sol' || b.powerKind === 'chuva' || b.powerKind === 'arroz')) {
       const n = b.ants.filter((a) => a.state !== 'dead' && a.state !== 'gone' && a.x < 7).length;
       if (n >= 6 || (b.boss && b.boss.state !== 'dead' && b.boss.x < 5)) b.usePower(0, 0);
     } else if (b.powerReady() && P.smart && b.powerKind === 'colher') {
@@ -120,6 +120,17 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
     for (const rr of [bossRow, bossRow - 1, bossRow + 1]) if (rows.includes(rr) && has('pipoqueira') && count('pipoqueira', rr) < (rr === bossRow ? 2 : 1)) for (const col of [1, 2, 3, 0]) if (can('pipoqueira', rr, col) === 'ok') { b.place('pipoqueira', rr, col); return; }
     if (has('paoDeMel') && count('paoDeMel', bossRow) === 0) for (const col of [6, 5]) if (can('paoDeMel', bossRow, col) === 'ok') { b.place('paoDeMel', bossRow, col); return; }
   }
+  // 4h) formigueiro: Olho de Sogra vigiando as saídas dos túneis, Cajuzinho, Camafeu e Pão de Ló
+  if (b.level.tunnels && has('olhoSogra') && P.walls) {
+    const exits = b.level.tunnels.map(([, , tr, tc]) => [tr, tc] as [number, number]);
+    const list = P.smart ? exits : exits.slice(0, 1);
+    for (const [row, col] of list) if (b.level.rows.includes(row) && !b.sweets.some((x) => x.type === 'olhoSogra' && x.state !== 'gone' && Math.abs(x.row - row) <= 1 && col - x.col >= 0 && col - x.col <= 3)) for (const c of [col - 1, col - 2, col - 3]) if (c >= 0 && can('olhoSogra', row, c) === 'ok') { b.place('olhoSogra', row, c); return; }
+  }
+  if (b.level.world === 8 && P.smart) {
+    if (has('cajuzinho') && count('cajuzinho') < 4 && b.time < 150) for (const row of order) for (const col of [0, 1]) if (can('cajuzinho', row, col) === 'ok') { b.place('cajuzinho', row, col); return; }
+    if (has('camafeu')) for (const row of order) if (count('camafeu', row) + count('camafeuGlace', row) === 0 && (threat(row) || b.time > 40)) for (const col of [2, 1, 3]) { const c = can('camafeu', row, col); if (c === 'ok') { b.place('camafeu', row, col); return; } }
+    if (has('paoDeLo')) for (const row of order) if (count('paoDeLo', row) === 0 && threat(row) >= 2) for (const col of [6, 5]) if (can('paoDeLo', row, col) === 'ok') { b.place('paoDeLo', row, col); return; }
+  }
   // 4g) vila: Biscoito da Sorte, Gengibre (o disco passa por cima dos muros) e Macaron na frente
   if (b.level.world === 7 && P.smart) {
     if (has('biscoitoSorte') && count('biscoitoSorte') < 2 && b.time < 150) for (const row of order) for (const col of [0, 1]) if (can('biscoitoSorte', row, col) === 'ok') { b.place('biscoitoSorte', row, col); return; }
@@ -176,6 +187,10 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
 }
 
 function pickLoadout(level: LevelDef): SweetId[] {
+  if (level.world >= 8) {
+    const p8: SweetId[] = ['cupcake', 'algodao', 'olhoSogra', 'camafeu', 'brigadeiro', 'cajuzinho', 'paoDeLo', 'pipoqueira', 'paoDeMel'];
+    return p8.filter((x) => level.cards.includes(x)).slice(0, 8);
+  }
   if (level.world >= 7) {
     const p7: SweetId[] = ['cupcake', 'algodao', 'wafer', 'gengibre', 'brigadeiro', 'biscoitoSorte', 'macaron', 'pipoqueira', 'paoDeMel'];
     return p7.filter((x) => level.cards.includes(x)).slice(0, 8);

@@ -196,6 +196,15 @@ export const I = {
     '<g stroke="#ffb020" stroke-width="1.8" stroke-linecap="round">' + Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return `<path d="M${(12 + Math.cos(a) * 8.4).toFixed(1)} ${(12 + Math.sin(a) * 8.4).toFixed(1)}L${(12 + Math.cos(a) * 10.8).toFixed(1)} ${(12 + Math.sin(a) * 10.8).toFixed(1)}"/>`; }).join('') + '</g>' +
       '<circle cx="12" cy="12" r="6.6" fill="#ffd84d" stroke="#e8901a" stroke-width="1.2"/><path d="M9.2 11.4a1 1 0 0 1 1.6 0M13.2 11.4a1 1 0 0 1 1.6 0M9.8 14a2.6 2.6 0 0 0 4.4 0" stroke="#8a4a10" stroke-width="1" fill="none" stroke-linecap="round"/>',
   ),
+  rice: S(
+    '<path d="M5 14h14l-1.6 6.4a2 2 0 0 1-2 1.6H8.6a2 2 0 0 1-2-1.6z" fill="#ff9ab8" stroke="#c23a7a" stroke-width="1.2" stroke-linejoin="round"/><path d="M4 14h16" stroke="#c23a7a" stroke-width="1.4" stroke-linecap="round"/>' +
+      '<path d="M9 17.4l2 2 4-4" stroke="#fff" stroke-width="1.2" fill="none" opacity=".7"/>' + [[7, 9, 20], [10, 6, -30], [13, 9, 40], [16, 5, -10], [18, 9.4, 30], [11.6, 2.6, 60], [6, 4.6, -50]].map(([x, y, a]) => `<ellipse cx="${x}" cy="${y}" rx="1.4" ry=".7" fill="#fff" stroke="#c8b8a8" stroke-width=".5" transform="rotate(${a} ${x} ${y})"/>`).join(''),
+  ),
+  queen: S(
+    '<ellipse cx="12" cy="16.6" rx="6.4" ry="4.4" fill="#c84a3a" stroke="#6a1a10" stroke-width="1.2"/><circle cx="12" cy="9.6" r="4" fill="#c84a3a" stroke="#6a1a10" stroke-width="1.2"/>' +
+      '<path d="M8.2 6.2l1.2-3 1.6 2.2L12 2.4l1 3 1.6-2.2 1.2 3z" fill="#ffd34d" stroke="#c9840f" stroke-width=".9" stroke-linejoin="round"/><circle cx="10.6" cy="9.4" r=".9" fill="#fff"/><circle cx="13.4" cy="9.4" r=".9" fill="#fff"/>' +
+      '<path d="M5.6 16c-1.4 1-2 2.6-1.6 4.4M18.4 16c1.4 1 2 2.6 1.6 4.4" stroke="#8a2a6a" stroke-width="2.4" stroke-linecap="round" fill="none"/>',
+  ),
   train: S(
     '<rect x="3" y="7" width="11" height="9" rx="2" fill="#e8b870" stroke="#8a5a2a" stroke-width="1.2"/><rect x="14" y="10" width="7" height="6" rx="1.6" fill="#ff8ab8" stroke="#c23a7a" stroke-width="1.2"/>' +
       '<rect x="5" y="9" width="3" height="3" rx=".6" fill="#fff4e0"/><rect x="9" y="9" width="3" height="3" rx=".6" fill="#fff4e0"/><rect x="16" y="4.4" width="2.6" height="5.6" rx=".8" fill="#8a5a2a"/>' +

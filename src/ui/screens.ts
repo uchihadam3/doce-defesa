@@ -83,6 +83,7 @@ const POWER_INFO: Record<PowerKind, { name: string; ic: IconName; how: string }>
   granulado: { name: 'Chuva de Granulado', ic: 'sprinkles', how: 'Toque no botão do poder e escolha um lugar: chove granulado em todas as formigas por ali.' },
   tamandua: { name: 'Tamanduá', ic: 'anteater', how: 'Toque no botão do poder e escolha uma faixa: a língua do tamanduá varre a faixa inteira.' },
   sol: { name: 'Sol de Verão', ic: 'sun', how: 'Toque no botão do poder: o sol de verão aparece, derrete o gelo, acaba com a nevasca e deixa os bichos lentos e suados.' },
+  arroz: { name: 'Chuva de Arroz', ic: 'rice', how: 'Toque no botão do poder: como no fim de um casamento, cai uma chuva de arroz no tabuleiro que machuca, atordoa e empurra os bichos para trás.' },
   trem: { name: 'Trem de Biscoito', ic: 'train', how: 'Toque no botão e escolha uma faixa: o trenzinho de biscoito passa apitando e atropela todos os bichos dela (e derruba os muros).' },
   chuva: { name: 'Chuva de Groselha', ic: 'raincloud', how: 'Toque no botão do poder: uma nuvem rosa chove groselha geladinha, esfria o vulcão, solta os doces grudados e deixa os bichos lentos.' },
   lua: { name: 'Lua Cheia', ic: 'moon', how: 'Toque no botão do poder: a lua cheia aparece, ilumina o bosque inteiro e ofusca todos os bichos.' },
