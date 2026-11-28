@@ -183,12 +183,12 @@ export class Stage {
     this.camera.fov = P ? 44 : 30;
     this.camera.updateProjectionMatrix();
     // bem de cima e perto: o tabuleiro ocupa o máximo da tela (o bolo pode ficar cortado na borda)
-    const pitch = P ? 1.2 : 1.15; // ~69° / 66°
+    const pitch = P ? 1.2 : 0.88; // ~69° / 50° (deitado: mais perto e menos mesa)
     const yaw = P ? -Math.PI / 2 : 0;
     const look = P ? new V3(-0.35, 0, 0.05) : new V3(-0.35, 0, 0.15);
     const dir = new V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     const pts: THREE.Vector3[] = [];
-    for (const x of P ? [-6.0, 5.0] : [-6.2, 5.2]) { pts.push(new V3(x, 0, 2.85), new V3(x, 0, -2.85), new V3(x, 0.5, -2.85)); }
+    for (const x of P ? [-6.0, 5.0] : [-5.8, 5.0]) { pts.push(new V3(x, 0, 2.85), new V3(x, 0, -2.85), new V3(x, 0.5, -2.85)); }
     const f = this.frame;
     const up = P ? new V3(1, 0, 0) : new V3(0, 0, -1);
     const right = P ? new V3(0, 0, 1) : new V3(1, 0, 0);
