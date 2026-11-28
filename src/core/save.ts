@@ -23,6 +23,7 @@ export interface SaveData {
   weddings: string[]; // casamentos descobertos
   power: boolean;
   tamandua?: boolean; // poder do Mundo 2
+  colher?: boolean; // poder do Mundo 3
   flags: Record<string, boolean>; // cenas vistas, dicas etc.
   loadout: SweetId[];
 }

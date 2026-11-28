@@ -136,8 +136,9 @@ function starTube(ro: number, ri: number, h: number, n = 8, segs = 18) {
     return g;
   });
 }
-function shineDot(parent: THREE.Object3D, p: [number, number, number], s: [number, number, number], r: [number, number, number] = [0, 0, 0]) {
-  return add(parent, SPH(1, 12, 8), MAT.shine, p, { s, r, cast: false, recv: false });
+const SOFT_SHINE = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.95, 1.0) });
+function shineDot(parent: THREE.Object3D, p: [number, number, number], s: [number, number, number], r: [number, number, number] = [0, 0, 0], soft = false) {
+  return add(parent, SPH(1, 12, 8), soft ? SOFT_SHINE : MAT.shine, p, { s, r, cast: false, recv: false });
 }
 /** açúcar e canela grudados numa superfície (InstancedMesh) */
 function specks(parent: THREE.Object3D, n: number, at: (i: number) => [number, number, number], mat: THREE.Material, size: [number, number]) {
@@ -433,8 +434,8 @@ function beetleBody(M: THREE.MeshPhysicalMaterial, D: THREE.MeshPhysicalMaterial
   for (const s of [-1, 1]) add(shell, SPH(0.22, 28, 18, s > 0 ? 0 : Math.PI, Math.PI, 0, Math.PI * 0.62), M, [0, 0, s * 0.006], { s: [1.35, 0.95, 1.0] });
   add(shell, SPH(0.21, 24, 12, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.45), B, [0, 0.02, 0], { s: [1.3, 0.6, 0.96] });
   add(shell, cached('seam', () => new THREE.TorusGeometry(0.21, 0.006, 4, 30, Math.PI * 0.55)), D, [0, 0, 0], { r: [0, 0, Math.PI * 0.22], s: [1.35, 0.95, 1], cast: false });
-  shineDot(shell, [0.02, 0.17, 0.08], [0.08, 0.02, 0.03], [0, 0.3, 0.2]);
-  shineDot(shell, [-0.12, 0.13, -0.08], [0.04, 0.012, 0.02], [0, -0.3, 0.3]);
+  shineDot(shell, [0.02, 0.17, 0.08], [0.08, 0.02, 0.03], [0, 0.3, 0.2], true);
+  shineDot(shell, [-0.12, 0.13, -0.08], [0.04, 0.012, 0.02], [0, -0.3, 0.3], true);
   // pescoço (pronoto) e cabeça
   add(body, SPH(0.13, 20, 14), M, [0.12, 0.04, 0], { s: [0.85, 0.75, 1.05] });
   const head = group(body, [0.25, 0.04, 0]);
@@ -487,7 +488,7 @@ function besourao(): AntModel {
   add(anchor, cached('anc2', () => new THREE.TorusGeometry(0.025, 0.006, 4, 12, Math.PI)), M3.gold(), [0, -0.02, 0], { r: [0, 0, Math.PI] });
   add(anchor, cached('anc3', () => new THREE.TorusGeometry(0.01, 0.004, 4, 10)), M3.gold(), [0, 0.035, 0]);
   const antennae = antennaePair(head, D, M3.gold(), 0.7, 0.6);
-  const legs = legsOn(body, D, { L: 1.05, r: 1.3, xs: [0.12, 0.0, -0.14], y: -0.05 });
+  const legs = legsOn(body, D, { L: 0.9, r: 1.9, xs: [0.12, 0.0, -0.14], y: -0.05 });
   // óculo de capitão (luneta) numa das mãos
   const arm = group(body, [0.16, 0.0, 0.12]);
   add(arm, cached('bArm', () => new THREE.CapsuleGeometry(0.018, 0.1, 4, 8)), D, [0.04, 0.02, 0.02], { r: [0, 0, -1.0] });
@@ -523,7 +524,7 @@ function besourao(): AntModel {
   // boias de rosquinha penduradas no casco
   for (const s of [-1, 1]) { const b = rosquinhaModel(false); b.body.scale.setScalar(0.6); b.root.position.set(0.3, 0.08, s * 0.8); b.root.rotation.set(s * 1.3, 0, 0); b.p.ripple.visible = false; boat.add(b.root); }
   // espuma em volta do barco
-  const foam = add(boat, cached('foam', () => { const g = new THREE.RingGeometry(0.95, 1.2, 40); g.rotateX(-Math.PI / 2); g.scale(1.55, 1, 0.82); return g; }), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.0, 0.8), transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }), [0, 0.02, 0], { cast: false, recv: false });
+  const foam = add(boat, cached('foam', () => { const g = new THREE.RingGeometry(0.95, 1.2, 40); g.rotateX(-Math.PI / 2); g.scale(1.55, 1, 0.82); return g; }), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.8, 0.62, 0.5), transparent: true, opacity: 0.22, depthWrite: false, blending: THREE.AdditiveBlending }), [0, 0.02, 0], { cast: false, recv: false });
   const stars = group(head, [0, 0.3, 0]); stars.visible = false;
   for (let i = 0; i < 4; i++) { const s = sprite(TEX.dizzy, 0xffffff, 0.1, 1, false); s.position.set(Math.cos(i * 1.57) * 0.18, 0, Math.sin(i * 1.57) * 0.18); stars.add(s); }
   return { root, body, head, face: f, legs, antennae, cap: null, p: { shell, fh, hat, coat, arm, scope, boat, mast, sail, cannon, foam, stars }, mats: [M, D] };

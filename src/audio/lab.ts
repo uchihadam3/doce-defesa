@@ -17,6 +17,7 @@ const GROUPS: [string, (id: SfxId) => boolean][] = [
   ['Mundo 2 · Bichinhos', (id) => /^(lemon_dodge|leaf_|cricket_|soldier_|scout_|trail_|tamandua_)/.test(id)],
   ['Mundo 2 · Dona Lagarta', (id) => /^(munch|cocoon|butterfly_|lagarta_)/.test(id)],
   ['Mundo 2 · Cena', (id) => ['bird_morning', 'branch_rustle', 'veil_find'].includes(id)],
+  ['Mundo 3 · Lago', (id) => ['splash', 'boia_place', 'churro_shoot', 'churro_hit', 'vespa_buzz', 'bombom_boom', 'cannon_fire', 'cannon_hit', 'ship_sink', 'beetle_bump', 'ball_break', 'nibble', 'ram_bump', 'spoon_slam', 'choc_bubble'].includes(id)],
 ];
 
 const MUSIC_LABEL: Record<MusicId, string> = {
@@ -36,6 +37,10 @@ const MUSIC_LABEL: Record<MusicId, string> = {
   cine_orchard: 'Cena: amanhecer no pomar',
   cine_friend: 'Cena: a princesinha formiga',
   cine_lagarta: 'Cena: Dona Lagarta comilona',
+  battle3: 'Batalha 3 — carimbó do lago',
+  boss3: 'Chefão 3 — chula do Capitão Besourão',
+  cine_lake: 'Cena: o lago ao entardecer',
+  cine_captain: 'Cena: o Capitão',
 };
 
 const CSS = `

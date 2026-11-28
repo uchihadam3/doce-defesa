@@ -138,7 +138,7 @@ export function animVespa(act: AntActor, dt: number, c: Ctx, sq: number) {
     const s = w.userData.s as number, k = w.userData.k as number;
     w.rotation.x = s * (0.25 + flap * (k ? 0.75 : 0.9));
   }
-  if (!dead && Math.random() < dt * 14) c.fx.sparkle(worldOf(p.wing0, -0.1, 0, 0), new THREE.Color(1.6, 1.8, 2.2), 1, 0.06);
+  if (!dead && Math.random() < dt * 2.5) c.fx.sparkle(worldOf(p.wing0, -0.1, 0, 0), new THREE.Color(0.8, 0.9, 1.1), 1, 0.04);
   // corpo inclinado para a frente voando; a barriga balança (ferrão pronto)
   m.body.rotation.z = dead ? damp(m.body.rotation.z, 0, 4, dt) : carry ? -0.05 + Math.sin(t * 3) * 0.05 : -0.22 + Math.sin(t * 4) * 0.04;
   p.abdomen.rotation.z = 0.35 + Math.sin(t * 7) * 0.12;
@@ -170,10 +170,10 @@ export function animBesourao(act: AntActor, dt: number, c: Ctx, sq: number) {
     cannon.position.x = 1.2 - (ct < 0.12 ? ct / 0.12 : Math.max(0, 1 - (ct - 0.12) / 0.5)) * 0.2;
     cannon.rotation.z = ct < 0.5 ? Math.sin(ct * 30) * 0.05 * (1 - ct / 0.5) : 0;
     // em pé no convés, olhando de luneta
-    m.body.position.y = 0.62 + boat.position.y + Math.sin(t * 2.2) * 0.01;
+    m.body.position.y = 0.46 + boat.position.y + Math.sin(t * 2.2) * 0.01;
     m.body.rotation.z = boat.rotation.z * 0.5;
     p.arm.rotation.z = ct < 0.8 ? -0.6 : 0.55 + Math.sin(t * 0.9) * 0.15; // aponta quando atira
-    for (const L of m.legs) { L.hip.rotation.y = damp(L.hip.rotation.y, 0, 6, dt); L.hip.rotation.x = 0; }
+    for (const L of m.legs) L.hip.visible = false; // sentado no barco
     o.position.y = -0.12;
     if (Math.random() < dt * 3) c.fx.trail(o.position.clone().add(new V3(R(1.2, 1.6), 0.15, R(-0.7, 0.7))), 0xe8c8b0, 0.05);
     faceTick(m.face, dt, { lookY: 0.1, angry: a.stun > 0 ? 0 : 0.8, scared: a.stun > 0 ? 0.8 : 0 });
@@ -181,7 +181,7 @@ export function animBesourao(act: AntActor, dt: number, c: Ctx, sq: number) {
     // o barco afunda devagar, inclinando; ele bate continência e some na calda
     const u = clamp(a.capT / 2.2, 0, 1);
     boat.position.y = -easeInOut(u) * 1.3; boat.rotation.z = u * 0.5; boat.rotation.x = Math.sin(t * 6) * 0.05 * (1 - u);
-    m.body.position.y = 0.62 - easeInOut(u) * 1.6;
+    m.body.position.y = 0.46 - easeInOut(u) * 1.6;
     p.arm.rotation.z = 1.6;
     o.position.y = -0.12;
     if (Math.random() < dt * 18) c.fx.trail(o.position.clone().add(new V3(R(-1, 1), 0.1, R(-0.6, 0.6))), 0x8a5030, 0.07);
@@ -189,12 +189,13 @@ export function animBesourao(act: AntActor, dt: number, c: Ctx, sq: number) {
   } else {
     // a pé (nadando na calda), bravo e mais rápido
     boat.visible = false;
+    for (const L of m.legs) L.hip.visible = true;
     const moving = !a.grab && a.stun <= 0;
     const ph2 = t * 9;
     for (const L of m.legs) { L.hip.rotation.y = moving ? Math.sin(ph2 + L.ph) * 0.5 : damp(L.hip.rotation.y, 0, 6, dt); L.hip.rotation.x = moving ? Math.max(0, Math.cos(ph2 + L.ph)) * 0.35 * L.s : 0; }
     act.surfT += dt;
     const rise = clamp(act.surfT / 0.6, 0, 1);
-    m.body.position.y = lerp(-0.6, 0.5, easeInOut(rise)) + (moving ? Math.abs(Math.sin(ph2)) * 0.04 : 0);
+    m.body.position.y = lerp(-0.6, 0.44, easeInOut(rise)) + (moving ? Math.abs(Math.sin(ph2)) * 0.04 : 0);
     m.body.rotation.z = a.grab ? -0.35 + Math.sin(t * 20) * 0.08 : -0.12;
     p.arm.rotation.z = a.grab ? 1.4 : Math.sin(t * 6) * 0.5;
     o.position.y = c.liquid(a.row) ? -0.18 : 0;

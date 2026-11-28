@@ -17,7 +17,12 @@ export type MusicId =
   | 'boss2' // World 2 boss (Dona Lagarta): sly chromatic 3/4 crawl that turns into the Borboleta-Rainha's airy waltz at intensity 1
   | 'cine_orchard' // cutscene: dawn over the crystal orchard, the main theme on flute then sanfona
   | 'cine_friend' // cutscene: Canela befriends the ant princess (music box, pizzicato, clarinet)
-  | 'cine_lagarta'; // cutscene: comic-ominous reveal of Dona Lagarta munching (low reeds, crunches)
+  | 'cine_lagarta' // cutscene: comic-ominous reveal of Dona Lagarta munching (low reeds, crunches)
+  // World 3 — "Lago de Chocolate" (pink dusk over a chocolate lake)
+  | 'battle3' // World 3 battle: swaying carimbó (curimbó drums, maracas, cavaquinho, clarinet/flute)
+  | 'boss3' // World 3 boss (Capitão Besourão): D-minor sea-shanty waltz, oompah → brass theme → full crew
+  | 'cine_lake' // cutscene: the main theme at dusk on vibraphone and flute
+  | 'cine_captain'; // cutscene: the Captain's pompous-comic theme
 
 export type SfxId =
   // UI
@@ -97,6 +102,7 @@ export interface AudioApi {
 export const MUSIC_IDS: MusicId[] = [
   'menu', 'map', 'shop', 'battle1', 'boss1', 'cine_wonder', 'cine_love', 'cine_danger', 'cine_sad', 'cine_hope', 'credits',
   'battle2', 'boss2', 'cine_orchard', 'cine_friend', 'cine_lagarta',
+  'battle3', 'boss3', 'cine_lake', 'cine_captain',
 ];
 
 export const SFX_IDS: SfxId[] = [

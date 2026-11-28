@@ -106,18 +106,18 @@ export function buildLake(): Lake {
   // ── o lago ──
   const nrm = rippleNormal();
   nrm.repeat.set(14, 14);
-  const lakeM = new THREE.MeshPhysicalMaterial({ color: 0x6a361c, roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, normalMap: nrm, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 1.0 });
+  const lakeM = new THREE.MeshPhysicalMaterial({ color: 0x7a4426, roughness: 0.16, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.08, normalMap: nrm, normalScale: new THREE.Vector2(0.35, 0.35), envMapIntensity: 1.0 });
   const lake = add(set, new THREE.CircleGeometry(85, 56), lakeM, [0, LAKE, 0], { r: [-Math.PI / 2, 0, 0], cast: false });
   lake.receiveShadow = true;
   tickers.push((dt) => { nrm.offset.x += dt * 0.004; nrm.offset.y += dt * 0.0025; });
   // reflexo dourado do sol no chocolate
-  const glint = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: TEX.glow, color: new THREE.Color(1.1, 0.6, 0.35), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  const glint = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: TEX.glow, color: new THREE.Color(0.7, 0.4, 0.25), transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   glint.rotation.x = -Math.PI / 2; glint.position.set(-26, LAKE + 0.01, -24); glint.scale.set(34, 10, 1); glint.rotation.z = -0.75;
   set.add(glint);
 
   // ── margem do fundo: areia de biscoito triturado com pirulitos ──
   const sand = std(0xd8a46a, 0.95, { bumpMap: TEX.noise, bumpScale: 2 });
-  add(set, cached('bank', () => { const g = new THREE.CylinderGeometry(1, 1, 1, 48, 1, false, Math.PI * 0.62, Math.PI * 0.76); return g; }), sand, [0, LAKE - 0.4, 6], { s: [34, 1.2, 30], cast: false });
+  add(set, cached('bank', () => { const g = new THREE.TorusGeometry(30, 4, 8, 48, Math.PI * 0.8); g.rotateX(-Math.PI / 2); g.rotateY(Math.PI * 0.1); g.scale(1.13, 0.25, 1); return g; }), sand, [0, LAKE - 0.2, 6], { cast: false });
   const popCols = [0xff5a8a, 0xffd84d, 0x8fd8ff, 0xc8a8ff, 0x9ae86a, 0xff9a4a];
   const stickM = std(0xfff6ee, 0.5);
   for (let i = 0; i < 14; i++) {
@@ -155,19 +155,12 @@ export function buildLake(): Lake {
   add(island, cached('isl', () => new THREE.CylinderGeometry(2.05, 2.15, 0.5, 48)), [cookieSide, std(0xffffff, 0.8, { map: cookieT, bumpMap: TEX.noise, bumpScale: 2 }), cookieSide] as unknown as THREE.Material, [0, DOCK - 0.25, 0]);
   for (let i = 0; i < 30; i++) { const a = (i / 30) * Math.PI * 2; add(island, cached('islBump', () => new THREE.SphereGeometry(0.16, 8, 6)), cookieSide, [Math.cos(a) * 2.08, DOCK - 0.25, Math.sin(a) * 2.08], { s: [1, 1.4, 1], cast: false }); }
   // espuminha de leite em volta da ilha
-  add(island, cached('islFoam', () => new THREE.RingGeometry(2.1, 2.55, 48)), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.15, 0.95, 0.85), transparent: true, opacity: 0.32, depthWrite: false }), [0, LAKE + 0.012, 0], { r: [-Math.PI / 2, 0, 0], cast: false, recv: false });
+  add(island, cached('islFoam', () => new THREE.RingGeometry(2.1, 2.55, 48)), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.95, 0.7, 0.55), transparent: true, opacity: 0.16, depthWrite: false }), [0, LAKE + 0.012, 0], { r: [-Math.PI / 2, 0, 0], cast: false, recv: false });
 
   // ── a barra de chocolate (o tabuleiro) ──
   const W = 9.5, D = 5.5;
   const chocSide = glossy(0x6a3820, 0.35, 0.6, { bumpMap: TEX.noise, bumpScale: 0.6 });
   add(board, new RoundedBox(1, 0.06), chocSide, [0, -0.26, 0], { s: [W, 0.44, D] });
-  // papel dourado aberto embaixo da barra (a embalagem!)
-  const foilT = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#e8b84a'; g.fillRect(0, 0, w, h); for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(255,${RR(220, 255)},${RR(150, 210)},${RR(0.2, 0.6)})`; g.fillRect(RR(0, w), RR(0, h), RR(2, 9), 1); } });
-  const foil = new THREE.MeshPhysicalMaterial({ map: foilT, metalness: 0.85, roughness: 0.25, clearcoat: 1, bumpMap: TEX.noise, bumpScale: 3, envMapIntensity: 1.2, side: THREE.DoubleSide });
-  add(board, cached('foil', () => { const g = new THREE.PlaneGeometry(W + 1.4, D + 1.4, 20, 12); const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); const e = Math.max(Math.abs(x) / ((W + 1.4) / 2), Math.abs(y) / ((D + 1.4) / 2)); p.setZ(i, Math.max(0, e - 0.82) * 1.4 + Math.sin(x * 9 + y * 7) * 0.02); } g.computeVertexNormals(); return g; }), foil, [0, -0.47, 0], { r: [-Math.PI / 2, 0, 0], cast: false });
-  // embalagem vermelha com o nome (uma pontinha aparece do lado direito)
-  const wrapT = canvasTex(256, 128, (g, w, h) => { g.fillStyle = '#c81a3a'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd36b'; g.fillRect(0, 18, w, 6); g.fillRect(0, h - 24, w, 6); g.font = '700 34px Fredoka, sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff6ee'; g.fillText('CHOCO·LAGO', w / 2, h / 2 + 12); });
-  add(board, cached('wrapper', () => { const g = new THREE.BoxGeometry(1.2, 0.5, D + 0.3, 1, 1, 6); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + Math.sin(p.getZ(i) * 3) * 0.04); g.computeVertexNormals(); return g; }), std(0xffffff, 0.55, { map: wrapT }), [W / 2 + 0.55, -0.24, 0], { r: [0, 0, 0.12] });
   // quadradinhos
   const tileM = new THREE.MeshPhysicalMaterial({ map: tileTex(), roughness: 0.32, clearcoat: 0.9, clearcoatRoughness: 0.18, bumpMap: TEX.noise, bumpScale: 0.4, envMapIntensity: 0.9 });
   const tiles = new THREE.InstancedMesh(cached('tile', () => { const g = new RoundedBox(1, 0.08); return g; }), tileM, 45);
@@ -185,20 +178,31 @@ export function buildLake(): Lake {
   // faixas de calda (chocolate derretido correndo)
   const flowM: THREE.MeshPhysicalMaterial[] = [];
   const rivers: THREE.Group[] = [];
+  const glints: THREE.Mesh[] = [];
   for (let r = 0; r < 5; r++) {
     const g = group(board, [0, 0, rowZ(r)]);
     const ft = flowTex(); ft.repeat.set(3, 1);
-    const m = new THREE.MeshPhysicalMaterial({ map: ft, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.06, normalMap: nrm, normalScale: new THREE.Vector2(0.25, 0.25), emissive: new THREE.Color(0x2a1006), emissiveIntensity: 0.3, envMapIntensity: 1.1 });
+    const m = new THREE.MeshPhysicalMaterial({ map: ft, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.02, normalMap: nrm, normalScale: new THREE.Vector2(0.7, 0.7), emissive: new THREE.Color(0x3a1808), emissiveIntensity: 0.35, envMapIntensity: 1.6 });
     flowM.push(m);
     add(g, cached('river', () => { const ge = new THREE.PlaneGeometry(W + 0.2, 1.0, 40, 4); const p = ge.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, (1 - Math.abs(y) * 2) * 0.03 + Math.sin(x * 4) * 0.008); } ge.computeVertexNormals(); return ge; }), m, [0, -0.08, 0], { r: [-Math.PI / 2, 0, 0], cast: false });
     // bordas derretidas (os quadradinhos vizinhos escorrem)
     for (const s of [-1, 1]) add(g, cached('riverLip', () => new THREE.CapsuleGeometry(0.06, W - 0.2, 4, 10)), glossy(0x6a3820, 0.25, 0.8), [0, -0.06, s * 0.49], { r: [0, 0, Math.PI / 2], s: [1, 1, 0.8], cast: false });
     // chocolate caindo nas pontas da barra
     for (const s of [-1, 1]) add(g, cached('riverFall', () => { const ge = new THREE.PlaneGeometry(0.9, 0.45, 4, 4); const p = ge.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i); p.setZ(i, Math.pow((0.225 - y) / 0.45, 2) * 0.2); } ge.computeVertexNormals(); return ge; }), m, [s * (W / 2 + 0.02), -0.28, 0], { r: [0, -s * Math.PI / 2, 0], cast: false });
+    // brilhos da correnteza deslizando
+    const glM = new THREE.MeshBasicMaterial({ map: TEX.glow, color: new THREE.Color(0.9, 0.6, 0.42), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending });
+    for (let k = 0; k < 7; k++) {
+      const gl = add(g, cached('rGlint', () => new THREE.PlaneGeometry(1, 1)), glM, [RR(-4.6, 4.6), -0.035, RR(-0.32, 0.32)], { r: [-Math.PI / 2, 0, 0], cast: false, recv: false });
+      gl.scale.set(RR(0.5, 1.1), RR(0.05, 0.1), 1);
+      glints.push(gl);
+    }
     g.visible = false;
     rivers.push(g);
   }
-  tickers.push((dt) => { for (const m of flowM) if (m.map) m.map.offset.x -= dt * 0.08; });
+  tickers.push((dt, t) => {
+    for (const m of flowM) if (m.map) m.map.offset.x -= dt * 0.08;
+    for (const [k, gl] of glints.entries()) { gl.position.x -= dt * (0.35 + (k % 3) * 0.12); if (gl.position.x < -4.7) gl.position.x = 4.7; gl.scale.y = 0.06 + Math.sin(t * 2 + k) * 0.025; }
+  });
   const setLiquid = (rows: number[]) => { placeTiles(rows); rivers.forEach((g, r) => (g.visible = rows.includes(r))); };
   setLiquid([]);
   // raspinhas de chocolate branco espalhadas na barra

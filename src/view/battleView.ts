@@ -406,8 +406,16 @@ export class BattleView {
   // ───────────────────────── Mundo 3: Colher de Pau ─────────────────────────
   private spoonSlam() {
     const m = buildWoodSpoon();
-    this.root.add(m.root);
-    this.spoons.push({ m, t: 0, hit: false });
+    // a colher fica pendurada num pivô alto à direita e desce girando até o meio da barra
+    const pivot = new THREE.Group();
+    const K = 1.12;
+    m.root.scale.setScalar(K);
+    m.root.position.y = -5.5 * K;
+    m.root.rotation.y = Math.PI / 2;
+    pivot.add(m.root);
+    pivot.position.set(colX(8.6), 4.2, rowZ(2) + 0.3);
+    this.root.add(pivot);
+    this.spoons.push({ m: { ...m, root: pivot }, t: 0, hit: false });
     this.sfx('whoosh', 4, 0.8, 0.7);
   }
   private updateSpoons(dt: number) {
@@ -415,18 +423,17 @@ export class BattleView {
       const S = this.spoons[i];
       S.t += dt;
       const t = S.t, o = S.m.root;
-      // a colher entra do alto, se levanta, desce batendo no meio da barra e fica tremendo
-      const P = 0.2; // pivô (no cabo, bem alto)
+      // entra levantada (apontando para cima), toma impulso, desce de uma vez, quica e sai
+      const UP = 2.7, BACK = 3.0, HIT = -0.85;
       let ang: number;
-      if (t < 0.45) ang = lerp(-2.4, -1.35, easeInOut(t / 0.45));
-      else if (t < 0.62) ang = lerp(-1.35, 0.0, Math.pow((t - 0.45) / 0.17, 2));
-      else if (t < 1.4) ang = Math.sin((t - 0.62) * 30) * 0.06 * (1 - (t - 0.62) / 0.78);
-      else ang = lerp(0, -2.2, easeInOut(clamp((t - 1.4) / 0.5, 0, 1)));
-      o.position.set(colX(4) - 0.2, 0.25 + P, rowZ(2));
-      o.rotation.set(0, Math.PI / 2, 0);
-      o.rotateX(ang);
-      o.scale.setScalar(1.15);
-      if (t >= 0.62 && !S.hit) {
+      if (t < 0.4) ang = lerp(UP - 0.8, BACK, easeInOut(t / 0.4));
+      else if (t < 0.58) ang = lerp(BACK, HIT, Math.pow((t - 0.4) / 0.18, 2));
+      else if (t < 1.3) ang = HIT + Math.abs(Math.sin((t - 0.58) * 14)) * 0.12 * (1 - (t - 0.58) / 0.72);
+      else ang = lerp(HIT, UP + 0.4, easeInOut(clamp((t - 1.3) / 0.55, 0, 1)));
+      o.rotation.set(0, 0, ang);
+      const fade = t < 0.2 ? t / 0.2 : t > 1.6 ? Math.max(0.001, 1 - (t - 1.6) / 0.25) : 1;
+      o.scale.setScalar(fade);
+      if (t >= 0.58 && !S.hit) {
         S.hit = true;
         const p = new V3(colX(4), 0.05, rowZ(2));
         this.fx.ring(p, 0xffe0b0, 6.5, 0.9, 0.7); this.fx.ring(p, 0x8a5030, 4.5, 0.7, 0.5);

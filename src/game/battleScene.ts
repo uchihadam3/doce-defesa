@@ -52,8 +52,8 @@ export class BattleScene {
     const save = h.save;
     const tiers: Partial<Record<SweetId, Tier>> = {};
     for (const id of Object.keys(SWEETS) as SweetId[]) tiers[id] = (save.shop[`tier:${id}`] ?? 0) as Tier;
-    const powerKind = level.power === 'tamandua' && save.tamandua ? 'tamandua' : 'granulado';
-    const hasPower = powerKind === 'tamandua' ? !!save.tamandua : save.power;
+    const powerKind = level.power === 'tamandua' && save.tamandua ? 'tamandua' : level.power === 'colher' && save.colher ? 'colher' : 'granulado';
+    const hasPower = powerKind === 'tamandua' ? !!save.tamandua : powerKind === 'colher' ? !!save.colher : save.power;
     const power = !hasPower ? 0 : save.shop.power2 ? 3 : save.shop.power1 ? 2 : 1;
     this.b = new Battle({
       level, loadout, tiers, auto: !!save.shop.auto, startBonus: (save.shop.sugar1 ? 25 : 0) + (save.shop.sugar2 ? 25 : 0), power: power as 0 | 1 | 2 | 3, powerKind,
@@ -69,7 +69,12 @@ export class BattleScene {
     this.view.sugarTarget = () => this.hud.sugarPoint();
     this.hud.onPause = () => this.openPause();
     this.hud.onSpeed = () => { this.fast = !this.fast; this.hud.setSpeed(this.fast); audio.sfx('ui_toggle'); };
-    this.hud.onPower = () => { if (!this.b.powerReady()) { audio.sfx('ui_deny'); return; } this.aiming = !this.aiming; this.hud.powerEl.classList.toggle('aim', this.aiming); this.hud.select(null); this.setSpatula(false); audio.sfx('ui_click'); if (this.aiming) this.hud.toast(this.b.powerKind === 'tamandua' ? 'Toque na <b>faixa</b> que o Tamanduá deve lamber.' : 'Toque no tabuleiro onde a <b>Chuva de Granulado</b> deve cair.', '#ffd36b', 3); };
+    this.hud.onPower = () => {
+      if (!this.b.powerReady()) { audio.sfx('ui_deny'); return; }
+      // a Colher de Pau não precisa de mira: bate no meio da barra e atordoa todo mundo
+      if (this.b.powerKind === 'colher') { this.hud.select(null); this.setSpatula(false); this.b.usePower(2, 4); return; }
+      this.aiming = !this.aiming; this.hud.powerEl.classList.toggle('aim', this.aiming); this.hud.select(null); this.setSpatula(false); audio.sfx('ui_click'); if (this.aiming) this.hud.toast(this.b.powerKind === 'tamandua' ? 'Toque na <b>faixa</b> que o Tamanduá deve lamber.' : 'Toque no tabuleiro onde a <b>Chuva de Granulado</b> deve cair.', '#ffd36b', 3);
+    };
     this.hud.onSpatula = () => { if (this.paused || this.ended) return; if (this.b.spatulaCd > 0) { audio.sfx('ui_deny'); this.hud.toast('A Espátula ainda está esfriando.', '#ffd36b', 1.6); return; } this.setSpatula(!this.spat); audio.sfx('ui_click'); };
     this.hud.onCardDown = (id, e) => this.cardDown(id, e);
     this.hud.setPortrait(stage.portrait);
@@ -77,7 +82,7 @@ export class BattleScene {
     this.bindInput();
     this.tut = h.settings.hints ? new Tutor(this) : null;
     stage.camMode = 'battle';
-    audio.music((level.world >= 2 ? (level.boss ? 'boss2' : 'battle2') : level.boss ? 'boss1' : 'battle1') as never);
+    audio.music((level.world >= 3 ? (level.boss ? 'boss3' : 'battle3') : level.world >= 2 ? (level.boss ? 'boss2' : 'battle2') : level.boss ? 'boss1' : 'battle1') as never);
     audio.intensity(0);
     if (cp) this.hud.banner('De volta!', `Voltando do passo ${level.steps[cp.step]?.name ?? ''}`);
     else this.hud.banner(`${level.world}-${level.index}`, level.name);
@@ -220,6 +225,8 @@ export class BattleScene {
     const ok = this.b.canPlace(id, row, col);
     if (ok === 'sugar') { this.hud.denySugar(); audio.sfx('ui_deny'); this.hud.toast('Falta açúcar: pegue mais torrões.', '#ff8fb3', 2); return false; }
     if (ok === 'oven') { audio.sfx('ui_deny'); this.hud.toast(`O ${SWEETS[id].name} ainda está no forno.`, '#ffd36b', 2); return false; }
+    if (ok === 'water') { audio.sfx('cant'); this.hud.toast('Na calda o doce afunda: ponha antes uma <b>Rosquinha Boia</b>.', '#ffd36b', 3); return false; }
+    if (ok === 'row' && id === 'rosquinha') { audio.sfx('cant'); this.hud.toast('A <b>Rosquinha Boia</b> só fica nas faixas de calda.', '#ffd36b', 2.5); return false; }
     if (ok === 'busy' || ok === 'row') { audio.sfx('cant'); return false; }
     return this.b.place(id, row, col);
   }
@@ -298,6 +305,8 @@ export class BattleScene {
     let v = b.stepIndex < 0 || b.waitingNext ? 0.15 : final || this.dangerT > 0 ? 1 : 0.55;
     // na música da Dona Lagarta, o máximo é a Borboleta-Rainha
     if (b.level.boss === 'lagarta') v = b.boss?.lagPhase === 'fly' ? 1 : Math.min(0.7, v);
+    // no Capitão Besourão o máximo é quando ele vem a pé
+    if (b.level.boss === 'besourao' && b.boss) v = b.boss.capPhase === 'charge' ? 1 : Math.min(0.7, v);
     audio.intensity(v);
   }
 
@@ -319,9 +328,9 @@ export class BattleScene {
           break;
         }
         case 'wedding': {
-          const key = 'casadinho';
+          const key = ev.s.type;
           if (!this.h.save.weddings.includes(key)) { this.h.save.weddings.push(key); this.h.persist(); setTimeout(() => void this.modal(this.h.screens.wedding(ev.a, ev.b)), 1300); }
-          else this.hud.toast('<b>Casamento!</b> Nasceu um Casadinho.', '#ffd36b', 2.5);
+          else this.hud.toast(`<b>Casamento!</b> Nasceu ${ev.s.type === 'pipocaCaramelada' ? 'uma' : 'um'} ${SWEETS[ev.s.type].name}.`, '#ffd36b', 2.5);
           break;
         }
         case 'lift': this.hud.toast(`<b>Estão levando o ${SWEETS[ev.s.type].name}!</b> Derrube as carregadoras.`, '#ff8fb3', 3); break;
@@ -330,7 +339,16 @@ export class BattleScene {
         case 'sliceStolen': this.hud.toast('<b>Roubaram uma fatia do bolo!</b> Pegue de volta antes que saia da mesa.', '#ff8fb3', 3.5); break;
         case 'sliceRescued': this.hud.toast('<b>Fatia resgatada!</b>', '#8fe3b0', 2); break;
         case 'sliceLost': this.hud.toast(`Uma fatia foi embora… Restam ${b.slicesLeft()}.`, '#ff8fb3', 3); break;
-        case 'powerReady': this.hud.toast(b.powerKind === 'tamandua' ? 'O <b>Tamanduá</b> está com fome! Toque no botão redondo.' : '<b>Chuva de Granulado</b> pronta! Toque no botão redondo.', '#ffd36b', 3); break;
+        case 'powerReady': this.hud.toast(b.powerKind === 'tamandua' ? 'O <b>Tamanduá</b> está com fome! Toque no botão redondo.' : b.powerKind === 'colher' ? 'A <b>Colher de Pau</b> da vovó está pronta! Toque no botão redondo.' : '<b>Chuva de Granulado</b> pronta! Toque no botão redondo.', '#ffd36b', 3); break;
+        // ── Mundo 3 ──
+        case 'spawn': if (ev.a.kind === 'vespa') this.first('vespa', 'A <b>Vespa</b> voa por cima dos doces! Só o <b>Churros</b> e a pipoca alcançam.', '#ffd36b'); break;
+        case 'ballHit': this.first('ball', 'O <b>Besouro</b> empurra os doces com a bola de açúcar. Quebre a bola!', '#ff8fb3'); break;
+        case 'ballBreak': this.first('ballb', 'A <b>bola de açúcar</b> quebrou! Agora ele é só um besouro forte.', '#8fe3b0'); break;
+        case 'bombomBoom': this.first('bomb', '<b>Surpresa!</b> O Bombom explodiu nas formigas que tentaram levá-lo.', '#ffd36b'); break;
+        case 'nibble': this.first('nib', 'As <b>formiguinhas de correição</b> levam só farelinhos: três farelos fazem uma fatia!', '#ff8fb3'); break;
+        case 'cannon': this.first('cannon', 'O <b>Capitão</b> atira balas de chocolate: o doce fica tonto e vai para trás.', '#ff8fb3'); break;
+        case 'ram': this.first('ram', 'O barco empurra o que estiver na frente. Doces pesados seguram mais!', '#ffd36b'); break;
+        case 'sink': this.hud.toast('<b>O barco afundou!</b> Ele vai voltar a pé, mais rápido e sem a casca do barco.', '#c8a8ff', 3.5); break;
         case 'dodge': this.first('dodge', 'A formiga sentiu o cheiro do <b>limão</b> e trocou de faixa!', '#ffe36b'); break;
         case 'turn': this.first('turn', 'Nas <b>curvas da trilha</b> as formigas trocam de faixa. Fique de olho nas setas!', '#ffd36b'); break;
         case 'trail': this.first('trail', 'A <b>Batedora</b> deixou cheiro na faixa: as próximas formigas correm mais.', '#ff8fb3'); break;
@@ -415,6 +433,19 @@ class Tutor {
     if (lv === '2-3') this.once('pop', () => hud.toast('A <b>Pipoqueira</b> joga pipoca por cima das folhas das Saúvas.', '#ffd36b', 5));
     if (lv === '2-4') this.once('juj', () => hud.toast('A <b>Jujuba</b> é um trampolim: ponha na frente e veja as formigas voarem!', '#ffd36b', 5));
     if (lv === '2-5') this.once('pac', () => hud.toast('A <b>Paçoca</b> fica no chão e prende as formigas. Em cima de um Brigadeiro, eles se casam!', '#ffd36b', 6));
+    if (lv === '3-1') {
+      const liq = b.level.liquid ?? [];
+      const card = b.cards.find((c) => c.id === 'rosquinha');
+      if (card && b.stats.boias === 0 && b.sugar >= card.cost && card.cd <= 0) {
+        if (hud.selected !== 'rosquinha') { const p = this.card('rosquinha'); if (p) hint = ['A Rosquinha Boia flutua na calda', p.x, p.y]; }
+        else { const p = this.at(1, liq[0] ?? 1); hint = ['Ponha na faixa de chocolate derretido', p.x, p.y]; }
+      }
+      this.once('calda', () => hud.toast('Algumas faixas viraram <b>calda</b>: ponha uma <b>Rosquinha Boia</b> e depois o doce em cima dela!', '#ffd36b', 6));
+    }
+    if (lv === '3-2') this.once('churros', () => hud.toast('O <b>Churros</b> atravessa todas as formigas da faixa e acerta até quem voa.', '#ffd36b', 5));
+    if (lv === '3-3') this.once('ddl', () => hud.toast('O <b>Doce de Leite</b> faz uma poça grudenta na frente: as formigas andam devagarinho nela.', '#ffd36b', 6));
+    if (lv === '3-4') this.once('bombom', () => hud.toast('O <b>Bombom Surpresa</b> explode quando as formigas tentam levá-lo. Deixe que peguem!', '#ffd36b', 6));
+    if (lv === '3-5') this.once('colher', () => hud.toast('A <b>Colher de Pau</b> da vovó atordoa todas as formigas no chão de uma vez.', '#ffd36b', 5));
     hud.hint(hint ? hint[0] : null, hint?.[1], hint?.[2]);
   }
 }
