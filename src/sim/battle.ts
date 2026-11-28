@@ -27,6 +27,7 @@ export interface SweetE {
   caramel?: number; // Mundo 6: grudado no caramelo da erupção (parado, mais pesado de levar)
   gum?: number; // Mundo Secreto I: colado pela chicleteira (parado)
   burst?: number; // confete: tiros que faltam na rajada
+  rock?: number; // Mundo Secreto II: soterrado pelo desmoronamento (parado)
 }
 export type AntState = 'walk' | 'grab' | 'carry' | 'dig' | 'emerge' | 'steal' | 'carrySlice' | 'launched' | 'dead' | 'gone' | 'boss' | 'hop' | 'fly' | 'hang' | 'tunnel';
 export interface AntE {
@@ -58,7 +59,7 @@ export interface AntE {
   // chefe
   bossPhase: 'walk' | 'raise' | 'slam' | 'flick' | 'whistle' | 'stunned'; bossT: number; slamCd: number; whistleCd: number; angry: boolean; flickT: number; shield: boolean;
 }
-export interface ShotE { id: number; kind: 'sprinkle' | 'coco' | 'pop' | 'churro' | 'star' | 'ice' | 'fire' | 'disc' | 'nut' | 'gum' | 'candy' | 'pudim'; back?: boolean; row: number; x: number; dmg: number; pierce: number; slow: number; hit: Set<number>; from: number; x0?: number; tx?: number; t?: number; dur?: number }
+export interface ShotE { id: number; kind: 'sprinkle' | 'coco' | 'pop' | 'churro' | 'star' | 'ice' | 'fire' | 'disc' | 'nut' | 'gum' | 'candy' | 'pudim' | 'twist'; back?: boolean; row: number; x: number; dmg: number; pierce: number; slow: number; hit: Set<number>; from: number; x0?: number; tx?: number; t?: number; dur?: number }
 export interface WebE { id: number; row: number; x: number; hp: number }
 export interface GooE { row: number; x: number; until: number }
 export interface LightE { x: number; row: number; r: number; until: number }
@@ -96,6 +97,8 @@ export type BattleEvent =
   | { e: 'decree'; a: AntE } | { e: 'royalTunnel'; a: AntE; from: number; fromX: number } | { e: 'arroz' }
   | { e: 'belt'; rows: number[]; turbo: boolean } | { e: 'bubble'; a: AntE } | { e: 'bubblePop'; a: AntE; burst: boolean } | { e: 'gummed'; a: AntE; s: SweetE } | { e: 'ungum'; s: SweetE }
   | { e: 'mmBoing'; s: SweetE; n: number } | { e: 'pudimLand'; x: number; row: number; n: number } | { e: 'windUp'; a: AntE } | { e: 'forkLift'; a: AntE; s: SweetE } | { e: 'gafHop'; a: AntE; from: number; fromX: number } | { e: 'gafLever'; a: AntE }
+  | { e: 'caveWarn'; cells: { x: number; row: number }[] } | { e: 'caveIn'; x: number; row: number; kind: 'sweet' | 'shield' | 'sugar' | 'none' } | { e: 'unrock'; s: SweetE }
+  | { e: 'screech'; a: AntE; n: number } | { e: 'horn'; a: AntE; s: SweetE } | { e: 'hornBreak'; a: AntE } | { e: 'wormUp'; a: AntE } | { e: 'jaw'; s: SweetE; a: AntE } | { e: 'toupDig'; a: AntE } | { e: 'toupUp'; a: AntE; from: number; fromX: number }
   | { e: 'sting'; a: AntE; s: SweetE } | { e: 'scuttle'; a: AntE; from: number } | { e: 'chuva' } | { e: 'rumble' }
   | { e: 'munch'; a: AntE; s: SweetE } | { e: 'munchStart'; a: AntE; s: SweetE } | { e: 'cocoon'; a: AntE } | { e: 'hatch'; a: AntE } | { e: 'pollen'; a: AntE; row: number } | { e: 'flyTurn'; a: AntE; from: number }
   | { e: 'won' } | { e: 'lost' };
@@ -114,7 +117,7 @@ export interface BattleOpts {
 }
 export interface Checkpoint { step: number; sugar: number; sweets: { type: SweetId; row: number; col: number }[]; slices: number; cards: number[]; kills: number }
 
-export interface Stats { thefts: number; lostSweets: number; maxAlgodao: number; bestRoll: number; weddings: number; brigBoss: number; kills: number; placed: number; time: number; dodges: number; leaves: number; boings: number; pacocaWeds: number; moves: number; vespas: number; boias: number; bombs: number; powers: number; velas: number; mariposas: number; hypnos: number; sleeps: number; quentes: number; freezes: number; scoops: number; blocked: number; fireHits: number; pricks: number; quindims: number; sealed: number; discs: number; fortunes: number; chomps: number; glares: number; splits: number; cajus: number; bubbles: number; mmBoings: number; pudins: number }
+export interface Stats { thefts: number; lostSweets: number; maxAlgodao: number; bestRoll: number; weddings: number; brigBoss: number; kills: number; placed: number; time: number; dodges: number; leaves: number; boings: number; pacocaWeds: number; moves: number; vespas: number; boias: number; bombs: number; powers: number; velas: number; mariposas: number; hypnos: number; sleeps: number; quentes: number; freezes: number; scoops: number; blocked: number; fireHits: number; pricks: number; quindims: number; sealed: number; discs: number; fortunes: number; chomps: number; glares: number; splits: number; cajus: number; bubbles: number; mmBoings: number; pudins: number; shields: number; pamonhas: number; jaws: number }
 
 export class Battle {
   level: LevelDef;
@@ -138,7 +141,7 @@ export class Battle {
   power: number;
   powerCharge = 0;
   powerNeed: number;
-  stats: Stats = { thefts: 0, lostSweets: 0, maxAlgodao: 0, bestRoll: 0, weddings: 0, brigBoss: 0, kills: 0, placed: 0, time: 0, dodges: 0, leaves: 0, boings: 0, pacocaWeds: 0, moves: 0, vespas: 0, boias: 0, bombs: 0, powers: 0, velas: 0, mariposas: 0, hypnos: 0, sleeps: 0, quentes: 0, freezes: 0, scoops: 0, blocked: 0, fireHits: 0, pricks: 0, quindims: 0, sealed: 0, discs: 0, fortunes: 0, chomps: 0, glares: 0, splits: 0, cajus: 0, bubbles: 0, mmBoings: 0, pudins: 0 };
+  stats: Stats = { thefts: 0, lostSweets: 0, maxAlgodao: 0, bestRoll: 0, weddings: 0, brigBoss: 0, kills: 0, placed: 0, time: 0, dodges: 0, leaves: 0, boings: 0, pacocaWeds: 0, moves: 0, vespas: 0, boias: 0, bombs: 0, powers: 0, velas: 0, mariposas: 0, hypnos: 0, sleeps: 0, quentes: 0, freezes: 0, scoops: 0, blocked: 0, fireHits: 0, pricks: 0, quindims: 0, sealed: 0, discs: 0, fortunes: 0, chomps: 0, glares: 0, splits: 0, cajus: 0, bubbles: 0, mmBoings: 0, pudins: 0, shields: 0, pamonhas: 0, jaws: 0 };
   powerKind: PowerKind = 'granulado';
   trailUntil = [0, 0, 0, 0, 0];
   crumbs: Crumb[] = [];
@@ -475,6 +478,9 @@ export class Battle {
     if (type === 'chiclete') s.cd = 1.5;
     if (type === 'confete' || type === 'pudim') s.cd = 0.6;
     if (type === 'mariaMole') s.cd = STATS.mariaMole.react;
+    if (type === 'balaDeCoco') s.cd = 0.6;
+    if (type === 'pamonha') s.cd = STATS.pamonha.first * (this.tier('pamonha') >= 1 ? 0.5 : 1);
+    if (type === 'quebraQueixo') s.cd = 0;
     if (type === 'camafeu' || type === 'camafeuGlace') s.cd = 0.7;
     if (type === 'gengibre' || type === 'gengibreGlace') s.cd = 0.6;
     this.sweets.push(s);
@@ -491,7 +497,7 @@ export class Battle {
   }
   private weight(s: SweetE) { return SWEETS[s.type].weight + (s.type === 'paoDeMel' && this.tier('paoDeMel') >= 2 ? 1 : 0) + ((s.type === 'peDeMoleque' || s.type === 'guardaChuva' || s.type === 'wafer' || s.type === 'paoDeLo') && this.tier(s.type) >= 2 ? 1 : 0) + (s.caramel! > 0 ? 2 : 0); }
   /** força de quem está puxando (a soldado vale por duas) */
-  private pull(s: SweetE) { return s.grabbers.reduce((m, g) => m + (g.kind === 'empilhadeira' ? 4 : g.kind === 'ieti' ? 3 : g.kind === 'soldado' || (g.kind === 'besouro' && g.cap <= 0) ? 2 : g.kind === 'correicao' ? 0.5 : 1), 0); }
+  private pull(s: SweetE) { return s.grabbers.reduce((m, g) => m + (g.kind === 'empilhadeira' ? 4 : g.kind === 'rinoceronte' && g.cap <= 0 ? 2 : g.kind === 'ieti' ? 3 : g.kind === 'soldado' || (g.kind === 'besouro' && g.cap <= 0) ? 2 : g.kind === 'correicao' ? 0.5 : 1), 0); }
   /** a cada mundo os bichos ficam 10% mais resistentes (os chefes já são ajustados à mão) */
   private toughness(boss?: boolean) { const w = worldRank(this.level.world); return boss ? 1 : w === 1 ? 1.45 : 1 + 0.1 * (w - 1) + (w >= 9 ? 0.35 : 0); }
   private grabbable(s: SweetE) { return SWEETS[s.type].weight > 0; }
@@ -499,7 +505,7 @@ export class Battle {
   private spawnAnt(kind: AntKind, row: number, x: number): AntE {
     const d = ANTS[kind];
     const a: AntE = {
-      id: this.nid++, kind, row, x, z: row, y: 0, hp: d.hp * this.toughness(d.boss), maxHp: d.hp * this.toughness(d.boss), cap: (d.cap ?? 0) * this.toughness(d.boss), state: kind === 'mineira' ? 'dig' : ANTS[kind].boss ? 'boss' : kind === 'vespa' || kind === 'mariposa' || kind === 'alada' ? 'fly' : 'walk',
+      id: this.nid++, kind, row, x, z: row, y: 0, hp: d.hp * this.toughness(d.boss), maxHp: d.hp * this.toughness(d.boss), cap: (d.cap ?? 0) * this.toughness(d.boss), state: kind === 'mineira' || kind === 'minhoca' ? 'dig' : ANTS[kind].boss ? 'boss' : kind === 'vespa' || kind === 'mariposa' || kind === 'alada' || kind === 'morcego' ? 'fly' : 'walk',
       t: this.rng.next() * 10, slow: 0, stun: 0, grab: null, slice: null, slot: 0, deadT: 0, vy: 0, vx: 0, spin: 0, wait: 0, lastHit: 0, skip: 0,
       bossPhase: 'walk', bossT: 0, slamCd: 7, whistleCd: 11, angry: false, flickT: 0, shield: true,
       capPhase: 'sail', capT: 0, cannonCd: 6, summonCd: 12, sticky: 0, ballHits: 0,
@@ -511,15 +517,19 @@ export class Battle {
     if (kind === 'escorpiao') { a.cannonCd = 7; a.summonCd = 12; a.flyCd = 10; }
     if (kind === 'rainha') { a.cannonCd = 16; a.summonCd = 10; a.flyCd = 12; }
     if (kind === 'alada') a.y = 1;
+    if (kind === 'morcego') { a.y = 1; a.pollenCd = 2 + this.rng.next() * 2; }
+    if (kind === 'minhoca') a.hopFrom = STATS.minhoca.lo + this.rng.next() * (STATS.minhoca.hi - STATS.minhoca.lo);
+    if (kind === 'toupeira') { a.flyCd = STATS.toupeira.dig; a.summonCd = 12; }
+    if (kind === 'rinoceronte') a.pushCd = 0;
     this.ants.push(a);
     if (ANTS[kind].boss) this.boss = a;
     if (!this.seen.has(kind)) { this.seen.add(kind); this.events.push({ e: 'newAnt', kind }); }
     this.events.push({ e: 'spawn', a });
-    if (kind === 'mineira') this.events.push({ e: 'dig', a });
+    if (kind === 'mineira' || kind === 'minhoca') this.events.push({ e: 'dig', a });
     return a;
   }
 
-  private targetable(a: AntE) { return a.state !== 'dead' && a.state !== 'gone' && a.state !== 'dig' && a.state !== 'launched' && a.state !== 'tunnel' && !((a.kind === 'aranhinha' || a.kind === 'aranha') && a.y > 1.3); }
+  private targetable(a: AntE) { return !(a.kind === 'toupeira' && (a.tunT ?? 0) > 0) && a.state !== 'dead' && a.state !== 'gone' && a.state !== 'dig' && a.state !== 'launched' && a.state !== 'tunnel' && !((a.kind === 'aranhinha' || a.kind === 'aranha') && a.y > 1.3); }
 
   damage(a: AntE, dmg: number, area = false) {
     if (!this.targetable(a) && a.state !== 'launched') return;
@@ -589,6 +599,58 @@ export class Battle {
     const c: CubeE = { id: this.nid++, x: x + (this.rng.next() - 0.5) * 0.4, z: row + (this.rng.next() - 0.5) * 0.3, y: src === 'sky' ? 6 : 0.9, value, t: 0, state: 'fall', fromY: src === 'sky' ? 6 : 0.9, golden, src };
     this.cubes.push(c);
     this.events.push({ e: 'cube', c });
+  }
+
+  // ───────────── Mundo Secreto II: desmoronamentos ─────────────
+  caveT = 0; caveWarnT = 0; caveCells: { x: number; row: number }[] = [];
+  private caveTick(dt: number) {
+    const C = this.level.cave!;
+    if (this.caveCells.length) {
+      this.caveWarnT -= dt;
+      if (this.caveWarnT <= 0) { const cells = this.caveCells; this.caveCells = []; for (const c of cells) this.landRock(c.x, c.row); }
+      return;
+    }
+    this.caveT += dt;
+    if (this.caveT >= C.every) { this.caveT = 0; this.caveNow(C.n); }
+  }
+  /** o teto da caverna avisa onde as pedras de rapadura vão cair (metade mira nos doces) */
+  caveNow(n: number, near?: { x: number; row: number }) {
+    if (this.caveCells.length) return;
+    const rows = this.level.rows;
+    const used = new Set<string>();
+    const targets = this.sweets.filter((o) => o.state === 'idle' && !(o.rock! > 0));
+    for (let i = 0; i < n; i++) {
+      let x = 0, row = rows[0];
+      for (let k = 0; k < 8; k++) {
+        if (near) { x = Math.max(0, Math.min(8, Math.round(near.x) - 1 + this.rng.int(3))); row = rows.includes(near.row + (i % 3) - 1) ? near.row + (i % 3) - 1 : near.row; }
+        else if (targets.length && this.rng.next() < 0.5) { const t = targets[this.rng.int(targets.length)]; x = t.col; row = t.row; }
+        else { x = this.rng.int(8); row = rows[this.rng.int(rows.length)]; }
+        if (!used.has(x + ',' + row)) break;
+      }
+      used.add(x + ',' + row);
+      this.caveCells.push({ x, row });
+    }
+    this.caveWarnT = STATS.cave.warn;
+    this.events.push({ e: 'caveWarn', cells: [...this.caveCells] });
+  }
+  private landRock(x: number, row: number) {
+    const C = STATS.cave;
+    for (const a of this.ants) if (this.targetable(a) && a.state !== 'fly' && a.row === row && Math.abs(a.x - x) < 0.6) { this.damage(a, C.dmg, true); if (a.state !== 'dead' && !ANTS[a.kind].boss) a.stun = Math.max(a.stun, C.stun); }
+    const sw = this.grid[row]?.[x];
+    if (sw && sw.state === 'idle') {
+      if (sw.type === 'rapadura') {
+        this.stats.shields++;
+        const n = this.tier('rapadura') >= 2 ? 2 : 1;
+        for (let i = 0; i < n; i++) this.dropCube(x + i * 0.2, row, C.sugar, 'sweet');
+        this.events.push({ e: 'caveIn', x, row, kind: 'shield' });
+        return;
+      }
+      sw.rock = C.bury;
+      this.events.push({ e: 'caveIn', x, row, kind: 'sweet' });
+      return;
+    }
+    if (!sw) { this.dropCube(x, row, C.sugar, 'sweet'); this.events.push({ e: 'caveIn', x, row, kind: 'sugar' }); return; }
+    this.events.push({ e: 'caveIn', x, row, kind: 'none' });
   }
 
   // ───────────── Mundo Secreto I: esteiras ─────────────
@@ -665,7 +727,9 @@ export class Battle {
     if (this.level.blizzard) this.blizzardTick(dt);
     if (this.level.volcano) this.volcanoTick(dt);
     if (this.level.belts) this.beltTick(dt);
+    if (this.level.cave) this.caveTick(dt);
     if (this.goo.length) this.goo = this.goo.filter((g) => g.until > this.time);
+    if (this.level.world === 51) this.stats.pamonhas = Math.max(this.stats.pamonhas, this.sweets.filter((x) => x.type === 'pamonha' && x.state !== 'gone').length);
     if (this.level.world === 8) this.stats.cajus = Math.max(this.stats.cajus, this.sweets.filter((x) => (x.type === 'cajuzinho' || x.type === 'cajuCoco') && x.state !== 'gone').length);
     if (this.level.world === 5) this.stats.quentes = Math.max(this.stats.quentes, this.sweets.filter((x) => (x.type === 'chocolateQuente' || x.type === 'chocMarsh') && x.state !== 'gone').length);
     // passos
@@ -868,6 +932,24 @@ export class Battle {
     return best;
   }
 
+  /** Quebra-Queixo: quem morde fica com o queixo grudado, tonta, e larga o doce */
+  private jawTick(s: SweetE, dt: number) {
+    const Q = STATS.quebraQueixo, T = this.tier('quebraQueixo');
+    if (s.cd > 0) s.cd -= dt;
+    if (!s.grabbers.length || s.cd > 0) return;
+    s.cd = Q.cd * (T >= 2 ? 0.75 : 1);
+    const gs = [...s.grabbers];
+    for (const g of gs) {
+      g.grab = null; g.state = 'walk';
+      g.stun = Math.max(g.stun, Q.stun * (T >= 1 ? 1.35 : 1));
+      this.damage(g, Q.dmg, true);
+      this.stats.jaws++;
+      this.events.push({ e: 'jaw', s, a: g });
+    }
+    if (T >= 3) for (const o of this.ants) if (this.targetable(o) && !ANTS[o.kind].boss && o.row === s.row && Math.abs(o.x - s.x) < 1.2 && !gs.includes(o)) o.stun = Math.max(o.stun, 1.2);
+    s.grabbers = []; s.state = 'idle'; s.liftT = 0;
+  }
+
   /** Maria-Mole: quem agarra leva um BOING e sai voando para trás */
   private mmTick(s: SweetE, dt: number) {
     const M = STATS.mariaMole, T = this.tier('mariaMole');
@@ -893,16 +975,18 @@ export class Battle {
       s.scared = Math.max(0, s.scared - dt);
       if (s.dizzy > 0) { s.dizzy -= dt; continue; }
       if (s.web! > 0) { s.web! -= dt; if (s.state === 'idle') continue; }
+      if (s.rock! > 0) { s.rock! -= dt; if (s.rock! <= 0) { s.rock = 0; this.events.push({ e: 'unrock', s }); } if (s.state === 'idle') continue; }
       if (s.gum! > 0) { s.gum! -= dt; if (s.gum! <= 0) { s.gum = 0; this.events.push({ e: 'ungum', s }); } if (s.state === 'idle') continue; }
       if (s.ice! > 0) { s.ice! -= dt; if (s.ice! <= 0) this.events.push({ e: 'thaw', s }); if (s.state === 'idle') continue; }
       if (s.caramel! > 0) { s.caramel! -= dt; if (s.caramel! <= 0) { s.caramel = 0; this.events.push({ e: 'uncaramel', s }); } if (s.state === 'idle') continue; }
       if (s.type === 'mariaMole' && (s.state === 'idle' || s.state === 'lifting')) this.mmTick(s, dt);
+      if (s.type === 'quebraQueixo' && (s.state === 'idle' || s.state === 'lifting')) this.jawTick(s, dt);
       switch (s.state) {
         case 'lifting': {
           if (s.type === 'bombom') { this.bombomBoom(s); continue; }
           s.liftT += dt;
-          const need = STATS.liftTime * (s.type === 'paoDeMel' && this.tier('paoDeMel') >= 1 ? 2 : s.type === 'bemCasado' ? 2.5 : s.type === 'paoDeLo' ? STATS.paoDeLo.lift * (this.tier('paoDeLo') >= 1 ? 1.3 : 1) : s.type === 'boloNoivos' ? 3 : 1);
-          if ((s.type === 'paoDeLo' && this.tier('paoDeLo') >= 3) || s.type === 'boloNoivos') for (const g of s.grabbers) this.damage(g, 1 * dt, true);
+          const need = STATS.liftTime * (s.type === 'rapadura' ? STATS.rapadura.lift * (this.tier('rapadura') >= 1 ? 1.4 : 1) : 1) * (s.type === 'paoDeMel' && this.tier('paoDeMel') >= 1 ? 2 : s.type === 'bemCasado' ? 2.5 : s.type === 'paoDeLo' ? STATS.paoDeLo.lift * (this.tier('paoDeLo') >= 1 ? 1.3 : 1) : s.type === 'boloNoivos' ? 3 : 1);
+          if ((s.type === 'paoDeLo' && this.tier('paoDeLo') >= 3) || s.type === 'boloNoivos' || (s.type === 'rapadura' && this.tier('rapadura') >= 3)) for (const g of s.grabbers) this.damage(g, 1 * dt, true);
           s.scared = 1;
           if (s.liftT >= need) {
             s.state = 'carried';
@@ -986,7 +1070,7 @@ export class Battle {
             s.hits++;
             this.events.push({ e: 'bowl', s, a });
             if (a.kind === 'sauva' && a.cap > 0) { a.cap = 0; this.stats.leaves++; this.events.push({ e: 'leafDrop', a }); }
-            if (a.kind === 'rainha' || a.kind === 'gafanhoto') {
+            if (a.kind === 'rainha' || a.kind === 'gafanhoto' || a.kind === 'toupeira') {
               this.stats.brigBoss++;
               this.damage(a, B.bossDmg, true);
               if (a.state !== 'dead') { a.stun = 2.2; a.grab = null; this.events.push({ e: 'bossStun', a }); }
@@ -1161,6 +1245,24 @@ export class Battle {
           else if (kind === 'stars') { for (const a of this.ants) if (this.targetable(a) && a.row === s.row && a.x > s.x) this.damage(a, B.dmg * (T >= 2 ? 1.4 : 1), true); }
           else for (const o of this.sweets) if (o !== s && o.state === 'idle' && Math.abs(o.row - s.row) <= 1 && Math.abs(o.col - s.col) <= 1) o.cd = Math.max(0, o.cd - B.rush * (T >= 2 ? 1.5 : 1));
           this.events.push({ e: 'fortune', s, kind });
+        }
+      } else if (s.type === 'balaDeCoco') {
+        s.cd -= dt;
+        const tgt = this.antAhead(s);
+        if (tgt && s.cd <= 0) {
+          const B = STATS.balaDeCoco;
+          s.cd = B.rate * (T >= 2 ? 0.8 : 1);
+          const shot: ShotE = { id: this.nid++, kind: 'twist', row: s.row, x: s.x + 0.3, dmg: B.dmg * (T >= 1 ? 1.25 : 1), pierce: B.pierce + (T >= 3 ? 1 : 0), slow: 0, hit: new Set(), from: s.id };
+          this.shots.push(shot);
+          this.events.push({ e: 'shoot', s, shot });
+        } else if (s.cd < 0) s.cd = 0;
+      } else if (s.type === 'pamonha') {
+        s.cd -= dt;
+        if (s.cd <= 0) {
+          const P = STATS.pamonha;
+          s.cd = P.every * (T >= 2 ? 0.85 : 1);
+          for (let i = 0; i < 2; i++) { const golden = T >= 3 && i === 0 && this.rng.next() < 0.35; this.dropCube(s.x + 0.1 + i * 0.2, s.row, golden ? 50 : P.value, 'sweet', golden); }
+          this.events.push({ e: 'puff', s });
         }
       } else if (s.type === 'chiclete') {
         s.cd -= dt;
@@ -1409,10 +1511,12 @@ export class Battle {
       if (a.stun > 0) { a.stun -= dt; continue; }
       const base = ANTS[a.kind].speed * (a.angry ? 1.35 : 1);
       switch (a.state) {
-        case 'dig':
+        case 'dig': {
           a.x -= base * dt;
-          if (a.x <= -0.35) { a.state = 'emerge'; a.t = 0; a.x = -0.35; this.events.push({ e: 'emerge', a }); }
+          const up = a.kind === 'minhoca' ? a.hopFrom : -0.35;
+          if (a.x <= up) { a.state = 'emerge'; a.t = 0; a.x = up; this.events.push({ e: 'emerge', a }); if (a.kind === 'minhoca') this.events.push({ e: 'wormUp', a }); }
           break;
+        }
         case 'emerge':
           if (a.t > 0.9) { a.state = 'walk'; }
           break;
@@ -1472,6 +1576,17 @@ export class Battle {
             target.fromX = target.x; target.col -= 1; target.state = 'return'; target.retT = 0;
             a.pushCd = 2.4;
             this.events.push({ e: 'shove', a, s: target });
+            break;
+          }
+          if (target && a.kind === 'rinoceronte' && a.cap > 0 && a.pushCd <= 0 && target.state === 'idle') {
+            // chifrada: joga o doce duas casas para trás; doce pesado quebra o chifre
+            a.pushCd = 2.4;
+            if (this.weight(target) >= 3) { a.cap = 0; this.events.push({ e: 'hornBreak', a }); target.scared = 1.5; a.stun = 1; break; }
+            this.events.push({ e: 'horn', a, s: target });
+            if (target.type === 'bombom') { this.bombomBoom(target); break; }
+            const back = [STATS.rinoceronte.push, 1].find((k) => target.col - k >= 0 && !this.grid[target.row][target.col - k]);
+            if (back) { this.grid[target.row][target.col] = null; this.grid[target.row][target.col - back] = target; target.fromX = target.x; target.col -= back; target.state = 'return'; target.retT = 0; }
+            else { target.dizzy = 2.5; this.events.push({ e: 'dizzy', s: target }); }
             break;
           }
           if (target && a.kind === 'besouro' && a.cap > 0 && a.pushCd <= 0 && target.state === 'idle') {
@@ -1544,7 +1659,7 @@ export class Battle {
             const swim = this.isLiquid(a.row) ? STATS.swim : 1;
             const stick = a.sticky > 0 ? 1 - STATS.doceDeLeite.slow * (this.tier('doceDeLeite') >= 2 ? 1.2 : 1) : 1;
             const belt = this.isBelt(a.row) ? STATS.belt.speed : 1;
-            const robo = a.kind === 'robo' ? this.roboGo(a, dt) : 1;
+            const robo = a.kind === 'robo' ? this.roboGo(a, dt) : a.kind === 'minhoca' ? 0.45 : 1;
             const shade = belt * robo * (a.kind === 'sombra' && this.level.night && this.visible(a) ? 0.4 : 1) * (this.isIce(a.row) ? STATS.ice.speed : 1) * (a.kind === 'tatu' && a.rolling ? STATS.tatu.roll / ANTS.tatu.speed : 1) * ((a.hasteT ?? 0) > 0 ? 1.5 : 1);
             for (const g of this.goo) if (g.row === a.row && Math.abs(a.x - g.x) < 0.5 && a.kind !== 'tatu') { a.sticky = Math.max(a.sticky, 0.25); break; }
             a.x -= base * slowMul * scent * swim * Math.max(0.15, stick) * shade * dt;
@@ -1615,6 +1730,18 @@ export class Battle {
               break;
             }
           }
+          if (a.kind === 'morcego') {
+            a.pollenCd -= dt;
+            if (a.pollenCd <= 0) {
+              const M = STATS.morcego;
+              const hit = this.sweets.filter((o) => o.state === 'idle' && Math.abs(o.row - a.row) <= 1 && Math.abs(o.x - a.x) <= M.r);
+              if (hit.length) {
+                a.pollenCd = M.screech;
+                for (const o of hit) { o.dizzy = Math.max(o.dizzy, M.dizzy); this.events.push({ e: 'dizzy', s: o }); }
+                this.events.push({ e: 'screech', a, n: hit.length });
+              } else a.pollenCd = 0.4;
+            }
+          }
           if (a.kind === 'alada' && a.x < STATS.alada.land) { a.state = 'walk'; a.y = 0; this.events.push({ e: 'land', a }); break; }
           a.x -= ANTS[a.kind].speed * slowMul * dt;
           a.y = 1.0;
@@ -1674,7 +1801,7 @@ export class Battle {
           break;
         }
         case 'boss':
-          if (a.kind === 'lagarta') this.updateLagarta(a, dt); else if (a.kind === 'besourao') this.updateBesourao(a, dt); else if (a.kind === 'aranha') this.updateAranha(a, dt); else if (a.kind === 'barao') this.updateBarao(a, dt); else if (a.kind === 'escorpiao') this.updateEscorpiao(a, dt); else if (a.kind === 'centopeia') this.updateCentopeia(a, dt); else if (a.kind === 'rainha') this.updateRainha(a, dt); else if (a.kind === 'gafanhoto') this.updateGafanhoto(a, dt); else this.updateBoss(a, dt);
+          if (a.kind === 'lagarta') this.updateLagarta(a, dt); else if (a.kind === 'besourao') this.updateBesourao(a, dt); else if (a.kind === 'aranha') this.updateAranha(a, dt); else if (a.kind === 'barao') this.updateBarao(a, dt); else if (a.kind === 'escorpiao') this.updateEscorpiao(a, dt); else if (a.kind === 'centopeia') this.updateCentopeia(a, dt); else if (a.kind === 'rainha') this.updateRainha(a, dt); else if (a.kind === 'gafanhoto') this.updateGafanhoto(a, dt); else if (a.kind === 'toupeira') this.updateToupeira(a, dt); else this.updateBoss(a, dt);
           break;
       }
       if (a.state === 'walk' || a.state === 'dig') a.z += (a.row - a.z) * Math.min(1, dt * 3);
@@ -1869,6 +1996,56 @@ export class Battle {
   }
 
   /** Rainha Formiga: chama a guarda, dá ordens que apressam a corte e foge pelos túneis */
+  private updateToupeira(a: AntE, dt: number) {
+    const rows = this.level.rows;
+    const T = STATS.toupeira;
+    a.z += (a.row - a.z) * Math.min(1, dt * 3);
+    if ((a.tunT ?? 0) > 0) {
+      // cavando por baixo: sai em outra faixa, mais para a frente, e o teto desmorona em volta
+      a.tunT! -= dt;
+      if (a.tunT! <= 0) {
+        a.tunT = 0;
+        const from = a.row, fromX = a.x;
+        const opts = rows.filter((r) => r !== a.row);
+        a.row = opts.length ? opts[this.rng.int(opts.length)] : a.row; a.z = a.row;
+        let nx = Math.max(CAKE_X + 1.5, a.x - 1.4);
+        for (const sw of this.sweets) if (sw.row === a.row && sw.state === 'idle' && Math.abs(sw.x - nx) < 0.6) nx = sw.x + 0.7;
+        a.x = Math.min(8.6, nx);
+        this.events.push({ e: 'toupUp', a, from, fromX });
+        this.caveNow(a.angry ? 4 : 3, { x: a.x - 1, row: a.row });
+      }
+      return;
+    }
+    if (a.stun > 0) return;
+    if (!a.angry && a.hp < a.maxHp * 0.5) {
+      a.angry = true; this.events.push({ e: 'bossAngry', a });
+      for (const r of rows.filter((x) => x !== a.row).slice(0, 2)) this.spawnAnt('minhoca', r, SPAWN_X);
+    }
+    a.flyCd -= dt; a.summonCd -= dt;
+    if (a.summonCd <= 0) { a.summonCd = a.angry ? 10 : 14; this.spawnAnt(this.rng.next() < 0.5 ? 'minhoca' : 'morcego', rows[this.rng.int(rows.length)], SPAWN_X); }
+    if (a.flyCd <= 0 && !a.grab) {
+      a.flyCd = T.dig * (a.angry ? 0.7 : 1);
+      a.tunT = T.under;
+      this.events.push({ e: 'toupDig', a });
+      return;
+    }
+    if (a.grab) {
+      const sw = a.grab;
+      if (sw.state !== 'idle') { a.grab = null; return; }
+      sw.scared = 2;
+      a.capT += dt;
+      if (a.capT > 2.4) { this.events.push({ e: 'bossFlick', a, s: sw }); this.stats.lostSweets++; if (sw.type === 'bombom') this.bombomBoom(sw); else this.removeSweet(sw); a.grab = null; }
+      return;
+    }
+    for (const sw of this.sweets) if (sw.row === a.row && sw.state === 'idle' && a.x > sw.x && a.x - sw.x < 0.9 && SWEETS[sw.type].weight > 0) {
+      if (sw.type === 'quebraQueixo' && sw.cd <= 0) { sw.cd = STATS.quebraQueixo.cd; a.stun = 1.2; this.stats.jaws++; this.events.push({ e: 'jaw', s: sw, a }); return; }
+      if (this.weight(sw) >= 4) return;
+      a.grab = sw; a.capT = 0; return;
+    }
+    a.x -= ANTS.toupeira.speed * (a.angry ? 1.3 : 1) * (a.slow > 0 ? 0.6 : 1) * (a.sticky > 0 ? 0.5 : 1) * dt;
+    if (a.x <= CAKE_X + 0.3) { for (const sl of this.slices) sl.state = 'lost'; this.lose(); }
+  }
+
   private updateGafanhoto(a: AntE, dt: number) {
     const rows = this.level.rows;
     const G = STATS.gafanhoto;
@@ -2248,7 +2425,7 @@ export class Battle {
         }
         continue;
       }
-      sh.x += (sh.kind === 'coco' ? STATS.beijinho.shotSpeed : sh.kind === 'churro' ? STATS.churros.speed : sh.kind === 'ice' ? STATS.picole.speed : sh.kind === 'fire' ? STATS.balaPicante.speed : sh.kind === 'nut' ? STATS.camafeu.speed : sh.kind === 'gum' ? STATS.chiclete.speed : sh.kind === 'candy' ? STATS.confete.speed : STATS.cupcake.shotSpeed) * dt;
+      sh.x += (sh.kind === 'coco' ? STATS.beijinho.shotSpeed : sh.kind === 'churro' ? STATS.churros.speed : sh.kind === 'ice' ? STATS.picole.speed : sh.kind === 'fire' ? STATS.balaPicante.speed : sh.kind === 'nut' ? STATS.camafeu.speed : sh.kind === 'gum' ? STATS.chiclete.speed : sh.kind === 'candy' ? STATS.confete.speed : sh.kind === 'twist' ? STATS.balaDeCoco.speed : STATS.cupcake.shotSpeed) * dt;
       let gone = sh.x > EXIT_X + 0.4;
       // teias da Dona Aranha seguram os tiros retos
       for (const w of this.webs) {
@@ -2402,7 +2579,10 @@ export class Battle {
       o === 'cajus4' ? st.cajus >= 4 :
       o === 'bubbles6' ? st.bubbles >= 6 :
       o === 'boings8' ? st.mmBoings >= 8 :
-      o === 'pudins30' ? st.pudins >= 30 : false;
+      o === 'pudins30' ? st.pudins >= 30 :
+      o === 'shields5' ? st.shields >= 5 :
+      o === 'pamonhas3' ? st.pamonhas >= 3 :
+      o === 'jaws10' ? st.jaws >= 10 : false;
     const stars = this.state === 'won' ? 1 + (whole ? 1 : 0) + (obj ? 1 : 0) : 0;
     return { stars, whole, obj };
   }
