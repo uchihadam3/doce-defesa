@@ -35,6 +35,7 @@ export interface AntE {
   ballHits: number;
   back?: boolean; // voltou depois de levar um doce
   // chefe
+  back?: boolean; // voltou depois de levar um doce
   bossPhase: 'walk' | 'raise' | 'slam' | 'flick' | 'whistle' | 'stunned'; bossT: number; slamCd: number; whistleCd: number; angry: boolean; flickT: number; shield: boolean;
 }
 export interface ShotE { id: number; kind: 'sprinkle' | 'coco' | 'pop' | 'churro'; row: number; x: number; dmg: number; pierce: number; slow: number; hit: Set<number>; from: number; x0?: number; tx?: number; t?: number; dur?: number }
@@ -157,6 +158,8 @@ export class Battle {
     return (this.stepIndex + inner) / n;
   }
 
+  /** formigas que levaram um doce e vão voltar */
+  comeback: { kind: AntKind; row: number; at: number }[] = [];
   // ───────────── jogador ─────────────
   nibbles = 0;
   /** formigas que levaram um doce e vão voltar */
