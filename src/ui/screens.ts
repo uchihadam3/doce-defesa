@@ -98,6 +98,7 @@ const SHOP_ART: Partial<Record<ShopId, IconName>> = { auto: 'tongs', sugar1: 'ja
 const SAY_HI = ['Olá, querida! Tudo fresquinho hoje.', 'Entra, entra! Tem novidade no balcão.', 'Moedinha bem gasta é doce garantido!', 'Hoje eu caprichei, viu?'];
 const SAY_ORCHARD = ['Chegou fruta cristalizada do Pomar, fresquinha!', 'Lá no pomar até as laranjas brilham de açúcar, viu?', 'Cuidado com a Dona Lagarta: ela é gulosa que só!', 'Paçoca com Brigadeiro? Casamento de festa junina!'];
 const SAY_LAKE = ['Rosquinha boia na calda, viu? Doce não sabe nadar!', 'Dizem que tem um besouro capitão naquele lago...', 'Doce de leite grudento segura qualquer formiga!', 'Bombom surpresa: cuidado ao pegar, hein!'];
+const SAY_VILLAGE = ['Bueiro destampado é porta aberta para formiga!', 'Wafer pesadinho tampa qualquer bueiro, viu?', 'Biscoito da Sorte nunca diz a mesma coisa duas vezes.', 'A Madame Centopeia tem cem tênis... e nenhum par igual!'];
 const SAY_VOLCANO = ['Guarda-chuva de chocolate não derrete, pode confiar!', 'Quindim gosta de calor, viu? Deixa a bolha cair nele.', 'Cupim é guloso que só: proteja os doces da frente.', 'Dizem que o General Escorpião usa medalha até para dormir.'];
 const SAY_SNOW = ['Chocolate quente esquenta até coração de picolé!', 'Cuidado com a nevasca: doce congelado não trabalha.', 'Dizem que o Barão Gélido patina de cartola...', 'Casquinha boa tem bola de sobra para derrubar formiga.'];
 const SAY_NIGHT = ['De noite, vela acesa é melhor que lanterna!', 'Suspiro bem feito dá até sono, né?', 'Dizem que a Dona Aranha tricota de madrugada...', 'Estrela de açúcar enxerga no escuro, viu?'];
@@ -827,7 +828,7 @@ export class Screens {
     // poder e ferramenta da fase
     const pk: PowerKind | undefined = level.power;
     const perks = [
-      pk && (pk === 'tamandua' ? hasTamandua(save) : pk === 'colher' ? !!save.colher : pk === 'lua' ? !!save.lua : pk === 'sol' ? !!save.sol : pk === 'chuva' ? !!save.chuva : save.power) ? `<span class="perk power">${icon(POWER_INFO[pk].ic)}<span>Poder: ${POWER_INFO[pk].name}</span></span>` : '',
+      pk && (pk === 'tamandua' ? hasTamandua(save) : pk === 'colher' ? !!save.colher : pk === 'lua' ? !!save.lua : pk === 'sol' ? !!save.sol : pk === 'chuva' ? !!save.chuva : pk === 'trem' ? !!save.trem : save.power) ? `<span class="perk power">${icon(POWER_INFO[pk].ic)}<span>Poder: ${POWER_INFO[pk].name}</span></span>` : '',
       level.spatula ? `<span class="perk tool">${icon('spatula')}<span>Espátula liberada</span></span>` : '',
     ].join('');
     const pips = Array.from({ length: MAX }, () => '<i></i>').join('');
@@ -910,10 +911,11 @@ export class Screens {
     const night = (save.levels['3-6']?.stars ?? 0) > 0;
     const snow = (save.levels['4-6']?.stars ?? 0) > 0;
     const hot = (save.levels['5-6']?.stars ?? 0) > 0;
+    const town = (save.levels['6-6']?.stars ?? 0) > 0;
     const s = this.mount(
       'shop',
       `<div class="topbar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<div class="ttl"><span class="eyebrow">Armazém da</span><h1>Dona Cocada</h1></div><span class="spacer"></span><span class="pill coins-big">${icon('coin')}<b class="cn">${fmt(save.coins)}</b></span></div>
-      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(hot ? SAY_HI.concat(SAY_VOLCANO, SAY_VOLCANO) : snow ? SAY_HI.concat(SAY_SNOW, SAY_SNOW) : night ? SAY_HI.concat(SAY_NIGHT, SAY_NIGHT) : lake ? SAY_HI.concat(SAY_LAKE, SAY_LAKE) : orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
+      <div class="cocada-box"><div class="cocada" aria-hidden="true">${cocadaSVG()}</div><div class="bubble">${esc(pick(town ? SAY_HI.concat(SAY_VILLAGE, SAY_VILLAGE) : hot ? SAY_HI.concat(SAY_VOLCANO, SAY_VOLCANO) : snow ? SAY_HI.concat(SAY_SNOW, SAY_SNOW) : night ? SAY_HI.concat(SAY_NIGHT, SAY_NIGHT) : lake ? SAY_HI.concat(SAY_LAKE, SAY_LAKE) : orchard ? SAY_HI.concat(SAY_ORCHARD, SAY_ORCHARD) : SAY_HI))}</div></div>
       <div class="tabs" role="tablist">${TABS.map(([k, l, ic]) => `<button type="button" role="tab" class="tab${k === tab ? ' on' : ''}" data-a="tab" data-k="${k}" data-s="ui_tab">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
       <div class="items"></div>
       <div class="pg"></div>`,
@@ -1344,9 +1346,9 @@ export class Screens {
     return this.reveal(
       `power ${kind}`,
       `<div class="ribbon gold">Novo poder!</div>
-      <div class="hero art">${kind === 'tamandua' ? tamanduaSVG() : `<span class="big-ic">${icon(kind === 'colher' ? 'woodSpoon' : kind === 'lua' ? 'moon' : kind === 'sol' ? 'sun' : kind === 'chuva' ? 'raincloud' : 'sprinkles')}</span>`}</div>
+      <div class="hero art">${kind === 'tamandua' ? tamanduaSVG() : `<span class="big-ic">${icon(kind === 'colher' ? 'woodSpoon' : kind === 'lua' ? 'moon' : kind === 'sol' ? 'sun' : kind === 'chuva' ? 'raincloud' : kind === 'trem' ? 'train' : 'sprinkles')}</span>`}</div>
       <h2>${esc(p.name)}!</h2>
-      <p class="desc">${kind === 'tamandua' ? 'Um amigo comilão de formigas veio ajudar a proteger o bolo.' : kind === 'colher' ? 'A colher de pau da vovó! Uma batida na mesa e todos os bichos do chão ficam tontos.' : kind === 'lua' ? 'A Lua Cheia aparece, clareia o bosque inteiro e ofusca todos os bichos.' : kind === 'sol' ? 'O Sol de Verão aparece de óculos escuros: derrete o gelo, para a nevasca e deixa os bichos suando e lentos.' : kind === 'chuva' ? 'Uma nuvem cor-de-rosa chove groselha geladinha: esfria o vulcão, solta os doces grudados e deixa os bichos lentos.' : 'Uma nuvem de granulado que cai em cima das formigas.'}</p>
+      <p class="desc">${kind === 'tamandua' ? 'Um amigo comilão de formigas veio ajudar a proteger o bolo.' : kind === 'colher' ? 'A colher de pau da vovó! Uma batida na mesa e todos os bichos do chão ficam tontos.' : kind === 'lua' ? 'A Lua Cheia aparece, clareia o bosque inteiro e ofusca todos os bichos.' : kind === 'sol' ? 'O Sol de Verão aparece de óculos escuros: derrete o gelo, para a nevasca e deixa os bichos suando e lentos.' : kind === 'chuva' ? 'Uma nuvem cor-de-rosa chove groselha geladinha: esfria o vulcão, solta os doces grudados e deixa os bichos lentos.' : kind === 'trem' ? 'Piuí! O trenzinho de biscoito passa por uma faixa e atropela todos os bichos dela.' : 'Uma nuvem de granulado que cai em cima das formigas.'}</p>
       <div class="tip">${icon('bulb')}<p><b>Como usar</b>${esc(p.how)}</p></div>
       ${B('ok', 'Oba!', { cls: 'pink', attrs: 'data-focus' })}`,
       { sfx: 'unlock', party: true },
@@ -1648,6 +1650,33 @@ const DECOR6_PT =
   volcanoSVG(320, 150, 0.9) + chocRock(80, 330, 1) + chocRock(540, 560, 1) + chocRock(80, 1000, 1) + marshShroom(540, 820, 1) + marshShroom(70, 650, 0.9) + marshShroom(540, 300, 0.9) +
   emberDots([[120, 80, 3], [520, 90, 2.6], [300, 420, 2.4], [80, 470, 2.6], [540, 700, 2.2], [300, 880, 2.4], [480, 1040, 2.2]]);
 
+// ── Mundo 7 · Vila dos Biscoitos ──
+const MAP7_LS: [number, number][] = [[100, 400], [250, 300], [405, 390], [565, 280], [725, 360], [890, 220]];
+const MAP7_PT: [number, number][] = [[210, 950], [420, 810], [200, 660], [410, 510], [200, 360], [390, 190]];
+function cookieSVG(cls: string, w: number, h: number, nodes: [number, number][], decor: string): string {
+  const d = smooth([ext(nodes[0], nodes[1], 0.55), ...nodes, ext(nodes[nodes.length - 1], nodes[nodes.length - 2], 0.45)]);
+  const P = (stroke: string, width: number, extra = '', cap = 'round') => `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linecap="${cap}" stroke-linejoin="round" ${extra}/>`;
+  return `<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
+    ${decor}
+    ${P('rgba(60,40,10,.25)', 100, 'transform="translate(0 12)"')}
+    ${P('#a8703a', 98)}
+    ${P('#e8b870', 86)}
+    ${P('#c88a4a', 44, 'stroke-dasharray="40 46"', 'butt')}
+    ${P('#fff4dc', 6, 'stroke-dasharray="0 22" opacity=".9"')}
+  </svg>`;
+}
+const gingerHouse = (x: number, y: number, s: number, roof: string) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-40" y="-40" width="80" height="60" rx="6" fill="#c8803a" stroke="#7a4a1a" stroke-width="3"/><path d="M-52 -36L0 -86l52 50z" fill="${roof}" stroke="#7a4a1a" stroke-width="3" stroke-linejoin="round"/>${[-36, -24, -12, 0, 12, 24, 36].map((dx) => `<circle cx="${dx}" cy="-36" r="5" fill="#fff"/>`).join('')}<rect x="-10" y="-8" width="20" height="28" rx="8" fill="#7a4a1a"/><rect x="-32" y="-26" width="14" height="14" rx="3" fill="#fff4c0"/><rect x="18" y="-26" width="14" height="14" rx="3" fill="#fff4c0"/>${['#ff4f8a', '#4fc8ff', '#ffd84d', '#8fe388'].map((c, i) => `<circle cx="${-30 + i * 20}" cy="14" r="4" fill="${c}"/>`).join('')}</g>`;
+const lollyTree = (x: number, y: number, s: number, c: string) => `<g transform="translate(${x} ${y}) scale(${s})"><rect x="-3" y="-10" width="6" height="56" rx="3" fill="#fff4ea" stroke="#d8c0a8" stroke-width="2"/><circle cy="-30" r="28" fill="${c}" stroke="rgba(60,20,40,.35)" stroke-width="3"/><circle cy="-30" r="18" fill="none" stroke="#fff" stroke-width="4"/><circle cy="-30" r="8" fill="none" stroke="#fff" stroke-width="4"/></g>`;
+const caneLamp = (x: number, y: number, s: number) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 40V-30a14 14 0 0 1 28 0" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M0 40V-30a14 14 0 0 1 28 0" fill="none" stroke="#e8203a" stroke-width="9" stroke-dasharray="7 7" stroke-linecap="round"/><circle cx="28" cy="-22" r="8" fill="#fff0a0"/></g>`;
+const DECOR7_LS =
+  gingerHouse(160, 170, 1, '#ffffff') + gingerHouse(520, 130, 0.9, '#ffc8dc') + gingerHouse(960, 420, 0.95, '#c8f0ff') + gingerHouse(640, 470, 0.8, '#fff0a0') +
+  lollyTree(60, 250, 1, '#ff6f9a') + lollyTree(340, 480, 0.9, '#8fe388') + lollyTree(780, 120, 0.9, '#b48cff') + lollyTree(1010, 230, 0.8, '#ffd84d') +
+  caneLamp(460, 450, 1) + caneLamp(840, 470, 0.9) + caneLamp(320, 110, 0.9);
+const DECOR7_PT =
+  gingerHouse(110, 260, 0.9, '#ffffff') + gingerHouse(510, 600, 0.85, '#ffc8dc') + gingerHouse(110, 1000, 0.8, '#c8f0ff') +
+  lollyTree(540, 280, 0.9, '#ff6f9a') + lollyTree(60, 560, 0.85, '#8fe388') + lollyTree(540, 980, 0.8, '#b48cff') +
+  caneLamp(320, 420, 0.9) + caneLamp(80, 760, 0.85) + caneLamp(530, 760, 0.85);
+
 interface WorldArt {
   ls: [number, number][];
   pt: [number, number][];
@@ -1683,6 +1712,11 @@ const WORLD_ART: Record<number, WorldArt> = {
     ls: MAP6_LS, pt: MAP6_PT, decorLs: DECOR6_LS, decorPt: DECOR6_PT, path: lavaSVG,
     boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug scorp">${icon('scorpion')}</span><span class="fly">${icon('volcano')}</span>`,
     sky: '<div class="sun dusk volcano" aria-hidden="true"></div><div class="sparks" aria-hidden="true"></div>',
+  },
+  7: {
+    ls: MAP7_LS, pt: MAP7_PT, decorLs: DECOR7_LS, decorPt: DECOR7_PT, path: cookieSVG,
+    boss: `<span class="crown">${icon('crown')}</span><span class="spoon bug centi">${icon('centipede')}</span><span class="fly">${icon('train')}</span>`,
+    sky: '<div class="sun" aria-hidden="true"></div>',
   },
 };
 

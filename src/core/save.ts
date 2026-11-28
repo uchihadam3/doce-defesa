@@ -27,6 +27,7 @@ export interface SaveData {
   lua?: boolean; // poder do Mundo 4
   sol?: boolean; // poder do Mundo 5
   chuva?: boolean; // poder do Mundo 6
+  trem?: boolean; // poder do Mundo 7
   flags: Record<string, boolean>; // cenas vistas, dicas etc.
   loadout: SweetId[];
 }

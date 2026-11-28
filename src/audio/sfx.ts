@@ -2250,4 +2250,139 @@ export const SFX: Record<SfxId, SfxDef> = {
       return done(warm(o, 4400));
     },
   },
+  // ───────────────────────────── World 7 — "Vila dos Biscoitos" (sunny village) ─────────────────────────────
+  // Crunchy and cheerful: woodblock, marimba, little whistles and cookie crunches.
+
+  disc_throw: {
+    gain: 0.34, vary: 0.06, variants: 2, limit: 4, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.4);
+      // a little "fwip" of a spinning cookie
+      noise(o, 0, 0.25, E.hump(0.25, 0.2), { type: 'bp', f: glide(700, 1500, 0.25), q: 1.2, gain: 0.55, color: 'pink' });
+      tone(o, 0, 0.06, settle(500, 300, 0.02), E.perc(0.001, 0.03), { gain: 0.3 });
+      return done(warm(o, 4000));
+    },
+  },
+  disc_whoosh: {
+    gain: 0.26, vary: 0.06, variants: 1, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.35);
+      noise(o, 0, 0.3, E.hump(0.3, 0.5), { type: 'bp', f: glide(1500, 700, 0.3), q: 1.4, gain: 0.5, color: 'pink' });
+      return done(warm(o, 3600));
+    },
+  },
+  hole_pop: {
+    gain: 0.4, vary: 0.06, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // the manhole lid lifts: a hollow "tunk" + a dirt puff + a cheeky squeak
+      tone(o, 0, 0.12, settle(260, 180, 0.03), E.perc(0.002, 0.06), { h: [1, 0.5, 0.25], gain: 0.55 });
+      noise(o, 0.02, 0.2, E.perc(0.005, 0.08), { type: 'lp', f: 900, gain: 0.4, color: 'brown' });
+      tone(o, 0.16, 0.12, glide(700, 1100, 0.1), E.hump(0.12, 0.3), { wave: 'tri', lp: 2000, gain: 0.2 });
+      return done(warm(o, 3600));
+    },
+  },
+  hole_clang: {
+    gain: 0.42, vary: 0.05, variants: 2, limit: 3, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.7);
+      // "BONK!" — the ant bumps its head on the wafer lid: a woody knock and a dazed wobble
+      tone(o, 0, 0.1, settle(420, 300, 0.02), E.perc(0.001, 0.05), { h: [1, 0.6, 0.3], gain: 0.6 });
+      noise(o, 0, 0.05, E.perc(0.001, 0.015), { type: 'bp', f: 1200, q: 1.5, gain: 0.4 });
+      tone(o, 0.12, 0.45, (t) => 520 * (1 + 0.08 * Math.sin(2 * Math.PI * 9 * t)), E.hump(0.45, 0.2), { wave: 'tri', lp: 1600, gain: 0.18 });
+      return done(warm(o, 3800));
+    },
+  },
+  swallow: {
+    gain: 0.4, vary: 0.05, variants: 1, limit: 2, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.9);
+      // "shluuurp" down the drain
+      noise(o, 0, 0.7, E.hump(0.7, 0.3), { type: 'bp', f: glide(1200, 250, 0.7), q: 2.2, gain: 0.6, color: 'pink' });
+      tone(o, 0, 0.7, glide(600, 120, 0.7), E.hump(0.7, 0.3), { wave: 'tri', lp: 1200, gain: 0.25 });
+      return done(warm(o, 3400));
+    },
+  },
+  fortune: {
+    gain: 0.4, vary: 0.04, variants: 2, limit: 2, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(1.0);
+      // a crack of the cookie and a little marimba "ta-da"
+      grains(o, 0, 0.08, 6, 0.4, 900, 2400, 1.5);
+      for (const [t, m] of [[0.1, 72], [0.2, 76], [0.3, 79], [0.45, 84]] as [number, number][]) note(o, t, 'marimba', m, 0.32);
+      return done(warm(o, 4200));
+    },
+  },
+  chomp: {
+    gain: 0.45, vary: 0.06, variants: 2, limit: 3, rev: 0.1, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // a big crunchy "NHAC!"
+      tone(o, 0, 0.08, settle(300, 160, 0.02), E.perc(0.001, 0.04), { gain: 0.6 });
+      grains(o, 0.01, 0.15, 10, 0.55, 600, 2000, 1.5);
+      noise(o, 0, 0.06, E.perc(0.001, 0.02), { type: 'bp', f: 900, q: 1, gain: 0.4 });
+      return done(warm(o, 3400));
+    },
+  },
+  lady_flutter: {
+    gain: 0.3, vary: 0.06, variants: 2, limit: 2, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // the shell clicks open and tiny wings buzz
+      tone(o, 0, 0.05, settle(900, 700, 0.01), E.perc(0.001, 0.02), { gain: 0.3 });
+      for (let k = 0; k < 14; k++) noise(o, 0.04 + k * 0.03, 0.025, E.hump(0.025, 0.4), { type: 'bp', f: 600, q: 1, gain: 0.35, color: 'pink' });
+      return done(warm(o, 3400));
+    },
+  },
+  shell_hide: {
+    gain: 0.34, vary: 0.06, variants: 1, limit: 2, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.4);
+      // a quick "fwup" into the shell and a hollow tok
+      tone(o, 0, 0.15, glide(500, 220, 0.15), E.hump(0.15, 0.3), { wave: 'tri', lp: 1400, gain: 0.35 });
+      tone(o, 0.12, 0.08, settle(380, 300, 0.02), E.perc(0.001, 0.04), { h: [1, 0.5], gain: 0.4 });
+      return done(warm(o, 3600));
+    },
+  },
+  stomp: {
+    gain: 0.5, vary: 0.04, variants: 2, limit: 2, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.9);
+      // a hundred sneakers stamp at once: thuddy rumble + squeaks
+      for (let k = 0; k < 6; k++) tone(o, k * 0.025, 0.2, settle(120, 60, 0.04), E.perc(0.002, 0.1), { gain: 0.35 });
+      noise(o, 0, 0.4, E.perc(0.005, 0.15), { type: 'lp', f: 400, gain: 0.6, color: 'brown' });
+      for (let k = 0; k < 3; k++) tone(o, 0.15 + k * 0.08, 0.06, glide(1200, 1500, 0.05), E.hump(0.06, 0.4), { wave: 'tri', lp: 2200, gain: 0.12 });
+      return done(warm(o, 3000));
+    },
+  },
+  wall_build: {
+    gain: 0.36, vary: 0.04, variants: 1, limit: 2, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.8);
+      // tap-tap-tap of the trowel and bricks stacking
+      for (let k = 0; k < 4; k++) { tone(o, k * 0.14, 0.06, settle(700, 500, 0.01), E.perc(0.001, 0.02), { h: [1, 0.4], gain: 0.35 }); note(o, k * 0.14 + 0.05, 'marimba', 60 + k * 2, 0.2); }
+      return done(warm(o, 3800));
+    },
+  },
+  centopeia_laugh: {
+    gain: 0.45, vary: 0.04, variants: 1, limit: 1, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(1.3);
+      // a posh "oh-ho-ho-hooo!"
+      for (let k = 0; k < 4; k++) voice(o, k * 0.2, k === 3 ? 0.45 : 0.13, (t) => (380 - k * 25) * (1 + 0.06 * Math.sin(2 * Math.PI * 6 * t)), E.hump(k === 3 ? 0.45 : 0.13, 0.3, 1), VOW.o, { gain: 0.55, breath: 0.15 });
+      return done(warm(o, 3800));
+    },
+  },
+  train_power: {
+    heavy: true, gain: 0.5, rev: 0.35, limit: 1, lazy: true,
+    render: () => {
+      const o = buf(2.6);
+      // "piuí!" then chugga-chugga across the lane and a happy chord
+      for (const [t, f] of [[0, 880], [0.35, 1046]] as [number, number][]) tone(o, t, 0.3, (x) => f * (1 + 0.01 * Math.sin(2 * Math.PI * 6 * x)), E.hump(0.3, 0.2), { h: [1, 0.5, 0.3], lp: 2400, gain: 0.25 });
+      for (let k = 0; k < 14; k++) noise(o, 0.7 + k * 0.11, 0.08, E.perc(0.003, 0.05), { type: 'bp', f: k % 2 ? 500 : 800, q: 1, gain: 0.4, color: 'pink' });
+      for (const m of [60, 64, 67, 72]) held(o, 1.4, 'strings', m, 0.22, 1.0, 0.6);
+      note(o, 1.4, 'marimba', 84, 0.3); note(o, 1.55, 'marimba', 88, 0.3);
+      return done(warm(o, 3800));
+    },
+  },
 };

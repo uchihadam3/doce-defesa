@@ -918,3 +918,16 @@
 .node.boss .spoon.bug.scorp { animation: scorp-tail 2s ease-in-out infinite; transform-origin: 30% 80%; }
 @keyframes scorp-tail { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg) translateX(.08em); } }
 @media (prefers-reduced-motion: reduce) { .sparks, .node.boss .spoon.bug.scorp { animation: none; } }
+
+/* ═══════════════════ Mundo 7 · Vila dos Biscoitos (manhã ensolarada) ═══════════════════ */
+.map[data-world="7"] { background: radial-gradient(ellipse at 80% -10%, rgba(255, 255, 230, .7), rgba(255, 255, 230, 0) 55%), linear-gradient(#8ad0ff, #c8ecff 45%, #d8f0b8 70%, #a8d878); }
+.map[data-world="7"] .wname .ribbon { background: linear-gradient(#e8b870, #a8703a); text-shadow: 0 .08em 0 #5a3410; filter: drop-shadow(0 .2em 0 #5a3410); }
+.map[data-world="7"] .node:not(.won):not(.locked):not(.boss) .disc { background: radial-gradient(circle at 38% 30%, #fff4dc, #e8b870 45%, #b8783a); box-shadow: 0 .32em 0 #7a4a1a, 0 .55em .8em rgba(40, 30, 10, .35), inset 0 -.3em 0 rgba(0, 0, 0, .1), inset 0 0 0 .22em rgba(255, 255, 255, .55); }
+.map[data-world="7"] .node:not(.won):not(.locked):not(.boss) .disc b { text-shadow: 0 .07em 0 #7a4a1a; }
+.map[data-world="7"] .node.boss:not(.won):not(.locked) .disc { background: radial-gradient(circle at 38% 30%, #f0ffe0, #8ad86a 45%, #3a8a3a); box-shadow: 0 .36em 0 #1a4a1a, 0 .6em .9em rgba(20, 40, 10, .4), inset 0 0 0 .25em rgba(255, 255, 255, .5); }
+.map[data-world="7"] .node.boss:not(.won):not(.locked) .disc b { text-shadow: 0 .07em 0 #1a4a1a; }
+.map[data-world="7"] .dot.on { background: #c8803a; }
+.map[data-world="7"] .node .nm { color: #4a2a0a; text-shadow: 0 .06em 0 rgba(255, 255, 255, .8); }
+.node.boss .spoon.bug.centi { animation: centi-walk 1.6s ease-in-out infinite; }
+@keyframes centi-walk { 0%, 100% { transform: translateX(0) rotate(-3deg); } 50% { transform: translateX(.15em) rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) { .node.boss .spoon.bug.centi { animation: none; } }

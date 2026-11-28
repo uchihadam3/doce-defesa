@@ -52,8 +52,8 @@ export class BattleScene {
     const save = h.save;
     const tiers: Partial<Record<SweetId, Tier>> = {};
     for (const id of Object.keys(SWEETS) as SweetId[]) tiers[id] = (save.shop[`tier:${id}`] ?? 0) as Tier;
-    const powerKind = level.power === 'tamandua' && save.tamandua ? 'tamandua' : level.power === 'colher' && save.colher ? 'colher' : level.power === 'lua' && save.lua ? 'lua' : level.power === 'sol' && save.sol ? 'sol' : level.power === 'chuva' && save.chuva ? 'chuva' : 'granulado';
-    const hasPower = powerKind === 'tamandua' ? !!save.tamandua : powerKind === 'colher' ? !!save.colher : powerKind === 'lua' ? !!save.lua : powerKind === 'sol' ? !!save.sol : powerKind === 'chuva' ? !!save.chuva : save.power;
+    const powerKind = level.power === 'tamandua' && save.tamandua ? 'tamandua' : level.power === 'colher' && save.colher ? 'colher' : level.power === 'lua' && save.lua ? 'lua' : level.power === 'sol' && save.sol ? 'sol' : level.power === 'chuva' && save.chuva ? 'chuva' : level.power === 'trem' && save.trem ? 'trem' : 'granulado';
+    const hasPower = powerKind === 'tamandua' ? !!save.tamandua : powerKind === 'colher' ? !!save.colher : powerKind === 'lua' ? !!save.lua : powerKind === 'sol' ? !!save.sol : powerKind === 'chuva' ? !!save.chuva : powerKind === 'trem' ? !!save.trem : save.power;
     const power = !hasPower ? 0 : save.shop.power2 ? 3 : save.shop.power1 ? 2 : 1;
     this.b = new Battle({
       level, loadout, tiers, auto: !!save.shop.auto, startBonus: (save.shop.sugar1 ? 25 : 0) + (save.shop.sugar2 ? 25 : 0), power: power as 0 | 1 | 2 | 3, powerKind,
@@ -73,7 +73,7 @@ export class BattleScene {
       if (!this.b.powerReady()) { audio.sfx('ui_deny'); return; }
       // a Colher de Pau não precisa de mira: bate no meio da barra e atordoa todo mundo
       if (this.b.powerKind === 'colher' || this.b.powerKind === 'lua' || this.b.powerKind === 'sol' || this.b.powerKind === 'chuva') { this.hud.select(null); this.setSpatula(false); this.b.usePower(2, 4); return; }
-      this.aiming = !this.aiming; this.hud.powerEl.classList.toggle('aim', this.aiming); this.hud.select(null); this.setSpatula(false); audio.sfx('ui_click'); if (this.aiming) this.hud.toast(this.b.powerKind === 'tamandua' ? 'Toque na <b>faixa</b> que o Tamanduá deve lamber.' : 'Toque no tabuleiro onde a <b>Chuva de Granulado</b> deve cair.', '#ffd36b', 3);
+      this.aiming = !this.aiming; this.hud.powerEl.classList.toggle('aim', this.aiming); this.hud.select(null); this.setSpatula(false); audio.sfx('ui_click'); if (this.aiming) this.hud.toast(this.b.powerKind === 'tamandua' ? 'Toque na <b>faixa</b> que o Tamanduá deve lamber.' : this.b.powerKind === 'trem' ? 'Toque na <b>faixa</b> por onde o Trem de Biscoito vai passar.' : 'Toque no tabuleiro onde a <b>Chuva de Granulado</b> deve cair.', '#ffd36b', 3);
     };
     this.hud.onSpatula = () => { if (this.paused || this.ended) return; if (this.b.spatulaCd > 0) { audio.sfx('ui_deny'); this.hud.toast('A Espátula ainda está esfriando.', '#ffd36b', 1.6); return; } this.setSpatula(!this.spat); audio.sfx('ui_click'); };
     this.hud.onCardDown = (id, e) => this.cardDown(id, e);
@@ -82,7 +82,7 @@ export class BattleScene {
     this.bindInput();
     this.tut = h.settings.hints ? new Tutor(this) : null;
     stage.camMode = 'battle';
-    audio.music((level.world >= 6 ? (level.boss ? 'boss6' : 'battle6') : level.world >= 5 ? (level.boss ? 'boss5' : 'battle5') : level.world >= 4 ? (level.boss ? 'boss4' : 'battle4') : level.world >= 3 ? (level.boss ? 'boss3' : 'battle3') : level.world >= 2 ? (level.boss ? 'boss2' : 'battle2') : level.boss ? 'boss1' : 'battle1') as never);
+    audio.music((level.world >= 7 ? (level.boss ? 'boss7' : 'battle7') : level.world >= 6 ? (level.boss ? 'boss6' : 'battle6') : level.world >= 5 ? (level.boss ? 'boss5' : 'battle5') : level.world >= 4 ? (level.boss ? 'boss4' : 'battle4') : level.world >= 3 ? (level.boss ? 'boss3' : 'battle3') : level.world >= 2 ? (level.boss ? 'boss2' : 'battle2') : level.boss ? 'boss1' : 'battle1') as never);
     audio.intensity(0);
     if (cp) this.hud.banner('De volta!', `Voltando do passo ${level.steps[cp.step]?.name ?? ''}`);
     else this.hud.banner(`${level.world}-${level.index}`, level.name);
@@ -170,7 +170,7 @@ export class BattleScene {
       hv.visible = true;
       hv.position.set(cell.col - 4, 0.06, cell.row - 2);
       const mat = hv.material as THREE.MeshBasicMaterial;
-      if (this.aiming && this.b.powerKind === 'tamandua') { mat.color.set(0x8fe388); hv.position.x = 0; hv.scale.set(9.4, 0.05, 0.94); }
+      if (this.aiming && (this.b.powerKind === 'tamandua' || this.b.powerKind === 'trem')) { mat.color.set(0x8fe388); hv.position.x = 0; hv.scale.set(9.4, 0.05, 0.94); }
       else if (this.aiming) { mat.color.set(0xffd36b); hv.scale.set(2.9, 0.05, 2.9); }
       else if (this.spat) {
         hv.scale.set(0.94, 0.05, 0.94);
@@ -340,11 +340,11 @@ export class BattleScene {
         case 'sliceStolen': this.hud.toast('<b>Roubaram uma fatia do bolo!</b> Pegue de volta antes que saia da mesa.', '#ff8fb3', 3.5); break;
         case 'sliceRescued': this.hud.toast('<b>Fatia resgatada!</b>', '#8fe3b0', 2); break;
         case 'sliceLost': this.hud.toast(`Uma fatia foi embora… Restam ${b.slicesLeft()}.`, '#ff8fb3', 3); break;
-        case 'powerReady': this.hud.toast(b.powerKind === 'tamandua' ? 'O <b>Tamanduá</b> está com fome! Toque no botão redondo.' : b.powerKind === 'colher' ? 'A <b>Colher de Pau</b> da vovó está pronta! Toque no botão redondo.' : b.powerKind === 'lua' ? 'A <b>Lua Cheia</b> está pronta! Toque no botão redondo.' : b.powerKind === 'sol' ? 'O <b>Sol de Verão</b> está pronto! Toque no botão redondo.' : b.powerKind === 'chuva' ? 'A <b>Chuva de Groselha</b> está pronta! Toque no botão redondo.' : '<b>Chuva de Granulado</b> pronta! Toque no botão redondo.', '#ffd36b', 3); break;
+        case 'powerReady': this.hud.toast(b.powerKind === 'tamandua' ? 'O <b>Tamanduá</b> está com fome! Toque no botão redondo.' : b.powerKind === 'colher' ? 'A <b>Colher de Pau</b> da vovó está pronta! Toque no botão redondo.' : b.powerKind === 'lua' ? 'A <b>Lua Cheia</b> está pronta! Toque no botão redondo.' : b.powerKind === 'sol' ? 'O <b>Sol de Verão</b> está pronto! Toque no botão redondo.' : b.powerKind === 'chuva' ? 'A <b>Chuva de Groselha</b> está pronta! Toque no botão redondo.' : b.powerKind === 'trem' ? 'O <b>Trem de Biscoito</b> está chegando! Toque no botão redondo e escolha a faixa.' : '<b>Chuva de Granulado</b> pronta! Toque no botão redondo.', '#ffd36b', 3); break;
         // ── Mundo 3 ──
         case 'snuff': this.first('snuff', 'A <b>Mariposa</b> apagou uma vela! Derrube-as antes que cheguem na luz.', '#ff8fb3'); break;
         case 'webbed': this.first('webbed', 'A <b>Aranhinha</b> enrolou um doce na teia: ele fica parado um tempinho.', '#ff8fb3'); break;
-        case 'webWall': this.first('webw', 'A <b>Dona Aranha</b> teceu uma teia: ela segura os tiros retos. A Bala Estrela passa por cima!', '#ffd36b'); break;
+        case 'webWall': if (b.level.world === 7) this.first('wall7', 'A <b>Pedreira</b> levantou um muro de biscoito: o disco do Gengibre e a pipoca passam por cima.', '#ffd36b'); else this.first('webw', 'A <b>Dona Aranha</b> teceu uma teia: ela segura os tiros retos. A Bala Estrela passa por cima!', '#ffd36b'); break;
         case 'moonOff': this.hud.toast('<b>A Dona Aranha apagou a lua!</b> Agora só as velas iluminam.', '#c8a8ff', 3.5); break;
         case 'moon': if (ev.on) this.first('moon', 'A <b>lua</b> saiu de trás das nuvens: dá para ver tudo por um tempinho!', '#c8d8ff'); break;
         case 'yawn': this.first('yawn', 'O <b>Suspiro</b> bocejou e as formigas em volta cochilaram.', '#c8b8ff'); break;
@@ -357,6 +357,15 @@ export class BattleScene {
         case 'cannon': this.first('cannon', 'O <b>Capitão</b> atira balas de chocolate: o doce fica tonto e vai para trás.', '#ff8fb3'); break;
         case 'ram': this.first('ram', 'O barco empurra o que estiver na frente. Doces pesados seguram mais!', '#ffd36b'); break;
         case 'sink': this.hud.toast('<b>O barco afundou!</b> Ele vai voltar a pé, mais rápido e sem a casca do barco.', '#c8a8ff', 3.5); break;
+        // ── Mundo 7 ──
+        case 'holeEmerge': this.first('hole', 'Uma formiga saiu do <b>bueiro</b>! Um doce pesado em cima (como o <b>Wafer</b>) tampa a saída.', '#e8b870'); break;
+        case 'swallow': this.first('swallow', 'O doce leve em cima do bueiro foi <b>puxado para baixo</b>! Use doces pesados nos bueiros.', '#ff8fb3'); break;
+        case 'sealed': this.first('sealed', '<b>Bonk!</b> O Wafer tampou o bueiro e a formiga teve que voltar.', '#8fe3b0'); break;
+        case 'fortune': this.first('fortune', ev.kind === 'sugar' ? 'O <b>Biscoito da Sorte</b> deu açúcar!' : ev.kind === 'stars' ? 'O <b>Biscoito da Sorte</b> soltou estrelinhas na faixa!' : 'O <b>Biscoito da Sorte</b> apressou os doces em volta!', '#ffd36b'); break;
+        case 'chomp': this.first('chomp', '<b>Nhac!</b> O Macaron mordeu quem chegou perto.', '#ffb8d0'); break;
+        case 'shell': this.first('shell', 'O <b>Caracol</b> se escondeu na concha: espere ele sair ou use explosões.', '#ff8fb3'); break;
+        case 'stomp': this.first('stomp', 'A <b>Madame Centopeia</b> pisou forte: os doces perto ficaram tontos e foram para trás!', '#ff8fb3'); break;
+        case 'trem': this.hud.toast('<b>Piuí!</b> O Trem de Biscoito atropelou a faixa!', '#ffd36b', 2.5); break;
         // ── Mundo 6 ──
         case 'eruptWarn': this.first('erupt', '<b>O vulcão vai cuspir caramelo!</b> Onde tem o X vai cair uma bolha: doce atingido gruda um tempinho.', '#ffb84a'); break;
         case 'erupt': if (ev.blocked) this.first('block', 'O <b>Guarda-Chuva</b> segurou a bolha de caramelo!', '#ff9ab8'); break;
@@ -471,6 +480,19 @@ class Tutor {
     if (lv === '4-2') this.once('estrela', () => hud.toast('A <b>Bala Estrela</b> enxerga no escuro e acende uma luzinha onde a estrela cai.', '#ffd36b', 5));
     if (lv === '4-3') this.once('pirulito', () => hud.toast('O <b>Pirulito Hipnótico</b> faz as formigas da frente andarem para trás (se tiver luz para elas verem).', '#ff9ad8', 6));
     if (lv === '4-4') this.once('suspiro', () => hud.toast('O <b>Suspiro</b> boceja e faz dormir quem está perto, até no escuro. E a <b>Lua Cheia</b> ilumina tudo!', '#c8b8ff', 6));
+    if (lv === '7-1') {
+      const card = b.cards.find((c) => c.id === 'wafer');
+      const hs = b.level.holes ?? [];
+      const free = hs.find(([r, c]) => !b.grid[r][c]);
+      if (card && free && b.sugar >= card.cost && card.cd <= 0 && b.stats.sealed === 0) {
+        if (hud.selected !== 'wafer') { const p = this.card('wafer'); if (p) hint = ['O Wafer é pesado: tampa bueiros', p.x, p.y]; }
+        else { const p = this.at(free[0], free[1]); hint = ['Ponha em cima do bueiro', p.x, p.y]; }
+      }
+      this.once('holes', () => hud.toast('Na vila tem <b>bueiros</b>: formigas saem por eles no meio do caminho! Tampe com doces pesados.', '#e8b870', 6));
+    }
+    if (lv === '7-2') this.once('gengibre', () => hud.toast('O <b>Boneco de Gengibre</b> joga um disco que vai e volta, acertando todo mundo duas vezes.', '#e8b870', 5));
+    if (lv === '7-3') this.once('biscoitoSorte', () => hud.toast('O <b>Biscoito da Sorte</b> se abre de vez em quando com uma surpresa: açúcar, estrelinhas ou pressa!', '#ffd36b', 6));
+    if (lv === '7-4') this.once('macaron', () => hud.toast('O <b>Macaron</b> morde forte quem chega bem perto. E chegou o <b>Trem de Biscoito</b>!', '#ffb8d0', 6));
     if (lv === '6-1') {
       const card = b.cards.find((c) => c.id === 'guardaChuva');
       if (card && !b.sweets.some((x) => x.type === 'guardaChuva') && b.sugar >= card.cost && card.cd <= 0) {

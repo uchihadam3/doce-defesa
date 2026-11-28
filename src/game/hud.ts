@@ -54,6 +54,8 @@ const CSS = `
 .hud .power.tam b::before{background:repeating-conic-gradient(#c88a5a 0 10deg,#e8b88a 10deg 20deg);opacity:.25}
 .hud .power.spoon b{background:radial-gradient(circle at 35% 30%,#fff 0,#fbe8d0 30%,#d8a46a 75%);color:#5a2a0e}
 .hud .power.moon b{background:radial-gradient(circle at 35% 30%,#fff 0,#fff6d8 30%,#b8a8ff 75%);color:#2a1a5a}
+.hud .power.train b{background:radial-gradient(circle at 35% 30%,#fff 0,#ffe0b0 30%,#c8803a 75%);color:#4a2008}
+.hud .power.train b::before{background:repeating-linear-gradient(90deg,#8a5230 0 5px,transparent 5px 11px);opacity:.25}
 .hud .power.rain b{background:radial-gradient(circle at 35% 30%,#fff 0,#ffd8e8 30%,#e8508a 75%);color:#5a0a2a}
 .hud .power.rain b::before{background:repeating-linear-gradient(105deg,#ff5a8a 0 3px,transparent 3px 12px);opacity:.3}
 .hud .power.sun b{background:radial-gradient(circle at 35% 30%,#fff 0,#fff3b0 30%,#ffa82a 75%);color:#6a2a00}
@@ -157,6 +159,7 @@ export class Hud {
     sp.hidden = !b.level.spatula;
     this.ovenEl.appendChild(sp);
     this.spatulaEl = sp;
+    if (b.powerKind === 'trem') { this.powerEl.classList.add('train'); (this.powerEl.querySelector('b') as HTMLElement).innerHTML = 'Trem de Biscoito!'; this.powerEl.setAttribute('aria-label', 'Trem de Biscoito'); }
     if (b.powerKind === 'chuva') { this.powerEl.classList.add('rain'); (this.powerEl.querySelector('b') as HTMLElement).innerHTML = 'Chuva de Groselha!'; this.powerEl.setAttribute('aria-label', 'Chuva de Groselha'); }
     if (b.powerKind === 'sol') { this.powerEl.classList.add('sun'); (this.powerEl.querySelector('b') as HTMLElement).innerHTML = 'Sol de Verão!'; this.powerEl.setAttribute('aria-label', 'Sol de Verão'); }
     if (b.powerKind === 'lua') { this.powerEl.classList.add('moon'); (this.powerEl.querySelector('b') as HTMLElement).innerHTML = 'Lua Cheia!'; this.powerEl.setAttribute('aria-label', 'Lua Cheia'); }

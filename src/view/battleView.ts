@@ -15,6 +15,7 @@ import { buildSpatula, buildTamandua, crumbGeo, M2, TEX2, type TamanduaModel } f
 import { buildCannonball, buildPuddle, buildWoodSpoon, M3 } from './models3';
 import { buildScoopBall, buildSolPower } from './models5';
 import { buildBlob, buildChuvaPower, buildGoo, buildWarn } from './models6';
+import { buildCookieWall, buildTrain } from './models7';
 import { buildLuaPower, buildWebWall } from './models4';
 import { STATS } from '../data/defs';
 import { add, cached, clamp, damp, easeInOut, faceTick, glossy, lerp, MAT, outBack, R, SPH, sprite, TEX, V3 } from './kit';
@@ -69,6 +70,8 @@ export class BattleView {
   private blobs: { g: THREE.Group; from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number }[] = [];
   private goos = new Map<string, { root: THREE.Group; mat: THREE.MeshPhysicalMaterial; until: number }>();
   private chuvas: { m: ReturnType<typeof buildChuvaPower>; t: number; drops: THREE.Vector3[] }[] = [];
+  // ── Mundo 7 ──
+  private trains: { m: ReturnType<typeof buildTrain>; t: number; row: number }[] = [];
 
   constructor(public stage: Stage, public b: Battle, public hats: Partial<Record<SweetId, boolean>> = {}) {
     stage.world.add(this.root);
@@ -126,12 +129,12 @@ export class BattleView {
           this.sweets.get(ev.s.id)?.onAttack();
           const churro = ev.shot.kind === 'churro';
           const g = buildShot(ev.shot.kind);
-          g.position.copy(this.wpos(pop ? ev.shot.x0 ?? ev.shot.x : ev.shot.x, ev.s.z, ev.s.type === 'cupcake' ? 0.82 : pop ? 0.75 : churro ? 0.95 : ev.shot.kind === 'ice' ? 0.7 : ev.shot.kind === 'fire' ? 0.62 : 0.5));
+          g.position.copy(this.wpos(pop ? ev.shot.x0 ?? ev.shot.x : ev.shot.x, ev.s.z, ev.s.type === 'cupcake' ? 0.82 : pop ? 0.75 : churro ? 0.95 : ev.shot.kind === 'ice' ? 0.7 : ev.shot.kind === 'fire' ? 0.62 : ev.shot.kind === 'disc' ? 0.5 : 0.5));
           if (churro) g.scale.setScalar(1.3);
           this.root.add(g);
           this.shots.set(ev.shot.id, g);
           if (ev.shot.kind === 'ice') { fx.sparkle(this.wpos(ev.s.x + 0.2, ev.s.z, 0.8), new THREE.Color(1.4, 1.9, 2.6), 3, 0.2); fx.puff(this.wpos(ev.s.x + 0.2, ev.s.z, 0.75), 0xe8f6ff, 2, 0.3); }
-          this.sfx(ev.shot.kind === 'fire' ? 'fire_shoot' : ev.shot.kind === 'ice' ? 'ice_shoot' : ev.shot.kind === 'star' ? 'star_shoot' : ev.s.type === 'cupcake' || ev.s.type === 'cupcakeVela' ? 'cupcake_shoot' : pop ? 'pop_shoot' : churro ? 'churro_shoot' : 'beijinho_shoot', ev.s.x, 0.7);
+          this.sfx(ev.shot.kind === 'disc' ? 'disc_throw' : ev.shot.kind === 'fire' ? 'fire_shoot' : ev.shot.kind === 'ice' ? 'ice_shoot' : ev.shot.kind === 'star' ? 'star_shoot' : ev.s.type === 'cupcake' || ev.s.type === 'cupcakeVela' ? 'cupcake_shoot' : pop ? 'pop_shoot' : churro ? 'churro_shoot' : 'beijinho_shoot', ev.s.x, 0.7);
           if (churro) fx.sparkle(this.wpos(ev.s.x + 0.2, ev.s.z, 1.0), new THREE.Color(2.6, 2, 1.4), 3, 0.2);
           if (ev.s.type === 'cupcake') fx.sprinkles(this.wpos(ev.s.x + 0.1, ev.s.z, 0.9), 3);
           if (pop) { fx.puff(this.wpos(ev.s.x, ev.s.z, 0.8), 0xffffff, 3, 0.35); fx.sparkle(this.wpos(ev.s.x, ev.s.z, 0.85), new THREE.Color(3, 2.6, 1.6), 2, 0.2); }
@@ -151,6 +154,7 @@ export class BattleView {
             if (ev.shot.kind === 'sprinkle') fx.sprinkles(lp, 2); else fx.coco(lp, 3);
           } else if (ev.shot.kind === 'churro') { fx.bits(p, [0xd08a40, 0xfff6fa, 0xa8642a], 6, 1.3, 0.03); fx.sparkle(p, new THREE.Color(2.6, 2.2, 1.6), 2, 0.2); this.sfx('churro_hit', ev.a.x, 0.55, R(0.9, 1.1)); }
           else if (ev.shot.kind === 'sprinkle') { fx.sprinkles(p, 6); this.sfx('sprinkle_hit', ev.a.x, 0.6); }
+          else if (ev.shot.kind === 'disc') { fx.crumbs(p, 3, 0.8); this.sfx('sprinkle_hit', ev.a.x, 0.4, 0.8); }
           else if (ev.shot.kind === 'fire') { fx.sparkle(p, new THREE.Color(2.6, 1.4, 0.4), 3, 0.2); }
           else if (ev.shot.kind === 'ice') { fx.bits(p, [0xd8f2ff, 0xffffff, 0x9ad8ff], 7, 1.2, 0.03); fx.sparkle(p, new THREE.Color(1.4, 1.9, 2.6), 3, 0.2); this.sfx('thaw', ev.a.x, 0.45, R(1.3, 1.6)); }
           else { fx.coco(p, 8); this.sfx('coconut_hit', ev.a.x, 0.6); }
@@ -233,6 +237,7 @@ export class BattleView {
           if (ev.a.kind === 'vespa') this.sfx('vespa_buzz', ev.a.x, 0.5);
           if (ev.a.kind === 'mariposa') this.sfx('moth_flutter', ev.a.x, 0.5);
           if (ev.a.kind === 'aranha') { this.sfx('aranha_laugh', ev.a.x); this.sfx('boss_roar', ev.a.x, 0.5, 1.3); }
+          if (ev.a.kind === 'centopeia') { this.sfx('centopeia_laugh', ev.a.x); this.sfx('boss_roar', ev.a.x, 0.45, 1.1); }
           if (ev.a.kind === 'escorpiao') { this.sfx('escorpiao_laugh', ev.a.x); this.sfx('boss_roar', ev.a.x, 0.5, 0.9); }
           if (ev.a.kind === 'brasinha') this.sfx('ember_burst', ev.a.x, 0.25, 1.4);
           if (ev.a.kind === 'barao') { this.sfx('barao_laugh', ev.a.x); this.sfx('boss_roar', ev.a.x, 0.45, 1.2); }
@@ -360,6 +365,31 @@ export class BattleView {
           this.sfx('butterfly_pollen', ev.a.x);
           break;
         }
+        // ───────── Mundo 7 ─────────
+        case 'holeEmerge': { const p = this.wpos(ev.col, ev.row, 0.1); fx.dirt(p, 10); fx.puff(p, 0xe8c890, 6, 0.5); this.sfx('hole_pop', ev.col); break; }
+        case 'sealed': { const a = this.sweets.get(ev.s.id); a?.onLand(); const p = this.wpos(ev.s.x, ev.s.z, 0.1); fx.ring(p, 0xc8904a, 1.2, 0.4, 0.6); fx.puff(p, 0xe8c890, 4, 0.4); this.sfx('hole_clang', ev.s.x); this.stage.kick(0.12); break; }
+        case 'swallow': {
+          const a = this.sweets.get(ev.s.id);
+          if (a) { this.sweets.delete(ev.s.id); const g = a.m.root; const y0 = g.position.y; this.fx.custom(g, 0.7, (_p, _dt, u) => { g.position.y = y0 - u * 0.8; g.rotation.y += 0.4; g.scale.setScalar(Math.max(0.01, 1 - u)); }); }
+          fx.dirt(this.wpos(ev.s.x, ev.s.z, 0.1), 12); this.sfx('swallow', ev.s.x); this.sfx('sweet_lost', ev.s.x, 0.5);
+          break;
+        }
+        case 'fortune': {
+          this.sweets.get(ev.s.id)?.onFortune();
+          const p = this.wpos(ev.s.x, ev.s.z, 0.9);
+          fx.sparkle(p, new THREE.Color(2.6, 2.2, 1.2), 8, 0.4);
+          if (ev.kind === 'stars') for (let x = ev.s.x + 1; x < 9; x += 0.7) fx.sparkle(this.wpos(x, ev.s.z, 0.5), new THREE.Color(3, 2.6, 1.4), 2, 0.3);
+          if (ev.kind === 'rush') fx.ring(this.wpos(ev.s.x, ev.s.z, 0.05), 0x8fe388, 2.6, 0.6, 0.6);
+          this.sfx('fortune', ev.s.x);
+          break;
+        }
+        case 'chomp': { this.sweets.get(ev.s.id)?.onAttack(); fx.crumbs(this.wpos(ev.a.x, ev.a.z, 0.4), 6, 1); this.sfx('chomp', ev.s.x, 0.8, R(0.9, 1.1)); break; }
+        case 'ladyHop': { this.ants.get(ev.a.id)?.onLadyHop(ev.from); this.sfx('lady_flutter', ev.a.x, 0.6); break; }
+        case 'shell': this.sfx('shell_hide', ev.a.x, 0.5); break;
+        case 'stomp': { const act = this.ants.get(ev.a.id); if (act) act.cannonT = 0; const p = this.wpos(ev.a.x - 0.5, ev.a.z, 0.05); fx.ring(p, 0xe8c890, 2.6, 0.6, 0.7); fx.puff(p, 0xe8c890, 10, 0.8); this.sfx('stomp', ev.a.x); this.stage.kick(0.5); break; }
+        case 'centLane': { this.sfx('scuttle', ev.a.x); fx.puff(this.wpos(ev.a.x, ev.from, 0.05), 0xe8c890, 6, 0.5); break; }
+        case 'trem': this.trainPower(ev.row); break;
+        case 'discTurn': this.sfx('disc_whoosh', ev.shot.x, 0.4); break;
         // ───────── Mundo 6 ─────────
         case 'eruptWarn': {
           this.stage.volcano?.puff(0.8);
@@ -459,7 +489,7 @@ export class BattleView {
         case 'webbed': { const p = this.wpos(ev.s.x, ev.s.z, 0.5); fx.sparkle(p, new THREE.Color(2, 2, 2.4), 8, 0.4); this.sfx('web_wrap', ev.s.x); break; }
         case 'spiderDrop': this.sfx('spider_drop', ev.a.x, 0.55); break;
         case 'spiderUp': this.sfx('spider_drop', ev.a.x, 0.4, 1.4); break;
-        case 'webWall': this.sfx('web_wall', ev.w.x); break;
+        case 'webWall': this.sfx(this.stage.worldId === 7 ? 'wall_build' : 'web_wall', ev.w.x); break;
         case 'webHit': { const W = this.webMeshes.get(ev.w.id); if (W) W.hit = 0; break; }
         case 'webBreak': { const p = this.wpos(ev.w.x, ev.w.row, 0.5); fx.bits(p, [0xffffff, 0xe8e8ff], 12, 1.4, 0.02); fx.puff(p, 0xffffff, 4, 0.5); this.sfx('web_break', ev.w.x); break; }
         case 'moon': this.sfx(ev.on ? 'moon_on' : 'moon_off', 4, 0.6); break;
@@ -579,7 +609,7 @@ export class BattleView {
     for (const w of this.b.webs) {
       live.add(w.id);
       let W = this.webMeshes.get(w.id);
-      if (!W) { const m = buildWebWall(); this.root.add(m.root); W = { root: m.root, web: m.web, hit: 9 }; this.webMeshes.set(w.id, W); W.root.scale.setScalar(0.01); this.fx.sparkle(this.wpos(w.x, w.row, 0.5), new THREE.Color(2, 2, 2.4), 8, 0.4); }
+      if (!W) { const m = this.stage.worldId === 7 ? buildCookieWall() : buildWebWall(); this.root.add(m.root); W = { root: m.root, web: m.web as THREE.Mesh, hit: 9 }; this.webMeshes.set(w.id, W); W.root.scale.setScalar(0.01); this.fx.sparkle(this.wpos(w.x, w.row, 0.5), new THREE.Color(2, 2, 2.4), 8, 0.4); }
       W.hit += dt;
       W.root.position.set(colX(w.x), 0, rowZ(w.row));
       W.root.scale.setScalar(damp(W.root.scale.x, 1, 6, dt));
@@ -612,6 +642,30 @@ export class BattleView {
         this.stage.kick(0.5);
       }
       if (t > 3.3) { L.m.root.removeFromParent(); this.luas.splice(i, 1); }
+    }
+  }
+
+  // ───────── Mundo 7 ─────────
+  private trainPower(row: number) {
+    const m = buildTrain();
+    m.root.position.set(colX(-2.5), 0, rowZ(row));
+    m.root.scale.setScalar(1.1);
+    this.root.add(m.root);
+    this.trains.push({ m, t: 0, row });
+    this.sfx('train_power', 4);
+  }
+  private updateTrains(dt: number) {
+    for (let i = this.trains.length - 1; i >= 0; i--) {
+      const T = this.trains[i];
+      T.t += dt;
+      // o trem entra pela esquerda (do lado do bolo) e atravessa a faixa inteira apitando
+      const x = -2.5 + T.t * 6.5;
+      T.m.root.position.x = colX(x);
+      T.m.root.position.y = Math.abs(Math.sin(T.t * 20)) * 0.02;
+      faceTick(T.m.face, dt, { happy: 1, lookY: 0 });
+      if (Math.random() < 0.7) this.fx.puff(T.m.root.position.clone().add(new V3(0.35, 1.25, 0)), 0xffffff, 1, 0.35);
+      if (Math.random() < 0.4) this.fx.crumbs(T.m.root.position.clone().add(new V3(-0.5, 0.1, R(-0.3, 0.3))), 1, 0.6);
+      if (x > 12) { T.m.root.removeFromParent(); this.trains.splice(i, 1); }
     }
   }
 
@@ -1158,6 +1212,7 @@ export class BattleView {
       if (sh.kind === 'pop' || sh.kind === 'star') { this.updatePop(sh, g, dt); continue; }
       g.position.x = colX(sh.x);
       if (sh.kind === 'churro') { g.position.y = damp(g.position.y, 0.75, 3, dt); g.rotation.x += dt * 7; if (Math.random() < 0.6) this.fx.trail(g.position.clone().add(new V3(-0.25, 0, 0)), [0xfff6fa, 0xd08a40][Math.floor(R(0, 2))], 0.02); continue; }
+      if (sh.kind === 'disc') { g.position.y = damp(g.position.y, 0.4, 6, dt); (g.userData.spin as THREE.Object3D).rotation.y += dt * 20; continue; }
       g.position.y = damp(g.position.y, 0.42, 6, dt);
       g.rotation.x += dt * 14; g.rotation.y += dt * 9;
       if (Math.random() < 0.5) this.fx.trail(g.position, sh.kind === 'coco' ? 0xffffff : sh.kind === 'ice' ? 0xc8ecff : sh.kind === 'fire' ? [0xff7a2a, 0xffd040][Math.floor(R(0, 2))] : [0xff4f8a, 0x4fc8ff, 0xffd84d, 0x8fe388][Math.floor(R(0, 4))]);
@@ -1224,6 +1279,7 @@ export class BattleView {
     this.updateLuas(dt);
     this.updateSols(dt);
     this.updateVolcano(dt);
+    this.updateTrains(dt);
     if (this.bliz) this.updateBlizzard(dt);
     if (this.ghost?.g.visible) { this.ghostT += dt; this.ghost.g.position.y = 0.06 + Math.sin(this.ghostT * 5) * 0.04; this.ghost.mat.opacity = 0.42 + Math.sin(this.ghostT * 7) * 0.1; }
     // passarinhos do pomar de vez em quando

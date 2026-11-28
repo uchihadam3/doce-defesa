@@ -88,12 +88,17 @@ export class App {
   backdropWorld = 1;
   showBackdrop(world?: number) {
     if (this.backdrop) return;
-    const w = Math.min(6, world ?? this.worldOf(this.save?.current));
+    const w = Math.min(7, world ?? this.worldOf(this.save?.current));
     this.backdropWorld = w;
     this.setWorld(w);
-    const b = new Battle({ level: w >= 6 ? '6-5' : w >= 5 ? '5-5' : w >= 4 ? '4-5' : w >= 3 ? '3-5' : w >= 2 ? '2-5' : '1-5', loadout: [...CARD_ORDER], seed: 7 });
+    const b = new Battle({ level: w >= 7 ? '7-5' : w >= 6 ? '6-5' : w >= 5 ? '5-5' : w >= 4 ? '4-5' : w >= 3 ? '3-5' : w >= 2 ? '2-5' : '1-5', loadout: [...CARD_ORDER], seed: 7 });
     const place = (id: SweetId, r: number, c: number) => { b.sugar = 9999; b.cards.forEach((x) => (x.cd = 0)); b.place(id, r, c); };
-    if (w >= 6) {
+    if (w >= 7) {
+      for (const r of [0, 2, 4]) place('algodao', r, 0);
+      for (const r of [1, 3]) place('biscoitoSorte', r, 0);
+      place('gengibre', 0, 2); place('cupcake', 1, 1); place('gengibre', 2, 2); place('cupcake', 3, 1); place('gengibre', 4, 2);
+      place('wafer', 1, 3); place('wafer', 3, 3); place('macaron', 0, 6); place('macaron', 2, 6); place('brigadeiro', 4, 5);
+    } else if (w >= 6) {
       for (const r of [0, 2, 4]) place('algodao', r, 0);
       for (const r of [1, 3]) place('quindim', r, 0);
       place('balaPicante', 0, 1); place('guardaChuva', 1, 2); place('cupcake', 1, 1); place('balaPicante', 2, 1); place('peDeMoleque', 2, 6);
@@ -197,6 +202,7 @@ export class App {
       if (name === 'world2') { const m = await import('./cutscenes/world2'); this.setWorld(2); await m.playWorld2(this.stage, this.root); }
       if (name === 'world4') { const m = await import('./cutscenes/world4'); this.setWorld(4); await m.playWorld4(this.stage, this.root); }
       if (name === 'world3') { const m = await import('./cutscenes/world3'); this.setWorld(3); await m.playWorld3(this.stage, this.root); }
+      if (name === 'world7') { const m = await import('./cutscenes/world7'); this.setWorld(7); await m.playWorld7(this.stage, this.root); }
       if (name === 'world6') { const m = await import('./cutscenes/world6'); this.setWorld(6); await m.playWorld6(this.stage, this.root); }
       if (name === 'world5') { const m = await import('./cutscenes/world5'); this.setWorld(5); await m.playWorld5(this.stage, this.root); }
     } catch (e) { console.warn(e); }
@@ -266,7 +272,7 @@ export class App {
         const price = item.prices[lvl];
         if (price == null || s.coins < price) return false;
         if (item.needs && !s.unlocked.includes(item.needs)) return false;
-        if (item.needsPower && !s.power && !s.tamandua && !s.colher && !s.lua && !s.sol && !s.chuva) return false;
+        if (item.needsPower && !s.power && !s.tamandua && !s.colher && !s.lua && !s.sol && !s.chuva && !s.trem) return false;
         if (id === 'sugar2' && !s.shop.sugar1) return false;
         if (id === 'slot8' && !s.shop.slot7) return false;
         s.coins -= price;
@@ -311,7 +317,7 @@ export class App {
     let unlock: SweetId | undefined;
     let unlock2: SweetId | undefined;
     let unlockPower = false;
-    let powerKind: 'granulado' | 'tamandua' | 'colher' | 'lua' | 'sol' | 'chuva' = 'granulado';
+    let powerKind: 'granulado' | 'tamandua' | 'colher' | 'lua' | 'sol' | 'chuva' | 'trem' = 'granulado';
     if (r.win) {
       const first = !prev || prev.stars === 0;
       coins = Math.round(lv.coins * (first ? COINS.firstClear : COINS.replay)) + Math.max(0, r.stars - prevStars) * COINS.star;
@@ -326,6 +332,7 @@ export class App {
       if (lv.unlockLua && !s.lua) { s.lua = true; unlockPower = true; powerKind = 'lua'; }
       if (lv.unlockSol && !s.sol) { s.sol = true; unlockPower = true; powerKind = 'sol'; }
       if (lv.unlockChuva && !s.chuva) { s.chuva = true; unlockPower = true; powerKind = 'chuva'; }
+      if (lv.unlockTrem && !s.trem) { s.trem = true; unlockPower = true; powerKind = 'trem'; }
       const next = LEVELS[LEVELS.findIndex((l) => l.id === id) + 1];
       if (next) s.current = next.id;
     }

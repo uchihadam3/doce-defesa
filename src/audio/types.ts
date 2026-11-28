@@ -37,7 +37,12 @@ export type MusicId =
   | 'battle6' // World 6 battle: hot B-flat frevo (tuba, snare, surdo, clarinet, brass)
   | 'boss6' // World 6 boss (General Escorpião): D-minor maracatu (alfaias, gonguê, caixa, violin, brass)
   | 'cine_volcano' // cutscene: the main theme as a warm 3/4 on marimba
-  | 'cine_escorpiao'; // cutscene: the General's maracatu, slow and dark
+  | 'cine_escorpiao' // cutscene: the General's maracatu, slow and dark
+  // World 7 — "Vila dos Biscoitos"
+  | 'battle7' // World 7 battle: G-major xote (zabumba, triangle, viola, sanfona, flute)
+  | 'boss7' // World 7 boss (Madame Centopeia): E-minor galope (tuba, snare, pizz, sanfona, brass)
+  | 'cine_village' // cutscene: the main theme as a gentle 3/4 on viola and sanfona
+  | 'cine_centopeia'; // cutscene: the Madame's galope, slower and sneakier
 
 export type SfxId =
   // UI
@@ -100,7 +105,9 @@ export type SfxId =
   | 'blizzard_wind' | 'freeze' | 'thaw' | 'ice_shoot' | 'ice_freeze' | 'scoop_drop' | 'skate' | 'flea_hop' | 'steam_puff'
   | 'barao_blow' | 'barao_laugh' | 'sol_power'
   // ── World 6 — "Vulcão de Caramelo" (lazy too) ──
-  | 'rumble' | 'erupt_land' | 'umbrella_block' | 'caramel_stick' | 'caramel_crack' | 'quindim_burst' | 'fire_shoot' | 'fire_boom' | 'prick' | 'tatu_bump' | 'chew' | 'ember_burst' | 'sting' | 'scuttle' | 'escorpiao_laugh' | 'chuva_power';
+  | 'rumble' | 'erupt_land' | 'umbrella_block' | 'caramel_stick' | 'caramel_crack' | 'quindim_burst' | 'fire_shoot' | 'fire_boom' | 'prick' | 'tatu_bump' | 'chew' | 'ember_burst' | 'sting' | 'scuttle' | 'escorpiao_laugh' | 'chuva_power'
+  // ── World 7 — "Vila dos Biscoitos" (lazy too) ──
+  | 'disc_throw' | 'disc_whoosh' | 'hole_pop' | 'hole_clang' | 'swallow' | 'fortune' | 'chomp' | 'lady_flutter' | 'shell_hide' | 'stomp' | 'wall_build' | 'centopeia_laugh' | 'train_power';
 
 export type StingerId = 'victory' | 'defeat' | 'stars' | 'level_start' | 'world_clear';
 
@@ -129,6 +136,7 @@ export const MUSIC_IDS: MusicId[] = [
   'battle4', 'boss4', 'cine_night', 'cine_aranha',
   'battle5', 'boss5', 'cine_snow', 'cine_barao',
   'battle6', 'boss6', 'cine_volcano', 'cine_escorpiao',
+  'battle7', 'boss7', 'cine_village', 'cine_centopeia',
 ];
 
 export const SFX_IDS: SfxId[] = [
@@ -162,6 +170,8 @@ export const SFX_IDS: SfxId[] = [
   'barao_blow', 'barao_laugh', 'sol_power',
   // World 6
   'rumble', 'erupt_land', 'umbrella_block', 'caramel_stick', 'caramel_crack', 'quindim_burst', 'fire_shoot', 'fire_boom', 'prick', 'tatu_bump', 'chew', 'ember_burst', 'sting', 'scuttle', 'escorpiao_laugh', 'chuva_power',
+  // World 7
+  'disc_throw', 'disc_whoosh', 'hole_pop', 'hole_clang', 'swallow', 'fortune', 'chomp', 'lady_flutter', 'shell_hide', 'stomp', 'wall_build', 'centopeia_laugh', 'train_power',
 ];
 
 export const STINGER_IDS: StingerId[] = ['victory', 'defeat', 'stars', 'level_start', 'world_clear'];
