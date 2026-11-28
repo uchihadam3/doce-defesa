@@ -187,6 +187,7 @@ export class BattleView {
           if (ev.a.kind === 'batedora') this.sfx('scout_dash', ev.a.x, 0.45);
           if (ev.a.kind === 'lagarta') { this.sfx('lagarta_laugh', ev.a.x); fx.sparkle(this.wpos(ev.a.x, ev.a.z, 0.9), new THREE.Color(2, 1, 3), 8, 0.6); }
           if (ev.a.kind === 'grilo') this.sfx('cricket_chirp', ev.a.x, 0.35);
+          if (ev.a.back) { fx.icon(TEX.alert, this.wpos(8.6, ev.a.z, 0.9), 0.3, 1.4, 0.4); this.sfx('ant_squeak', 8, 0.6, 0.8); }
           break;
         }
         case 'turn': {
