@@ -1,0 +1,343 @@
+/**
+ * Uma fase em andamento: junta simulação, palco 3D, HUD, toques, tutorial, música e o fim.
+ */
+import * as THREE from 'three';
+import { Battle, type BattleEvent, type Checkpoint } from '../sim/battle';
+import { ANTS, SWEETS, type AntKind, type LevelDef, type SweetId, type Tier } from '../data/defs';
+import type { SaveData } from '../core/save';
+import type { Settings } from '../core/settings';
+import { audio } from '../audio';
+import { BattleView } from '../view/battleView';
+import type { Stage } from '../view/stage';
+import { Hud } from './hud';
+import { thumb } from '../view/thumbs';
+
+export interface ScreensLike {
+  pause(h: { resume(): void; restart(): void; checkpoint?(): void; options(): void; quit(): void }): void;
+  newAnt(kind: AntKind): Promise<void>;
+  wedding(a: SweetId, b: SweetId): Promise<void>;
+  clear(): void;
+}
+export interface BattleHooks {
+  screens: ScreensLike;
+  save: SaveData;
+  settings: Settings;
+  end(r: { win: boolean; stars: number; whole: boolean; obj: boolean; checkpoint: Checkpoint | null; battle: Battle }): void;
+  quit(): void;
+  restart(cp?: Checkpoint): void;
+  options(back: () => void): void;
+  persist(): void;
+}
+
+export class BattleScene {
+  b: Battle;
+  view: BattleView;
+  hud: Hud;
+  paused = false;
+  fast = false;
+  aiming = false;
+  ended = false;
+  private endT = -1;
+  private drag: { id: SweetId; moved: boolean; x0: number; y0: number } | null = null;
+  private tut: Tutor | null;
+  private cleanup: (() => void)[] = [];
+  private lastFrame = '';
+  private dangerT = 0;
+
+  constructor(public stage: Stage, public root: HTMLElement, public level: LevelDef, loadout: SweetId[], public h: BattleHooks, cp?: Checkpoint) {
+    const save = h.save;
+    const tiers: Partial<Record<SweetId, Tier>> = {};
+    for (const id of Object.keys(SWEETS) as SweetId[]) tiers[id] = (save.shop[`tier:${id}`] ?? 0) as Tier;
+    const power = !save.power ? 0 : save.shop.power2 ? 3 : save.shop.power1 ? 2 : 1;
+    this.b = new Battle({
+      level, loadout, tiers, auto: !!save.shop.auto, startBonus: (save.shop.sugar1 ? 25 : 0) + (save.shop.sugar2 ? 25 : 0), power: power as 0 | 1 | 2 | 3,
+      seed: (Date.now() & 0xffff) + 1, checkpoint: cp, seenAnts: save.seenAnts,
+    });
+    this.view = new BattleView(stage, this.b, save.hats);
+    this.view.cake.canela.root.visible = false;
+    this.view.cake.cherry.visible = false;
+    this.hud = new Hud(root, this.b, thumb);
+    this.view.sugarTarget = () => this.hud.sugarPoint();
+    this.hud.onPause = () => this.openPause();
+    this.hud.onSpeed = () => { this.fast = !this.fast; this.hud.setSpeed(this.fast); audio.sfx('ui_toggle'); };
+    this.hud.onPower = () => { if (!this.b.powerReady()) { audio.sfx('ui_deny'); return; } this.aiming = !this.aiming; this.hud.powerEl.classList.toggle('aim', this.aiming); this.hud.select(null); audio.sfx('ui_click'); if (this.aiming) this.hud.toast('Toque no tabuleiro onde a <b>Chuva de Granulado</b> deve cair.', '#ffd36b', 3); };
+    this.hud.onCardDown = (id, e) => this.cardDown(id, e);
+    this.hud.setPortrait(stage.portrait);
+    this.fitCamera();
+    this.bindInput();
+    this.tut = h.settings.hints ? new Tutor(this) : null;
+    stage.camMode = 'battle';
+    audio.music(level.boss ? 'boss1' : 'battle1');
+    audio.intensity(0);
+    if (cp) this.hud.banner('De volta!', `Voltando do passo ${level.steps[cp.step]?.name ?? ''}`);
+    else this.hud.banner(`${level.world}-${level.index}`, level.name);
+    audio.stinger('level_start');
+  }
+
+  dispose() {
+    for (const c of this.cleanup) c();
+    this.view.dispose();
+    this.hud.dispose();
+    this.stage.hover.visible = false;
+  }
+
+  private fitCamera() {
+    const f = this.hud.frame();
+    const key = `${this.stage.portrait}|${f.top.toFixed(2)}|${f.bottom.toFixed(2)}`;
+    if (key !== this.lastFrame) { this.lastFrame = key; this.stage.setFrame(f); }
+  }
+
+  // ───────────── entrada ─────────────
+  private bindInput() {
+    const cv = this.stage.renderer.domElement;
+    const on = <K extends keyof WindowEventMap>(t: EventTarget, ev: K | string, fn: (e: never) => void) => { t.addEventListener(ev, fn as EventListener); this.cleanup.push(() => t.removeEventListener(ev, fn as EventListener)); };
+    on(cv, 'pointerdown', (e: PointerEvent) => this.boardDown(e));
+    on(window, 'pointermove', (e: PointerEvent) => this.move(e));
+    on(window, 'pointerup', (e: PointerEvent) => this.up(e));
+    on(window, 'keydown', (e: KeyboardEvent) => {
+      if (this.ended) return;
+      if (e.key === 'Escape' || e.key === 'p') { this.paused ? null : this.openPause(); }
+      const n = Number(e.key);
+      if (n >= 1 && n <= this.b.cards.length) { const id = this.b.cards[n - 1].id; this.hud.select(this.hud.selected === id ? null : id); audio.sfx('ui_click'); }
+      if (e.key === 'f') this.hud.onSpeed();
+      if (e.key === 'q') this.hud.onPower();
+    });
+    on(document, 'visibilitychange', () => { if (document.hidden && !this.paused && !this.ended) this.openPause(); });
+  }
+
+  private cardDown(id: SweetId, e: PointerEvent) {
+    if (this.paused || this.ended) return;
+    this.aiming = false; this.hud.powerEl.classList.remove('aim');
+    this.drag = { id, moved: false, x0: e.clientX, y0: e.clientY };
+    audio.sfx('ui_click');
+  }
+  private move(e: PointerEvent) {
+    if (this.paused || this.ended) return;
+    const d = this.drag;
+    if (d) {
+      if (!d.moved && Math.hypot(e.clientX - d.x0, e.clientY - d.y0) > 12) {
+        d.moved = true;
+        this.hud.select(d.id);
+        this.hud.dragEl.src = thumb(d.id);
+        this.hud.dragEl.style.display = 'block';
+      }
+      if (d.moved) { this.hud.dragEl.style.left = `${e.clientX}px`; this.hud.dragEl.style.top = `${e.clientY}px`; }
+    }
+    // cursor sobre o tabuleiro
+    const id = this.hud.selected;
+    const cell = this.stage.pick(e.clientX, e.clientY);
+    if ((id || this.aiming) && cell && cell.col >= 0 && cell.col < 9 && cell.row >= 0 && cell.row < 5) {
+      const hv = this.stage.hover;
+      hv.visible = true;
+      hv.position.set(cell.col - 4, 0.06, cell.row - 2);
+      const mat = hv.material as THREE.MeshBasicMaterial;
+      if (this.aiming) { mat.color.set(0xffd36b); hv.scale.set(2.9, 0.05, 2.9); }
+      else { const ok = this.b.canPlace(id!, cell.row, cell.col); mat.color.set(ok === 'ok' ? 0x9fffc8 : ok === 'wed' ? 0xffd36b : 0xff6f8a); hv.scale.set(0.94, 0.05, 0.94); }
+    } else this.stage.hover.visible = false;
+    // no PC, passar o mouse por cima do torrão já pega
+    if (e.pointerType === 'mouse' && !d) this.collectAt(e.clientX, e.clientY, 26);
+    this.stage.parallax.tx = e.pointerType === 'mouse' ? ((e.clientX / innerWidth) - 0.5) * 0.6 : 0;
+    this.stage.parallax.ty = e.pointerType === 'mouse' ? ((e.clientY / innerHeight) - 0.5) * 0.4 : 0;
+  }
+  private up(e: PointerEvent) {
+    const d = this.drag;
+    if (!d) return;
+    this.drag = null;
+    this.hud.dragEl.style.display = 'none';
+    if (!d.moved) { this.hud.select(this.hud.selected === d.id ? null : d.id); return; }
+    const cell = this.stage.pick(e.clientX, e.clientY);
+    if (cell) this.tryPlace(d.id, cell.row, cell.col);
+    this.hud.select(null);
+    this.stage.hover.visible = false;
+  }
+  private boardDown(e: PointerEvent) {
+    if (this.paused || this.ended) return;
+    if (this.collectAt(e.clientX, e.clientY, e.pointerType === 'mouse' ? 34 : 48)) return;
+    const cell = this.stage.pick(e.clientX, e.clientY);
+    if (!cell) return;
+    if (this.aiming) {
+      if (this.b.usePower(Math.max(0, Math.min(4, cell.row)), Math.max(0, Math.min(8, cell.col)))) { this.aiming = false; this.hud.powerEl.classList.remove('aim'); this.stage.hover.visible = false; }
+      return;
+    }
+    const id = this.hud.selected;
+    if (id) {
+      if (this.tryPlace(id, cell.row, cell.col)) { this.hud.select(null); this.stage.hover.visible = false; }
+    }
+  }
+  private tryPlace(id: SweetId, row: number, col: number) {
+    const ok = this.b.canPlace(id, row, col);
+    if (ok === 'sugar') { this.hud.denySugar(); audio.sfx('ui_deny'); this.hud.toast('Falta açúcar: pegue mais torrões.', '#ff8fb3', 2); return false; }
+    if (ok === 'oven') { audio.sfx('ui_deny'); this.hud.toast(`O ${SWEETS[id].name} ainda está no forno.`, '#ffd36b', 2); return false; }
+    if (ok === 'busy' || ok === 'row') { audio.sfx('cant'); return false; }
+    return this.b.place(id, row, col);
+  }
+  private collectAt(x: number, y: number, radius: number) {
+    const r = this.stage.renderer.domElement.getBoundingClientRect();
+    let best = null, bd = radius;
+    for (const c of this.b.cubes) {
+      if (c.state !== 'rest' && c.state !== 'fall') continue;
+      if (c.state === 'fall' && c.y > 2.5) continue;
+      const p = this.stage.toScreen(new THREE.Vector3(c.x - 4, c.y, c.z - 2));
+      const dd = Math.hypot(p.x + r.left - x, p.y + r.top - y);
+      if (dd < bd) { bd = dd; best = c; }
+    }
+    if (best) { this.b.collect(best); return true; }
+    return false;
+  }
+
+  // ───────────── pausa ─────────────
+  openPause() {
+    if (this.paused || this.ended) return;
+    this.paused = true;
+    audio.setPaused(false);
+    audio.duck(0.6, 999);
+    audio.sfx('ui_open');
+    this.h.screens.pause({
+      resume: () => this.resume(),
+      restart: () => { this.h.screens.clear(); this.h.restart(); },
+      checkpoint: this.b.checkpoint ? () => { this.h.screens.clear(); this.h.restart(this.b.checkpoint!); } : undefined,
+      options: () => this.h.options(() => this.openPauseAgain()),
+      quit: () => { this.h.screens.clear(); this.h.quit(); },
+    });
+  }
+  private openPauseAgain() { this.paused = false; this.openPause(); }
+  resume() { this.h.screens.clear(); this.paused = false; audio.duck(0, 0.01); audio.sfx('ui_close'); }
+
+  private async modal(p: Promise<void>) {
+    this.paused = true;
+    audio.duck(0.5, 999);
+    await p.catch(() => {});
+    this.h.screens.clear();
+    audio.duck(0, 0.01);
+    this.paused = false;
+  }
+
+  // ───────────── laço ─────────────
+  update(dt: number) {
+    if (this.hud.el.classList.contains('portrait') !== this.stage.portrait) this.hud.setPortrait(this.stage.portrait);
+    this.fitCamera();
+    let simDt = 0;
+    if (!this.paused) {
+      const scale = this.endT >= 0 ? 0.35 : this.fast ? 2 : 1;
+      simDt = dt * scale;
+      // passos pequenos e fixos para as regras ficarem estáveis
+      let left = simDt;
+      while (left > 1e-6) { const h = Math.min(left, 1 / 60); this.b.update(h); left -= h; }
+      const evs = this.b.events.splice(0);
+      this.view.handle(evs);
+      this.react(evs);
+      this.tut?.update(dt);
+      this.hud.update(dt);
+      this.music(dt);
+    }
+    this.view.update(this.paused ? 0 : dt * (this.fast ? 1.4 : 1), simDt);
+    if (this.endT >= 0) {
+      this.endT += dt;
+      if (this.endT > 2.4 && !this.ended) this.finish();
+    }
+  }
+
+  private music(dt: number) {
+    const b = this.b;
+    const danger = b.slices.some((s) => s.state === 'carried') || b.sweets.some((s) => s.state === 'carried');
+    if (danger) this.dangerT = 3;
+    this.dangerT -= dt;
+    const final = b.step?.final && !b.waitingNext;
+    audio.intensity(b.stepIndex < 0 || b.waitingNext ? 0.15 : final || this.dangerT > 0 ? 1 : 0.55);
+  }
+
+  private react(evs: BattleEvent[]) {
+    const b = this.b;
+    for (const ev of evs) {
+      switch (ev.e) {
+        case 'step': {
+          const st = b.level.steps[ev.i];
+          if (ev.final) { audio.sfx('final_bell'); this.hud.banner(st.name + '!', b.level.boss ? 'Lá vem ele…' : 'A última fornada!', true); }
+          else { audio.sfx('wave_bell'); this.hud.banner(st.name, `Passo ${ev.i + 1} de ${b.level.steps.length}`); }
+          break;
+        }
+        case 'newAnt': {
+          const k = ev.kind;
+          if (!this.h.save.seenAnts.includes(k)) { this.h.save.seenAnts.push(k); this.h.persist(); }
+          audio.sfx('new_enemy');
+          void this.modal(this.h.screens.newAnt(k));
+          break;
+        }
+        case 'wedding': {
+          const key = 'casadinho';
+          if (!this.h.save.weddings.includes(key)) { this.h.save.weddings.push(key); this.h.persist(); setTimeout(() => void this.modal(this.h.screens.wedding(ev.a, ev.b)), 1300); }
+          else this.hud.toast('<b>Casamento!</b> Nasceu um Casadinho.', '#ffd36b', 2.5);
+          break;
+        }
+        case 'lift': this.hud.toast(`<b>Estão levando o ${SWEETS[ev.s.type].name}!</b> Derrube as carregadoras.`, '#ff8fb3', 3); break;
+        case 'drop': this.hud.toast('<b>Doce salvo!</b> Ele está voltando para casa.', '#8fe3b0', 2.2); break;
+        case 'sweetLost': this.hud.toast(`Levaram o ${SWEETS[ev.s.type].name} embora…`, '#ff8fb3', 2.5); break;
+        case 'sliceStolen': this.hud.toast('<b>Roubaram uma fatia do bolo!</b> Pegue de volta antes que saia da mesa.', '#ff8fb3', 3.5); break;
+        case 'sliceRescued': this.hud.toast('<b>Fatia resgatada!</b>', '#8fe3b0', 2); break;
+        case 'sliceLost': this.hud.toast(`Uma fatia foi embora… Restam ${b.slicesLeft()}.`, '#ff8fb3', 3); break;
+        case 'powerReady': this.hud.toast('<b>Chuva de Granulado</b> pronta! Toque no botão redondo.', '#ffd36b', 3); break;
+        case 'bossAngry': this.hud.toast('<b>O Sargento ficou bravo!</b> Agora ele marcha mais rápido.', '#ff8fb3', 3); break;
+        case 'bossRaise': this.hud.toast('Ele levantou a colher: <b>acerte agora!</b>', '#ffd36b', 1.6); break;
+        case 'won': this.endT = 0; audio.stinger('victory'); this.celebrate(); break;
+        case 'lost': this.endT = 0; audio.stinger('defeat'); break;
+        default: break;
+      }
+    }
+  }
+
+  private celebrate() {
+    for (const a of this.view.sweets.values()) { a.sq.x = 0.7; this.view.fx.hearts(a.m.root.position.clone().add(new THREE.Vector3(0, 0.8, 0)), 1); }
+    this.view.fx.confetti(new THREE.Vector3(-2, 1, 0), 60);
+    this.view.fx.confetti(new THREE.Vector3(2, 1, 0), 60);
+  }
+
+  private finish() {
+    this.ended = true;
+    this.stage.hover.visible = false;
+    const r = this.b.result();
+    this.h.end({ win: this.b.state === 'won', stars: r.stars, whole: r.whole, obj: r.obj, checkpoint: this.b.checkpoint, battle: this.b });
+  }
+}
+
+// ───────────────────────── tutorial ─────────────────────────
+class Tutor {
+  step = 0;
+  t = 0;
+  done = new Set<string>();
+  constructor(public s: BattleScene) {}
+  private at(x: number, z: number, y = 0.2) { const p = this.s.stage.toScreen(new THREE.Vector3(x - 4, y, z - 2)); return p; }
+  private card(id: SweetId) { const el = this.s.hud.cards.get(id); if (!el) return null; const r = el.getBoundingClientRect(); const o = this.s.hud.el.getBoundingClientRect(); return { x: r.left - o.left + r.width / 2, y: r.top - o.top + r.height * 0.55 }; }
+  once(key: string, fn: () => void) { if (!this.done.has(key)) { this.done.add(key); fn(); } }
+  update(dt: number) {
+    const s = this.s, b = s.b, hud = s.hud, lv = b.level.id;
+    this.t += dt;
+    let hint: [string, number, number] | null = null;
+    if (lv === '1-1') {
+      const placed = b.sweets.length > 0;
+      const cube = b.cubes.find((c) => c.state === 'rest' || (c.state === 'fall' && c.y < 1.5));
+      if (b.stats.placed === 0 && b.sugar < 100 && cube) { const p = this.at(cube.x, cube.z, cube.y); hint = ['Toque no torrão de açúcar', p.x, p.y]; }
+      else if (!placed && hud.selected !== 'cupcake') { const p = this.card('cupcake'); if (p) hint = ['Toque no Cupcake', p.x, p.y]; }
+      else if (!placed) { const p = this.at(1, 2); hint = ['Agora toque aqui no tabuleiro', p.x, p.y]; }
+      else if (b.stats.placed === 1 && b.sugar >= 100 && this.t > 4) { const p = this.card('cupcake'); if (p) hint = ['Mais um Cupcake!', p.x, p.y]; }
+      if (placed) this.once('shoot', () => hud.toast('Ele atira sozinho! Continue pegando açúcar e coloque mais Cupcakes.', '#8fe3b0', 4));
+    }
+    if (lv === '1-2' && !b.sweets.some((x) => x.type === 'algodao')) {
+      if (hud.selected !== 'algodao') { const p = this.card('algodao'); if (p && b.sugar >= 50) hint = ['O Algodão-Doce faz açúcar', p.x, p.y]; }
+      else { const p = this.at(0, 2); hint = ['Ponha na coluna da esquerda', p.x, p.y]; }
+    }
+    if (lv === '1-3') this.once('pdm', () => hud.toast('O <b>Pão de Mel</b> é pesado: só sai do lugar com 3 formigas. Ponha na frente!', '#ffd36b', 5));
+    if (lv === '1-4') this.once('brig', () => hud.toast('O <b>Brigadeiro</b> cochila até a formiga chegar perto. Aí ele rola!', '#ffd36b', 5));
+    if (lv === '1-5') {
+      const brig = b.sweets.find((x) => x.type === 'brigadeiro' && x.state === 'idle');
+      const card = b.cards.find((c) => c.id === 'beijinho');
+      if (brig && card && card.cd <= 0 && b.sugar >= card.cost && b.stats.weddings === 0) {
+        if (hud.selected !== 'beijinho') { const p = this.card('beijinho'); if (p) hint = ['Pegue o Beijinho…', p.x, p.y]; }
+        else { const p = this.at(brig.x, brig.z, 0.4); hint = ['…e solte em cima do Brigadeiro!', p.x, p.y]; }
+      }
+      if (b.stats.weddings === 0) this.once('wed', () => hud.toast('Ponha um <b>Beijinho em cima de um Brigadeiro</b>: eles se casam!', '#ffd36b', 5));
+    }
+    if (b.power > 0 && b.powerReady() && !s.aiming) this.once('power', () => {});
+    hud.hint(hint ? hint[0] : null, hint?.[1], hint?.[2]);
+  }
+}
+export { ANTS };

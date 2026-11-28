@@ -1,0 +1,273 @@
+/**
+ * O jogo: telas, jornadas (saves), mapa, loja, batalhas e cutscenes.
+ */
+import * as THREE from 'three';
+import { Screens } from '../ui/screens';
+import { audio } from '../audio';
+import { Stage } from '../view/stage';
+import { BattleScene } from './battleScene';
+import { renderThumbs, thumb } from '../view/thumbs';
+import { CARD_ORDER, LEVELS, LEVEL_BY_ID, SHOP, SWEETS, COINS, type ShopId, type SweetId } from '../data/defs';
+import { deleteSlot, exportCode, importCode, lastSlot, loadSlot, newSave, writeSave, type SaveData } from '../core/save';
+import { loadSettings, saveSettings, type Settings } from '../core/settings';
+import { Battle, type Checkpoint } from '../sim/battle';
+import { BattleView } from '../view/battleView';
+import { damp } from '../view/kit';
+
+export const DEDICATION = 'Para o amor da minha vida.\nCada doce deste jogo foi feito pensando em você.';
+
+export class App {
+  stage: Stage;
+  screens: Screens;
+  settings: Settings;
+  save: SaveData | null = null;
+  battle: BattleScene | null = null;
+  backdrop: BattleView | null = null;
+  private last = performance.now();
+  private playStart = 0;
+  installEvt: (Event & { prompt?: () => Promise<void> }) | null = null;
+  private orbit = 0;
+
+  constructor(public root: HTMLElement) {
+    this.settings = loadSettings();
+    this.stage = new Stage(root, this.settings.quality);
+    this.stage.shakeOn = this.settings.shake;
+    this.screens = new Screens(root, { sfx: (id) => audio.sfx(id as never), thumb: (id) => thumb(id), version: __BUILD__ });
+    audio.setVolumes({ music: this.settings.music, sfx: this.settings.sfx });
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.installEvt = e as never; });
+    document.addEventListener('visibilitychange', () => audio.setPaused(document.hidden));
+    requestAnimationFrame((t) => this.frame(t));
+  }
+
+  // ───────────── laço ─────────────
+  private frame(now: number) {
+    requestAnimationFrame((t) => this.frame(t));
+    const dt = Math.min(0.05, (now - this.last) / 1000);
+    this.last = now;
+    if (document.hidden) return;
+    if (this.battle) this.battle.update(dt);
+    else if (this.backdrop) {
+      this.backdrop.update(dt, dt);
+      if (this.stage.camMode === 'free' && !this.cine) {
+        this.orbit += dt * 0.05;
+        const P = this.stage.portrait;
+        const r = P ? 15 : 12.5;
+        const target = new THREE.Vector3(-1.2, 0.4, 0);
+        const pos = new THREE.Vector3(target.x + Math.sin(this.orbit) * r * 0.55, P ? 8 : 5.6, target.z + Math.cos(this.orbit) * r);
+        this.stage.camera.position.lerp(pos, 1 - Math.exp(-dt * 2));
+        this.stage.camera.fov = damp(this.stage.camera.fov, P ? 48 : 34, 3, dt);
+        this.stage.camera.updateProjectionMatrix();
+        this.stage.camera.lookAt(target);
+      }
+    }
+    if (this.save && this.battle) this.save.playTime += dt;
+    this.stage.render(dt);
+  }
+  cine = false;
+
+  // ───────────── abertura ─────────────
+  async boot(skipIntro = false) {
+    await this.screens.gate();
+    await audio.unlock();
+    renderThumbs([...CARD_ORDER, 'casadinho', 'operaria', 'tampinha', 'mineira', 'sargento']).catch(() => {});
+    if (!skipIntro) {
+      await this.screens.studio();
+      this.showBackdrop();
+      audio.music('menu');
+      await this.screens.title();
+    } else { this.showBackdrop(); audio.music('menu'); }
+    this.menu();
+  }
+
+  /** o tabuleiro decorado e vivo atrás dos menus */
+  showBackdrop() {
+    if (this.backdrop) return;
+    const b = new Battle({ level: '1-5', loadout: [...CARD_ORDER], seed: 7 });
+    const place = (id: SweetId, r: number, c: number) => { b.sugar = 9999; b.cards.forEach((x) => (x.cd = 0)); b.place(id, r, c); };
+    place('algodao', 0, 0); place('cupcake', 0, 2); place('paoDeMel', 1, 5); place('cupcake', 1, 1); place('beijinho', 2, 3); place('brigadeiro', 3, 4);
+    place('algodao', 3, 0); place('cupcake', 4, 2); place('brigadeiro', 2, 6); place('beijinho', 2, 6); place('cupcake', 2, 1);
+    b.events.length = 0;
+    this.backdrop = new BattleView(this.stage, b, this.save?.hats ?? {});
+    this.backdrop.cake.canela.root.visible = true;
+    this.backdrop.handle([]);
+    this.stage.camMode = 'free';
+    this.stage.hover.visible = false;
+  }
+  hideBackdrop() { this.backdrop?.dispose(); this.backdrop = null; }
+
+  // ───────────── menus ─────────────
+  menu() {
+    this.showBackdrop();
+    audio.music('menu');
+    const last = lastSlot();
+    this.screens.menu({
+      canContinue: last != null,
+      installable: !!this.installEvt,
+      onContinue: () => { const s = loadSlot(last!); if (s) void this.startJourney(s, false); },
+      onNew: () => this.slots('new'),
+      onLoad: () => this.slots('load'),
+      onOptions: () => this.options(() => this.menu()),
+      onCredits: () => { audio.music('credits'); this.screens.credits({ dedication: DEDICATION, back: () => this.menu() }); },
+      onInstall: async () => { const e = this.installEvt; if (e?.prompt) { await e.prompt(); this.installEvt = null; } else this.screens.toast('No iPhone: toque em Compartilhar e depois em "Adicionar à Tela de Início".'); },
+    });
+  }
+
+  slots(mode: 'new' | 'load') {
+    this.screens.slots(mode, {
+      pick: async (slot) => {
+        if (mode === 'new') {
+          if (loadSlot(slot) && !(await this.screens.confirm('Começar uma jornada nova aqui? A jornada que está neste espaço será apagada.', 'Começar', 'Voltar'))) return;
+          const s = newSave(slot);
+          writeSave(s);
+          void this.startJourney(s, true);
+        } else { const s = loadSlot(slot); if (s) void this.startJourney(s, false); }
+      },
+      del: async (slot) => { if (await this.screens.confirm('Apagar esta jornada para sempre?', 'Apagar', 'Voltar')) deleteSlot(slot); this.slots(mode); },
+      exportCode: (slot) => { const s = loadSlot(slot); return s ? exportCode(s) : ''; },
+      importCode: (code, slot) => { const s = importCode(code, slot); if (!s) return false; writeSave(s); return true; },
+      back: () => this.menu(),
+    });
+  }
+
+  options(back: () => void) {
+    this.screens.options(this.settings, {
+      change: (s) => {
+        const q = s.quality !== this.settings.quality;
+        this.settings = { ...s };
+        saveSettings(this.settings);
+        audio.setVolumes({ music: s.music, sfx: s.sfx });
+        this.stage.shakeOn = s.shake;
+        if (q) this.stage.setQuality(s.quality);
+      },
+      back,
+      fullscreen: () => { const d = document.documentElement; if (!document.fullscreenElement) d.requestFullscreen?.().catch(() => {}); else document.exitFullscreen?.().catch(() => {}); },
+    });
+  }
+
+  persist() { if (this.save) writeSave(this.save); }
+
+  async startJourney(s: SaveData, fresh: boolean) {
+    this.save = s;
+    this.screens.clear();
+    if (fresh || !s.flags.intro) {
+      await this.playIntro();
+      s.flags.intro = true;
+      this.persist();
+    }
+    this.map();
+  }
+
+  async playIntro() {
+    this.cine = true;
+    this.hideBackdrop();
+    this.screens.clear();
+    try {
+      const { playIntro } = await import('./cutscenes/intro');
+      await playIntro(this.stage, this.root);
+    } catch (e) { console.warn(e); }
+    this.cine = false;
+    this.stage.camMode = 'free';
+  }
+
+  map() {
+    const s = this.save!;
+    this.showBackdrop();
+    audio.music('map');
+    this.screens.map(s, {
+      play: (id) => this.levelCard(id),
+      shop: () => this.shop(),
+      almanac: () => this.screens.almanac(s, { back: () => this.map() }),
+      menu: () => { this.save = null; this.menu(); },
+    });
+  }
+
+  levelCard(id: string) {
+    const s = this.save!;
+    const lv = LEVEL_BY_ID.get(id)!;
+    this.screens.levelCard(lv, s, {
+      start: (loadout) => { s.loadout = loadout; this.persist(); this.play(id, loadout); },
+      back: () => this.map(),
+    });
+  }
+
+  shop() {
+    const s = this.save!;
+    audio.music('shop');
+    this.screens.shop(s, {
+      buy: (id: ShopId) => {
+        const item = SHOP.find((x) => x.id === id)!;
+        const lvl = s.shop[id] ?? 0;
+        const price = item.prices[lvl];
+        if (price == null || s.coins < price) return false;
+        if (item.needs && !s.unlocked.includes(item.needs)) return false;
+        if (item.needsPower && !s.power) return false;
+        if (id === 'sugar2' && !s.shop.sugar1) return false;
+        s.coins -= price;
+        s.shop[id] = lvl + 1;
+        if (id.startsWith('hat:')) s.hats[id.slice(4) as SweetId] = true;
+        this.persist();
+        return true;
+      },
+      toggleHat: (id) => { s.hats[id] = !s.hats[id]; this.persist(); this.hideBackdrop(); this.showBackdrop(); },
+      back: () => this.map(),
+    });
+  }
+
+  // ───────────── batalha ─────────────
+  play(id: string, loadout: SweetId[], cp?: Checkpoint) {
+    const s = this.save!;
+    const lv = LEVEL_BY_ID.get(id)!;
+    this.screens.clear();
+    this.hideBackdrop();
+    this.battle?.dispose();
+    this.playStart = performance.now();
+    this.battle = new BattleScene(this.stage, this.root, lv, loadout.length ? loadout : lv.cards.filter((c) => s.unlocked.includes(c)), {
+      screens: this.screens,
+      save: s,
+      settings: this.settings,
+      persist: () => this.persist(),
+      options: (back) => this.options(back),
+      quit: () => { this.endBattle(); this.map(); },
+      restart: (c) => { this.endBattle(); this.play(id, loadout, c); },
+      end: (r) => this.result(id, loadout, r),
+    });
+  }
+  endBattle() { this.battle?.dispose(); this.battle = null; }
+
+  private result(id: string, loadout: SweetId[], r: { win: boolean; stars: number; whole: boolean; obj: boolean; checkpoint: Checkpoint | null }) {
+    const s = this.save!;
+    const lv = LEVEL_BY_ID.get(id)!;
+    const prev = s.levels[id];
+    const prevStars = prev?.stars ?? 0;
+    let coins = 0;
+    let unlock: SweetId | undefined;
+    let unlockPower = false;
+    if (r.win) {
+      const first = !prev || prev.stars === 0;
+      coins = Math.round(lv.coins * (first ? COINS.firstClear : COINS.replay)) + Math.max(0, r.stars - prevStars) * COINS.star;
+      s.levels[id] = { stars: Math.max(prevStars, r.stars), best: Math.max(prev?.best ?? 0, r.stars), obj: !!(prev?.obj || r.obj), whole: !!(prev?.whole || r.whole) };
+      s.coins += coins;
+      s.coinsEarned += coins;
+      if (lv.unlock && !s.unlocked.includes(lv.unlock)) { s.unlocked.push(lv.unlock); unlock = lv.unlock; }
+      if (lv.unlockPower && !s.power) { s.power = true; unlockPower = true; }
+      const next = LEVELS[LEVELS.findIndex((l) => l.id === id) + 1];
+      if (next) s.current = next.id;
+    }
+    this.persist();
+    const next = LEVELS[LEVELS.findIndex((l) => l.id === id) + 1];
+    const showResult = () => this.screens.result(
+      { win: r.win, stars: r.stars, prevStars, coins, objText: lv.objective.text, objDone: r.obj, whole: r.whole, unlock, unlockPower, levelName: `${lv.world}-${lv.index} · ${lv.name}` },
+      {
+        next: r.win && next ? () => { this.endBattle(); this.levelCard(next.id); } : undefined,
+        retry: () => { this.endBattle(); this.play(id, loadout); },
+        checkpoint: !r.win && r.checkpoint ? () => { this.endBattle(); this.play(id, loadout, r.checkpoint!); } : undefined,
+        map: () => { this.endBattle(); this.map(); },
+      },
+    );
+    if (r.win) audio.stinger('stars', { count: r.stars });
+    if (unlock) void this.screens.newSweet(unlock).then(() => { showResult(); });
+    else showResult();
+    if (r.win && lv.boss) audio.stinger('world_clear');
+    void SWEETS;
+  }
+}

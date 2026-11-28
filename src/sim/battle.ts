@@ -35,7 +35,7 @@ export interface Card { id: SweetId; cost: number; bake: number; cd: number }
 export type BattleEvent =
   | { e: 'place'; s: SweetE } | { e: 'cant'; why: string; row: number; col: number }
   | { e: 'shoot'; s: SweetE; shot: ShotE } | { e: 'shotHit'; shot: ShotE; a: AntE } | { e: 'hit'; a: AntE; dmg: number } | { e: 'capPop'; a: AntE }
-  | { e: 'die'; a: AntE } | { e: 'grab'; a: AntE; s: SweetE } | { e: 'lift'; s: SweetE } | { e: 'drop'; s: SweetE } | { e: 'home'; s: SweetE } | { e: 'lost'; s: SweetE }
+  | { e: 'die'; a: AntE } | { e: 'grab'; a: AntE; s: SweetE } | { e: 'lift'; s: SweetE } | { e: 'drop'; s: SweetE } | { e: 'home'; s: SweetE } | { e: 'sweetLost'; s: SweetE }
   | { e: 'sliceStolen'; slice: SliceE; a: AntE } | { e: 'sliceRescued'; slice: SliceE } | { e: 'sliceLost'; slice: SliceE } | { e: 'sliceHome'; slice: SliceE }
   | { e: 'cube'; c: CubeE } | { e: 'collect'; c: CubeE } | { e: 'cubeGone'; c: CubeE }
   | { e: 'puff'; s: SweetE } | { e: 'wake'; s: SweetE } | { e: 'roll'; s: SweetE } | { e: 'bowl'; s: SweetE; a: AntE } | { e: 'boom'; x: number; row: number; s: SweetE }
@@ -405,7 +405,7 @@ export class Battle {
             s.grabbers = [];
             s.state = 'gone';
             this.stats.lostSweets++;
-            this.events.push({ e: 'lost', s });
+            this.events.push({ e: 'sweetLost', s });
           }
           continue;
         }

@@ -1,0 +1,71 @@
+/**
+ * DOCE DEFESA — até que a formiga nos separe. Uchihadam Production.
+ */
+import '@fontsource/fredoka/500.css';
+import '@fontsource/fredoka/600.css';
+import '@fontsource/fredoka/700.css';
+import '@fontsource/nunito/600.css';
+import '@fontsource/nunito/700.css';
+import '@fontsource/nunito/800.css';
+import '@fontsource/nunito/900.css';
+import './ui/ui.css';
+import { App } from './game/app';
+
+declare global {
+  interface Window { __app?: App; __ready?: boolean }
+}
+
+async function boot() {
+  const p = new URLSearchParams(location.search);
+  const container = document.getElementById('app')!;
+  if (p.has('ui')) { const { uiPreview } = await import('./ui/preview'); return uiPreview(container, p.get('ui') || 'menu'); }
+  if (p.has('audiolab')) { const { audioLab } = await import('./audio/lab'); return audioLab(container); }
+  await Promise.all([document.fonts.load('700 40px Fredoka'), document.fonts.load('800 16px Nunito')]).catch(() => {});
+  const app = new App(container);
+  window.__app = app;
+  window.__ready = true;
+  // o jogo instalado: cópia offline + atualização automática (só no site publicado)
+  let top = false;
+  try { top = window.top === window.self; } catch { top = false; }
+  const secure = location.protocol === 'https:' || location.hostname === 'localhost';
+  if (import.meta.env.PROD && 'serviceWorker' in navigator && secure && top) {
+    const had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) app.screens.toast('Versão nova baixada! Ela entra na próxima vez que abrir o jogo.'); });
+  }
+  try {
+    const prev = localStorage.getItem('doce-defesa.version');
+    if (prev && prev !== __BUILD__) setTimeout(() => app.screens.toast('O jogo foi atualizado!'), 9000);
+    localStorage.setItem('doce-defesa.version', __BUILD__);
+  } catch { /* armazenamento bloqueado */ }
+  // atalhos de desenvolvimento: ?play=1-3 (direto numa fase), ?map, ?skip, ?cine=intro
+  if (p.has('play') || p.has('map')) {
+    const { newSave } = await import('./core/save');
+    const { LEVELS } = await import('./data/defs');
+    const s = newSave(2);
+    s.flags.intro = true;
+    s.unlocked = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho'];
+    s.power = true;
+    s.coins = Number(p.get('coins') ?? 0);
+    for (const l of LEVELS) if (p.get('done')?.split(',').includes(l.id)) s.levels[l.id] = { stars: 3, best: 3, obj: true, whole: true };
+    app.save = s;
+    await app.screens.gate();
+    const { audio } = await import('./audio');
+    await audio.unlock();
+    const { renderThumbs } = await import('./view/thumbs');
+    await renderThumbs(['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'casadinho', 'operaria', 'tampinha', 'mineira', 'sargento']);
+    if (p.has('play')) { const id = p.get('play') || '1-1'; app.play(id, LEVELS.find((l) => l.id === id)!.cards); }
+    else app.map();
+    return;
+  }
+  if (p.has('cine')) { await app.screens.gate(); const { audio } = await import('./audio'); await audio.unlock(); await app.playIntro(); app.menu(); return; }
+  await app.boot(p.has('skip'));
+}
+
+boot().catch((e) => {
+  console.error(e);
+  const el = document.createElement('pre');
+  el.style.cssText = 'position:fixed;inset:20px;color:#f88;font:12px monospace;white-space:pre-wrap;z-index:999';
+  el.textContent = 'Doce Defesa não conseguiu começar:\n' + (e?.stack ?? e);
+  document.body.appendChild(el);
+});
