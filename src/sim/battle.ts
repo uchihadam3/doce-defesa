@@ -33,6 +33,7 @@ export interface AntE {
   capPhase: 'sail' | 'sink' | 'charge'; capT: number; cannonCd: number; summonCd: number;
   sticky: number; // na poça de doce de leite
   ballHits: number;
+  back?: boolean; // voltou depois de levar um doce
   // chefe
   bossPhase: 'walk' | 'raise' | 'slam' | 'flick' | 'whistle' | 'stunned'; bossT: number; slamCd: number; whistleCd: number; angry: boolean; flickT: number; shield: boolean;
 }
@@ -158,6 +159,8 @@ export class Battle {
 
   // ───────────── jogador ─────────────
   nibbles = 0;
+  /** formigas que levaram um doce e vão voltar */
+  comeback: { kind: AntKind; row: number; at: number }[] = [];
   isLiquid(row: number) { return !!this.level.liquid?.includes(row); }
   canPlace(id: SweetId, row: number, col: number): 'ok' | 'wed' | 'sugar' | 'oven' | 'row' | 'busy' | 'water' | 'boia' {
     const card = this.cards.find((c) => c.id === id);
@@ -442,6 +445,14 @@ export class Battle {
     if (this.state !== 'play') return;
     this.time += dt;
     this.stats.time = this.time;
+    // formigas que levaram um doce voltando
+    for (let i = this.comeback.length - 1; i >= 0; i--) {
+      const c = this.comeback[i];
+      if (c.at > this.time) continue;
+      this.comeback.splice(i, 1);
+      const a = this.spawnAnt(c.kind, this.level.rows.includes(c.row) ? c.row : this.pickRow(), SPAWN_X);
+      a.back = true;
+    }
     // passos
     this.stepT += dt;
     if (this.waitingNext) {
@@ -457,7 +468,7 @@ export class Battle {
         const st = this.level.steps[this.stepIndex];
         const left = this.alive().length;
         if (st.final) {
-          if (left === 0 && !this.slices.some((s) => s.state === 'carried' || s.state === 'return')) this.win();
+          if (left === 0 && !this.comeback.length && !this.slices.some((s) => s.state === 'carried' || s.state === 'return')) this.win();
         } else if (left <= 1 || this.stepT > (st.spawns.at(-1)?.t ?? 0) + 22) {
           this.beginWait();
         }
@@ -523,7 +534,8 @@ export class Battle {
           if (gs.length) s.x = gs.reduce((m, g) => m + g.x, 0) / gs.length - 0.12;
           s.y = Math.min(0.45, s.y + dt * 1.5);
           if (s.x > EXIT_X) {
-            for (const g of gs) { g.state = 'gone'; g.grab = null; }
+            // quem levou o doce entrega no formigueiro e volta para buscar mais
+            for (const g of gs) { g.state = 'gone'; g.grab = null; if (!ANTS[g.kind].boss) this.comeback.push({ kind: g.kind, row: g.row, at: this.time + 4 + this.rng.next() * 2 }); }
             s.grabbers = [];
             s.state = 'gone';
             this.stats.lostSweets++;

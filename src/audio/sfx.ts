@@ -1604,4 +1604,188 @@ export const SFX: Record<SfxId, SfxDef> = {
       return stereoW(o, (d) => twinkle(d, 0.75, 0.8, 5, 0.22, 81, 90));
     },
   },
+
+  // ───────────────────────────── World 3 — "Lago de Chocolate" ─────────────────────────────
+  // Thick, round, gloopy: chocolate is viscous, so splashes are low "blorp"s, never hissy.
+
+  splash: {
+    gain: 0.48, vary: 0.07, variants: 3, limit: 4, rev: 0.12, lazy: true,
+    render: () => {
+      const o = buf(0.7);
+      // a thick "bloop": a falling bubble tone + a wet low body
+      const f = 260 + Math.random() * 60;
+      tone(o, 0, 0.18, (t) => f * (1 + 2.2 * Math.exp(-t / 0.03)), E.perc(0.002, 0.06), { gain: 0.5 });
+      tone(o, 0.0, 0.25, settle(140, 70, 0.05), E.perc(0.002, 0.08), { gain: 0.55 });
+      noise(o, 0, 0.45, E.perc(0.004, 0.12), { type: 'lp', f: glide(1800, 500, 0.4), gain: 0.5, color: 'pink' });
+      // droplets falling back
+      for (let k = 0; k < 6; k++) { const t = 0.12 + Math.random() * 0.4; const g = 380 + Math.random() * 300; tone(o, t, 0.06, (x) => g * (1 + 1.5 * Math.exp(-x / 0.012)), E.perc(0.001, 0.02), { gain: 0.2 + Math.random() * 0.15 }); }
+      return done(warm(o, 4200));
+    },
+  },
+  boia_place: {
+    gain: 0.45, vary: 0.04, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.8);
+      // the rosquinha plops in and bobs: bloop + a squishy rubber wobble
+      tone(o, 0, 0.16, (t) => 300 * (1 + 1.8 * Math.exp(-t / 0.025)), E.perc(0.002, 0.05), { gain: 0.55 });
+      const wob: Fn = (t) => 190 * (1 + 0.18 * Math.exp(-t / 0.25) * Math.sin(2 * Math.PI * 6 * t));
+      tone(o, 0.06, 0.6, wob, E.perc(0.01, 0.2), { h: [1, 0.4, 0.15], lp: 1500, gain: 0.45 });
+      noise(o, 0, 0.3, E.perc(0.003, 0.08), { type: 'lp', f: 900, gain: 0.35, color: 'pink' });
+      note(o, 0.08, 'marimba', 72 + [0, 4, 7][Math.floor(Math.random() * 3)], 0.25);
+      return done(warm(o, 4000));
+    },
+  },
+  churro_shoot: {
+    gain: 0.42, vary: 0.06, variants: 3, limit: 5, lazy: true,
+    render: () => {
+      const o = buf(0.45);
+      // a springy "thwip" from the paper sleeve + sugar dust
+      tone(o, 0, 0.12, glide(180, 520, 0.08), E.perc(0.002, 0.05), { wave: 'tri', lp: 1800, gain: 0.55 });
+      noise(o, 0, 0.18, E.perc(0.002, 0.05), { type: 'bp', f: glide(900, 2200, 0.12), q: 1.2, gain: 0.6, color: 'pink' });
+      tone(o, 0.01, 0.08, settle(130, 70, 0.02), E.perc(0.001, 0.03), { gain: 0.5 });
+      grains(o, 0.04, 0.25, 10, 0.25, 1500, 3500, 1.4);
+      return done(warm(o, 4600));
+    },
+  },
+  churro_hit: {
+    gain: 0.38, vary: 0.07, variants: 3, limit: 6, lazy: true,
+    render: () => {
+      const o = buf(0.3);
+      // crunchy fried-dough bonk
+      tone(o, 0, 0.1, settle(260, 120, 0.02), E.perc(0.001, 0.03), { gain: 0.6, h: [1, 0.3] });
+      noise(o, 0, 0.06, E.perc(0.0006, 0.012), { type: 'bp', f: 1400, q: 0.9, gain: 0.7, color: 'pink' });
+      grains(o, 0.01, 0.12, 9, 0.5, 900, 2800, 1.6);
+      return done(warm(o), 1.1);
+    },
+  },
+  vespa_buzz: {
+    gain: 0.3, vary: 0.05, variants: 2, limit: 2, rev: 0.1, lazy: true,
+    render: () => {
+      const o = buf(1.3);
+      // a buzzy flyby (filtered saw with wing tremolo), passing from far to near
+      const f0 = 185 + Math.random() * 20;
+      const env: Env = (t) => E.hump(1.2, 0.55, 1.2)(t) * (0.75 + 0.25 * Math.sin(2 * Math.PI * 28 * t));
+      tone(o, 0, 1.2, (t) => f0 * (1 + 0.04 * Math.sin(2 * Math.PI * 3 * t)) * (t > 0.66 ? 0.94 : 1), env, { wave: 'saw', lp: 1300, gain: 0.5 });
+      tone(o, 0, 1.2, (t) => f0 * 2.01, env, { wave: 'saw', lp: 1700, gain: 0.18 });
+      noise(o, 0, 1.2, env, { type: 'bp', f: 700, q: 2, gain: 0.15 });
+      return done(warm(o, 3000));
+    },
+  },
+  bombom_boom: {
+    heavy: true, gain: 0.6, vary: 0.04, variants: 2, limit: 2, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(1.4);
+      // fuse fizz → POP of foil → round chocolate boom + a sly "ta-dá" on the marimba
+      noise(o, 0, 0.14, E.ar(0.01, 0.03, 0.14), { type: 'bp', f: 1800, q: 1, gain: 0.25 });
+      tone(o, 0.14, 0.5, settle(110, 42, 0.08), E.perc(0.002, 0.2), { gain: 0.95 });
+      noise(o, 0.14, 0.9, E.perc(0.002, 0.25), { type: 'lp', f: glide(2600, 300, 0.6), gain: 0.85, color: 'pink' });
+      partials(o, 0.14, 520, [[1, 1, 0.05], [2.41, 0.6, 0.04], [3.93, 0.4, 0.03]], 0.35);
+      grains(o, 0.2, 0.7, 24, 0.4, 900, 3200, 1.6);
+      note(o, 0.55, 'marimba', 67, 0.35); note(o, 0.68, 'marimba', 72, 0.45);
+      return done(warm(o, 4200), 1.3);
+    },
+  },
+  cannon_fire: {
+    heavy: true, gain: 0.55, vary: 0.05, variants: 2, limit: 2, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(1.0);
+      // a round "BOOMF" (it's a chocolate cannon: plush, not sharp) + a little whistle as the ball flies
+      tone(o, 0, 0.6, settle(95, 38, 0.1), E.perc(0.003, 0.22), { gain: 1 });
+      noise(o, 0, 0.7, E.perc(0.003, 0.18), { type: 'lp', f: glide(2200, 250, 0.5), gain: 0.9, color: 'brown' });
+      noise(o, 0, 0.08, E.perc(0.001, 0.02), { type: 'bp', f: 900, q: 0.8, gain: 0.5, color: 'pink' });
+      tone(o, 0.1, 0.5, glide(900, 600, 0.5), E.hump(0.5, 0.3), { gain: 0.12, lp: 1600 });
+      return done(warm(o, 3800), 1.4);
+    },
+  },
+  cannon_hit: {
+    gain: 0.5, vary: 0.06, variants: 3, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      tone(o, 0, 0.3, settle(170, 60, 0.04), E.perc(0.002, 0.1), { gain: 0.9 });
+      noise(o, 0, 0.35, E.perc(0.002, 0.09), { type: 'lp', f: glide(2400, 500, 0.3), gain: 0.7, color: 'pink' });
+      grains(o, 0.02, 0.3, 16, 0.4, 800, 2800, 1.5);
+      return done(warm(o), 1.2);
+    },
+  },
+  ship_sink: {
+    heavy: true, gain: 0.5, rev: 0.3, limit: 1, lazy: true,
+    render: () => {
+      const o = buf(2.6);
+      // wood creaks, then glug-glug bubbles going down + a sad descending tuba
+      for (let k = 0; k < 3; k++) { const c = 150 + Math.random() * 40; tone(o, k * 0.35, 0.4, glide(c, c * 0.85, 0.4), E.hump(0.4, 0.5), { wave: 'tri', lp: 900, gain: 0.25 }); }
+      for (let k = 0; k < 14; k++) { const t = 0.6 + k * 0.12 + Math.random() * 0.05; const g = 220 + Math.random() * 180 - k * 6; tone(o, t, 0.09, (x) => g * (1 + 1.6 * Math.exp(-x / 0.02)), E.perc(0.002, 0.03), { gain: 0.35 * (1 - k / 18) }); }
+      noise(o, 0.5, 1.8, E.hump(1.8, 0.3), { type: 'lp', f: 600, gain: 0.35, color: 'brown' });
+      note(o, 0.9, 'tuba', 43, 0.5, 0.45); note(o, 1.35, 'tuba', 42, 0.5, 0.45); note(o, 1.8, 'tuba', 41, 0.55, 0.8);
+      return done(warm(o, 3600));
+    },
+  },
+  beetle_bump: {
+    gain: 0.45, vary: 0.06, variants: 3, limit: 4, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // the sugar ball rolls into a sweet: grainy rumble → bonk + a crystal sprinkle
+      noise(o, 0, 0.2, E.ar(0.04, 0.05, 0.2), { type: 'bp', f: 600, q: 0.7, gain: 0.4, color: 'pink' });
+      tone(o, 0.16, 0.16, settle(220, 110, 0.03), E.perc(0.001, 0.05), { gain: 0.8, h: [1, 0.3] });
+      grains(o, 0.17, 0.25, 14, 0.45, 1200, 3200, 1.5);
+      note(o, 0.2, 'celesta', 84 + Math.floor(Math.random() * 5), 0.12, 0.3);
+      return done(warm(o), 1.1);
+    },
+  },
+  ball_break: {
+    gain: 0.5, vary: 0.05, variants: 2, limit: 3, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.9);
+      // the sugar ball shatters into crystals (warm celesta sparkles, not glass)
+      tone(o, 0, 0.12, settle(300, 140, 0.03), E.perc(0.001, 0.04), { gain: 0.6 });
+      noise(o, 0, 0.1, E.perc(0.0006, 0.02), { type: 'bp', f: 1600, q: 0.8, gain: 0.7, color: 'pink' });
+      grains(o, 0.01, 0.5, 30, 0.5, 1000, 3400, 1.8);
+      for (const [t, m] of [[0.05, 84], [0.11, 88], [0.17, 91], [0.24, 86]] as [number, number][]) note(o, t, 'celesta', m, 0.22, 0.4);
+      return done(warm(o, 4800));
+    },
+  },
+  nibble: {
+    gain: 0.35, vary: 0.08, variants: 3, limit: 3, lazy: true,
+    render: () => {
+      const o = buf(0.35);
+      // tiny "nhac-nhac" of the army ants
+      for (let k = 0; k < 3; k++) { const t = k * 0.08; grains(o, t, 0.04, 5, 0.55, 1200, 3000, 1); tone(o, t, 0.04, settle(500, 300, 0.01), E.perc(0.001, 0.012), { gain: 0.3 }); }
+      return done(warm(o));
+    },
+  },
+  ram_bump: {
+    gain: 0.5, vary: 0.05, variants: 2, limit: 3, rev: 0.12, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // cookie boat thuds into a sweet: hollow biscuit "tunk" + splash
+      partials(o, 0, 160, [[1, 1, 0.12], [1.6, 0.5, 0.08], [2.3, 0.3, 0.05]], 0.7);
+      tone(o, 0, 0.2, settle(120, 60, 0.04), E.perc(0.002, 0.07), { gain: 0.8 });
+      noise(o, 0.02, 0.4, E.perc(0.004, 0.1), { type: 'lp', f: glide(1500, 400, 0.3), gain: 0.4, color: 'pink' });
+      return done(warm(o, 3800), 1.1);
+    },
+  },
+  spoon_slam: {
+    heavy: true, gain: 0.62, vary: 0.03, variants: 2, limit: 1, rev: 0.35, lazy: true,
+    render: () => {
+      const o = buf(1.8);
+      // grandma's wooden spoon: a huge woody WHACK, the board rings, then a proud little fanfare
+      partials(o, 0, 120, [[1, 1, 0.3], [2.32, 0.6, 0.2], [3.7, 0.35, 0.12], [5.1, 0.2, 0.08]], 0.9);
+      tone(o, 0, 0.6, settle(90, 40, 0.08), E.perc(0.002, 0.25), { gain: 1 });
+      noise(o, 0, 0.5, E.perc(0.002, 0.12), { type: 'lp', f: glide(2600, 350, 0.4), gain: 0.9, color: 'pink' });
+      for (let k = 0; k < 10; k++) { const t = 0.15 + Math.random() * 0.5; const g = 300 + Math.random() * 250; tone(o, t, 0.07, (x) => g * (1 + 1.4 * Math.exp(-x / 0.015)), E.perc(0.001, 0.025), { gain: 0.18 }); }
+      for (const [t, m, g] of [[0.55, 67, 0.4], [0.7, 72, 0.45], [0.85, 76, 0.5], [1.0, 79, 0.55]] as [number, number, number][]) note(o, t, 'brass', m, g, 0.35);
+      note(o, 1.0, 'brass', 72, 0.35, 0.6);
+      return done(warm(o, 4200), 1.2);
+    },
+  },
+  choc_bubble: {
+    gain: 0.25, vary: 0.1, variants: 3, limit: 2, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // a lazy chocolate bubble pops ("blup")
+      const f = 180 + Math.random() * 80;
+      tone(o, 0, 0.2, (t) => f * (1 + 1.2 * Math.min(1, t / 0.12)), E.hump(0.2, 0.7, 1), { gain: 0.5 });
+      tone(o, 0.18, 0.06, settle(f * 3, f * 2, 0.01), E.perc(0.001, 0.02), { gain: 0.25 });
+      return done(warm(o, 3000));
+    },
+  },
 };

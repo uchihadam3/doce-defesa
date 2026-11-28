@@ -69,7 +69,10 @@ export type SfxId =
   // story / scene
   | 'bird_morning' // 2–3 gentle bird calls
   | 'branch_rustle'
-  | 'veil_find'; // Cravo finds Canela's veil: tender 3-note music-box motif + sparkle
+  | 'veil_find' // Cravo finds Canela's veil: tender 3-note music-box motif + sparkle
+  // ── World 3 — "Lago de Chocolate" (lazy too) ──
+  | 'splash' | 'boia_place' | 'churro_shoot' | 'churro_hit' | 'vespa_buzz' | 'bombom_boom'
+  | 'cannon_fire' | 'cannon_hit' | 'ship_sink' | 'beetle_bump' | 'ball_break' | 'nibble' | 'ram_bump' | 'spoon_slam' | 'choc_bubble';
 
 export type StingerId = 'victory' | 'defeat' | 'stars' | 'level_start' | 'world_clear';
 
@@ -116,6 +119,9 @@ export const SFX_IDS: SfxId[] = [
   'tamandua_call', 'tamandua_lick',
   'munch', 'cocoon', 'cocoon_hatch', 'butterfly_flap', 'butterfly_pollen', 'lagarta_laugh',
   'bird_morning', 'branch_rustle', 'veil_find',
+  // World 3
+  'splash', 'boia_place', 'churro_shoot', 'churro_hit', 'vespa_buzz', 'bombom_boom',
+  'cannon_fire', 'cannon_hit', 'ship_sink', 'beetle_bump', 'ball_break', 'nibble', 'ram_bump', 'spoon_slam', 'choc_bubble',
 ];
 
 export const STINGER_IDS: StingerId[] = ['victory', 'defeat', 'stars', 'level_start', 'world_clear'];
