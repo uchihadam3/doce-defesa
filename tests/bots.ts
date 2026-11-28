@@ -126,6 +126,15 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
     const list = P.smart ? exits : exits.slice(0, 1);
     for (const [row, col] of list) if (b.level.rows.includes(row) && !b.sweets.some((x) => x.type === 'olhoSogra' && x.state !== 'gone' && Math.abs(x.row - row) <= 1 && col - x.col >= 0 && col - x.col <= 3)) for (const c of [col - 1, col - 2, col - 3]) if (c >= 0 && can('olhoSogra', row, c) === 'ok') { b.place('olhoSogra', row, c); return; }
   }
+  if (b.level.world === 81 && P.smart) {
+    const K = b.boss && b.boss.state !== 'dead' ? b.boss : null;
+    if (K) for (const it of ['pave', 'rapadura'] as SweetId[]) if (has(it) && count(it, K.row) === 0) for (const col of [Math.min(7, Math.floor(K.x) - 1), Math.min(6, Math.floor(K.x) - 2)]) if (col >= 1 && can(it, K.row, col) === 'ok') { b.place(it, K.row, col); return; }
+    if (has('sonho') && count('sonho') < 3 && b.time < 150) for (const row of order) for (const col of [0, 1]) if (can('sonho', row, col) === 'ok') { b.place('sonho', row, col); return; }
+    if (has('trufa')) for (const row of order) if (count('trufa', row) === 0 && (threat(row) || b.time > 40)) for (const col of [2, 1, 3]) if (can('trufa', row, col) === 'ok') { b.place('trufa', row, col); return; }
+    if (has('balaDeCoco')) for (const row of order) if (count('balaDeCoco', row) === 0 && threat(row) >= 2) for (const col of [1, 2, 3]) if (can('balaDeCoco', row, col) === 'ok') { b.place('balaDeCoco', row, col); return; }
+    if (has('manjar')) for (const row of order) if (count('manjar', row) === 0 && threat(row) >= 2) for (const col of [3, 4]) if (can('manjar', row, col) === 'ok') { b.place('manjar', row, col); return; }
+    if (has('pave')) for (const row of order) if (count('pave', row) === 0 && threat(row) >= 2) for (const col of [6, 5]) if (can('pave', row, col) === 'ok') { b.place('pave', row, col); return; }
+  }
   if (b.level.world === 51 && P.smart) {
     if (has('pamonha') && count('pamonha') < 3 && b.time < 150) for (const row of order) for (const col of [0, 1]) if (can('pamonha', row, col) === 'ok') { b.place('pamonha', row, col); return; }
     if (has('balaDeCoco')) for (const row of order) if (count('balaDeCoco', row) === 0 && (threat(row) || b.time > 40)) for (const col of [2, 1, 3]) if (can('balaDeCoco', row, col) === 'ok') { b.place('balaDeCoco', row, col); return; }
@@ -201,6 +210,10 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
 }
 
 function pickLoadout(level: LevelDef): SweetId[] {
+  if (level.world === 81) {
+    const p81: SweetId[] = ['cupcake', 'algodao', 'trufa', 'sonho', 'manjar', 'pave', 'brigadeiro', 'pipoqueira', 'balaDeCoco', 'rapadura', 'pudim'];
+    return p81.filter((x) => level.cards.includes(x)).slice(0, 8);
+  }
   if (level.world === 51) {
     const p51: SweetId[] = ['cupcake', 'algodao', 'balaDeCoco', 'pamonha', 'rapadura', 'quebraQueixo', 'brigadeiro', 'pipoqueira', 'pudim', 'confete', 'chiclete', 'paoDeMel'];
     return p51.filter((x) => level.cards.includes(x)).slice(0, 8);
