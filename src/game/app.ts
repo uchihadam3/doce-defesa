@@ -32,6 +32,7 @@ export class App {
     this.settings = loadSettings();
     this.stage = new Stage(root, this.settings.quality);
     this.stage.shakeOn = this.settings.shake;
+    this.stage.onAutoQuality = (q) => { this.settings.quality = q; saveSettings(this.settings); };
     this.screens = new Screens(root, { sfx: (id) => audio.sfx(id as never), thumb: (id) => thumb(id), version: __BUILD__ });
     audio.setVolumes({ music: this.settings.music, sfx: this.settings.sfx });
     window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this.installEvt = e as never; });
@@ -165,6 +166,8 @@ export class App {
       const { playIntro } = await import('./cutscenes/intro');
       await playIntro(this.stage, this.root);
     } catch (e) { console.warn(e); }
+    this.stage.perfHold = false;
+    this.root.querySelectorAll('.cine').forEach((el) => el.remove()); // nunca deixa a camada preta para trás
     this.cine = false;
     this.stage.camMode = 'free';
   }

@@ -15,8 +15,9 @@ export function loadSettings(): Settings {
     const raw = localStorage.getItem(KEY);
     if (raw) return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
   } catch { /* armazenamento bloqueado */ }
-  const lowEnd = /Android|iPhone|iPad/i.test(navigator.userAgent) && (navigator.hardwareConcurrency ?? 8) <= 4;
-  return { ...DEFAULT_SETTINGS, quality: lowEnd ? 'media' : 'alta' };
+  const touch = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints ?? 0) > 1;
+  const weak = (navigator.hardwareConcurrency ?? 8) <= 4;
+  return { ...DEFAULT_SETTINGS, quality: touch ? (weak ? 'baixa' : 'media') : 'alta' };
 }
 export function saveSettings(s: Settings) {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* armazenamento bloqueado */ }

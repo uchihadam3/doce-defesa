@@ -60,10 +60,19 @@ export class Stage {
   private w = 1; private h = 1;
   parallax = { x: 0, y: 0, tx: 0, ty: 0 };
   hover: THREE.Mesh;
+  /** perdeu o contexto 3D (falta de memória no celular) */
+  lost = false;
+  /** não troca a qualidade sozinho enquanto uma cutscene estiver rodando */
+  perfHold = false;
+  /** chamado quando a qualidade cai sozinha por o aparelho estar lento */
+  onAutoQuality: (q: Settings['quality']) => void = () => {};
+  private perf = { t: 0, frames: 0, slow: 0 };
   ghost: THREE.Group | null = null;
 
   constructor(public container: HTMLElement, quality: Settings['quality']) {
     this.renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    this.renderer.domElement.addEventListener('webglcontextlost', (e) => { e.preventDefault(); this.lost = true; }, false);
+    this.renderer.domElement.addEventListener('webglcontextrestored', () => { this.lost = false; this.setQuality('baixa'); this.onAutoQuality('baixa'); }, false);
     this.renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none';
     container.prepend(this.renderer.domElement);
     this.renderer.shadowMap.enabled = true;
@@ -176,7 +185,23 @@ export class Stage {
 
   kick(amount: number) { if (this.shakeOn) this.shake = Math.max(this.shake, amount); }
 
+  /** mede os quadros por segundo; se ficar lento por alguns segundos, baixa a qualidade */
+  private watchPerf(dt: number) {
+    const P = this.perf;
+    if (document.hidden || dt <= 0 || this.perfHold) { P.t = 0; P.frames = 0; return; }
+    P.t += dt; P.frames++;
+    if (P.t < 2) return;
+    const fps = P.frames / P.t;
+    P.t = 0; P.frames = 0;
+    if (fps < 26 && this.quality !== 'baixa') {
+      P.slow++;
+      if (P.slow >= 2) { P.slow = 0; const q = this.quality === 'alta' ? 'media' : 'baixa'; this.setQuality(q); this.onAutoQuality(q); }
+    } else P.slow = 0;
+  }
+
   render(dt: number) {
+    if (this.lost) return;
+    this.watchPerf(dt);
     if (this.camMode === 'battle') {
       const p = this.parallax;
       p.x = damp(p.x, p.tx, 2.5, dt); p.y = damp(p.y, p.ty, 2.5, dt);

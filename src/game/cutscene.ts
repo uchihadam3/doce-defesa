@@ -139,7 +139,7 @@ export function snapshotStage(stage: Stage) {
     sc.environmentIntensity = envI;
     stage.renderer.toneMappingExposure = exposure;
     cam.position.copy(camSnap.pos); cam.quaternion.copy(camSnap.quat); cam.fov = camSnap.fov; cam.near = camSnap.near; cam.far = camSnap.far; cam.up.copy(camSnap.up); cam.updateProjectionMatrix();
-    const put = (p: typeof stage.tiltH, s: typeof tiltH) => { p.uniforms.amount.value = s.amount; p.uniforms.band.value = s.band; p.uniforms.center.value = s.center; p.enabled = s.enabled; };
+    const put = (p: typeof stage.tiltH, s: typeof tiltH) => { p.uniforms.amount.value = s.amount; p.uniforms.band.value = s.band; p.uniforms.center.value = s.center; };
     put(stage.tiltH, tiltH); put(stage.tiltV, tiltV);
     const gu = stage.grade.uniforms;
     gu.fade.value = grade.fade; gu.vig.value = grade.vig; gu.sat.value = grade.sat; (gu.tint.value as THREE.Color).copy(grade.tint);
@@ -228,6 +228,7 @@ export class Director {
   run(): Promise<'done' | 'skipped'> {
     return new Promise((res) => {
       this.resolve = res;
+      this.stage.perfHold = true;
       this.last = performance.now();
       this.fire(-1, 0, false);
       this.def.update(0, 0);
@@ -261,9 +262,11 @@ export class Director {
     if (this.ended) return;
     this.raf = requestAnimationFrame(this.frame);
     const raw = Math.min(0.25, Math.max(0, (now - this.last) / 1000)); // tempo real (segurar/pular)
-    let dt = Math.min(0.05, raw);
+    // tempo real: num aparelho lento a cena pula quadros, mas nunca fica em câmera lenta (som e imagem juntos)
+    let dt = Math.min(0.25, raw);
     this.last = now;
     if (document.hidden) dt = 0;
+    if (this.stage.lost && this.skipping < 0) this.skip();
     this.patchTilt();
     // segurar para pular
     if (this.holding && this.skipping < 0) { this.holdT += raw; if (this.holdT >= 0.9) this.skip(); } else this.holdT = Math.max(0, this.holdT - raw * 3);
