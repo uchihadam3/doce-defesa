@@ -70,7 +70,7 @@ export class App {
   async boot(skipIntro = false) {
     await this.screens.gate();
     await audio.unlock();
-    renderThumbs([...CARD_ORDER, 'casadinho', 'operaria', 'tampinha', 'mineira', 'sargento']).catch(() => {});
+    renderThumbs([...CARD_ORDER, 'casadinho', 'brigPacoca', 'operaria', 'tampinha', 'mineira', 'sargento', 'batedora', 'sauva', 'soldado', 'grilo', 'lagarta']).catch(() => {});
     if (!skipIntro) {
       await this.screens.studio();
       this.showBackdrop();

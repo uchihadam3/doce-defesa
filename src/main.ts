@@ -44,7 +44,8 @@ async function boot() {
     const { LEVELS } = await import('./data/defs');
     const s = newSave(2);
     s.flags.intro = true;
-    s.unlocked = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho'];
+    s.unlocked = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca'];
+    s.tamandua = true;
     s.power = true;
     s.coins = Number(p.get('coins') ?? 0);
     for (const l of LEVELS) if (p.get('done')?.split(',').includes(l.id)) s.levels[l.id] = { stars: 3, best: 3, obj: true, whole: true };
@@ -53,7 +54,7 @@ async function boot() {
     const { audio } = await import('./audio');
     await audio.unlock();
     const { renderThumbs } = await import('./view/thumbs');
-    await renderThumbs(['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'casadinho', 'operaria', 'tampinha', 'mineira', 'sargento']);
+    await renderThumbs(['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'casadinho', 'brigPacoca', 'operaria', 'tampinha', 'mineira', 'sargento', 'batedora', 'sauva', 'soldado', 'grilo', 'lagarta']);
     if (p.has('play')) { const id = p.get('play') || '1-1'; app.play(id, LEVELS.find((l) => l.id === id)!.cards); }
     else app.map();
     return;
