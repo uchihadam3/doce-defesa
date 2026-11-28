@@ -214,14 +214,14 @@ function buildSargento(): AntModel {
   const legs: Leg[] = [];
   [0.04, -0.03, -0.1].forEach((x, i) => { for (const s of [-1, 1]) { const hip = group(body, [x, -0.02, s * 0.06]); const knee = new V3((i - 1) * -0.05, 0.06, s * 0.15), foot = new V3((i - 1) * -0.1, -0.25, s * 0.22); segment(hip, new V3(0, 0, 0), knee, 0.02, D); segment(hip, knee, foot, 0.016, D); legs.push({ hip, s, i, ph: (i % 2 === 0) === (s > 0) ? 0 : Math.PI }); } });
   // braço com a colher (escudo) e braço do apito
-  const arm = group(body, [0.05, 0.08, 0.1]);
-  segment(arm, new V3(0, 0, 0), new V3(0.12, -0.02, 0.08), 0.02, D);
-  const spoon = group(arm, [0.14, -0.02, 0.1]);
+  const arm = group(body, [0.05, 0.08, -0.1]);
+  segment(arm, new V3(0, 0, 0), new V3(0.12, -0.02, -0.08), 0.02, D);
+  const spoon = group(arm, [0.15, -0.02, -0.11]);
   add(spoon, cached('spoonH', () => new THREE.CylinderGeometry(0.012, 0.018, 0.4, 10)), MAT.spoon, [0, 0.12, 0]);
-  add(spoon, SPH(0.13, 24, 18), MAT.spoon, [0, -0.12, 0], { s: [0.75, 1, 0.3] });
+  add(spoon, SPH(0.16, 24, 18), MAT.spoon, [0, -0.13, 0], { s: [0.75, 1, 0.3] });
   spoon.rotation.set(0.1, 0.2, -0.3);
-  const arm2 = group(body, [0.05, 0.08, -0.1]);
-  segment(arm2, new V3(0, 0, 0), new V3(0.1, 0.04, -0.06), 0.02, D);
+  const arm2 = group(body, [0.05, 0.08, 0.1]);
+  segment(arm2, new V3(0, 0, 0), new V3(0.1, 0.04, 0.06), 0.02, D);
   const whistle = group(head, [0.17, -0.06, 0.02]); add(whistle, cached('wh', () => new THREE.CylinderGeometry(0.02, 0.025, 0.06, 12)), MAT.brass, [0, 0, 0], { r: [0, 0, Math.PI / 2] }); whistle.visible = false;
   const stars = group(head, [0, 0.3, 0]); stars.visible = false;
   for (let i = 0; i < 4; i++) { const s = sprite(TEX.dizzy, 0xffffff, 0.1, 1, false); s.position.set(Math.cos(i * 1.57) * 0.18, 0, Math.sin(i * 1.57) * 0.18); stars.add(s); }
