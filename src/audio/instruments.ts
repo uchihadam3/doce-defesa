@@ -872,7 +872,12 @@ export function zoneOf(inst: InstId, midi: number): number {
 }
 
 export function renderZone(inst: InstId, zone: number): Rendered {
-  return INSTS[inst].render(zone);
+  // cada amostra sai sempre igual: o sorteio (fase, afinação, ruído) usa uma semente do próprio instrumento e da nota
+  const real = Math.random;
+  let seed = 2166136261;
+  for (const ch of inst + ':' + zone) seed = Math.imul(seed ^ ch.charCodeAt(0), 16777619);
+  Math.random = () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
+  try { return INSTS[inst].render(zone); } finally { Math.random = real; }
 }
 
 const noteCache = new Map<string, Rendered>();

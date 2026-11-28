@@ -52,8 +52,8 @@ export class BattleScene {
     const save = h.save;
     const tiers: Partial<Record<SweetId, Tier>> = {};
     for (const id of Object.keys(SWEETS) as SweetId[]) tiers[id] = (save.shop[`tier:${id}`] ?? 0) as Tier;
-    const powerKind = level.power === 'tamandua' && save.tamandua ? 'tamandua' : level.power === 'colher' && save.colher ? 'colher' : level.power === 'lua' && save.lua ? 'lua' : level.power === 'sol' && save.sol ? 'sol' : 'granulado';
-    const hasPower = powerKind === 'tamandua' ? !!save.tamandua : powerKind === 'colher' ? !!save.colher : powerKind === 'lua' ? !!save.lua : powerKind === 'sol' ? !!save.sol : save.power;
+    const powerKind = level.power === 'tamandua' && save.tamandua ? 'tamandua' : level.power === 'colher' && save.colher ? 'colher' : level.power === 'lua' && save.lua ? 'lua' : level.power === 'sol' && save.sol ? 'sol' : level.power === 'chuva' && save.chuva ? 'chuva' : 'granulado';
+    const hasPower = powerKind === 'tamandua' ? !!save.tamandua : powerKind === 'colher' ? !!save.colher : powerKind === 'lua' ? !!save.lua : powerKind === 'sol' ? !!save.sol : powerKind === 'chuva' ? !!save.chuva : save.power;
     const power = !hasPower ? 0 : save.shop.power2 ? 3 : save.shop.power1 ? 2 : 1;
     this.b = new Battle({
       level, loadout, tiers, auto: !!save.shop.auto, startBonus: (save.shop.sugar1 ? 25 : 0) + (save.shop.sugar2 ? 25 : 0), power: power as 0 | 1 | 2 | 3, powerKind,
@@ -72,7 +72,7 @@ export class BattleScene {
     this.hud.onPower = () => {
       if (!this.b.powerReady()) { audio.sfx('ui_deny'); return; }
       // a Colher de Pau não precisa de mira: bate no meio da barra e atordoa todo mundo
-      if (this.b.powerKind === 'colher' || this.b.powerKind === 'lua' || this.b.powerKind === 'sol') { this.hud.select(null); this.setSpatula(false); this.b.usePower(2, 4); return; }
+      if (this.b.powerKind === 'colher' || this.b.powerKind === 'lua' || this.b.powerKind === 'sol' || this.b.powerKind === 'chuva') { this.hud.select(null); this.setSpatula(false); this.b.usePower(2, 4); return; }
       this.aiming = !this.aiming; this.hud.powerEl.classList.toggle('aim', this.aiming); this.hud.select(null); this.setSpatula(false); audio.sfx('ui_click'); if (this.aiming) this.hud.toast(this.b.powerKind === 'tamandua' ? 'Toque na <b>faixa</b> que o Tamanduá deve lamber.' : 'Toque no tabuleiro onde a <b>Chuva de Granulado</b> deve cair.', '#ffd36b', 3);
     };
     this.hud.onSpatula = () => { if (this.paused || this.ended) return; if (this.b.spatulaCd > 0) { audio.sfx('ui_deny'); this.hud.toast('A Espátula ainda está esfriando.', '#ffd36b', 1.6); return; } this.setSpatula(!this.spat); audio.sfx('ui_click'); };
@@ -82,7 +82,7 @@ export class BattleScene {
     this.bindInput();
     this.tut = h.settings.hints ? new Tutor(this) : null;
     stage.camMode = 'battle';
-    audio.music((level.world >= 5 ? (level.boss ? 'boss5' : 'battle5') : level.world >= 4 ? (level.boss ? 'boss4' : 'battle4') : level.world >= 3 ? (level.boss ? 'boss3' : 'battle3') : level.world >= 2 ? (level.boss ? 'boss2' : 'battle2') : level.boss ? 'boss1' : 'battle1') as never);
+    audio.music((level.world >= 6 ? (level.boss ? 'boss6' : 'battle6') : level.world >= 5 ? (level.boss ? 'boss5' : 'battle5') : level.world >= 4 ? (level.boss ? 'boss4' : 'battle4') : level.world >= 3 ? (level.boss ? 'boss3' : 'battle3') : level.world >= 2 ? (level.boss ? 'boss2' : 'battle2') : level.boss ? 'boss1' : 'battle1') as never);
     audio.intensity(0);
     if (cp) this.hud.banner('De volta!', `Voltando do passo ${level.steps[cp.step]?.name ?? ''}`);
     else this.hud.banner(`${level.world}-${level.index}`, level.name);
@@ -340,7 +340,7 @@ export class BattleScene {
         case 'sliceStolen': this.hud.toast('<b>Roubaram uma fatia do bolo!</b> Pegue de volta antes que saia da mesa.', '#ff8fb3', 3.5); break;
         case 'sliceRescued': this.hud.toast('<b>Fatia resgatada!</b>', '#8fe3b0', 2); break;
         case 'sliceLost': this.hud.toast(`Uma fatia foi embora… Restam ${b.slicesLeft()}.`, '#ff8fb3', 3); break;
-        case 'powerReady': this.hud.toast(b.powerKind === 'tamandua' ? 'O <b>Tamanduá</b> está com fome! Toque no botão redondo.' : b.powerKind === 'colher' ? 'A <b>Colher de Pau</b> da vovó está pronta! Toque no botão redondo.' : b.powerKind === 'lua' ? 'A <b>Lua Cheia</b> está pronta! Toque no botão redondo.' : b.powerKind === 'sol' ? 'O <b>Sol de Verão</b> está pronto! Toque no botão redondo.' : '<b>Chuva de Granulado</b> pronta! Toque no botão redondo.', '#ffd36b', 3); break;
+        case 'powerReady': this.hud.toast(b.powerKind === 'tamandua' ? 'O <b>Tamanduá</b> está com fome! Toque no botão redondo.' : b.powerKind === 'colher' ? 'A <b>Colher de Pau</b> da vovó está pronta! Toque no botão redondo.' : b.powerKind === 'lua' ? 'A <b>Lua Cheia</b> está pronta! Toque no botão redondo.' : b.powerKind === 'sol' ? 'O <b>Sol de Verão</b> está pronto! Toque no botão redondo.' : b.powerKind === 'chuva' ? 'A <b>Chuva de Groselha</b> está pronta! Toque no botão redondo.' : '<b>Chuva de Granulado</b> pronta! Toque no botão redondo.', '#ffd36b', 3); break;
         // ── Mundo 3 ──
         case 'snuff': this.first('snuff', 'A <b>Mariposa</b> apagou uma vela! Derrube-as antes que cheguem na luz.', '#ff8fb3'); break;
         case 'webbed': this.first('webbed', 'A <b>Aranhinha</b> enrolou um doce na teia: ele fica parado um tempinho.', '#ff8fb3'); break;
@@ -357,6 +357,16 @@ export class BattleScene {
         case 'cannon': this.first('cannon', 'O <b>Capitão</b> atira balas de chocolate: o doce fica tonto e vai para trás.', '#ff8fb3'); break;
         case 'ram': this.first('ram', 'O barco empurra o que estiver na frente. Doces pesados seguram mais!', '#ffd36b'); break;
         case 'sink': this.hud.toast('<b>O barco afundou!</b> Ele vai voltar a pé, mais rápido e sem a casca do barco.', '#c8a8ff', 3.5); break;
+        // ── Mundo 6 ──
+        case 'eruptWarn': this.first('erupt', '<b>O vulcão vai cuspir caramelo!</b> Onde tem o X vai cair uma bolha: doce atingido gruda um tempinho.', '#ffb84a'); break;
+        case 'erupt': if (ev.blocked) this.first('block', 'O <b>Guarda-Chuva</b> segurou a bolha de caramelo!', '#ff9ab8'); break;
+        case 'caramel': this.first('caramel', 'Doce <b>grudado no caramelo</b> fica parado, mas fica mais pesado de levar.', '#ffb84a'); break;
+        case 'quindimBurst': this.first('qburst', 'O <b>Quindim</b> adora calor: a bolha virou açúcar extra!', '#ffd36b'); break;
+        case 'chew': this.first('chew', 'O <b>Cupim</b> está roendo um doce! Derrube-o antes que ele acabe.', '#ff8fb3'); break;
+        case 'unroll': this.first('unroll', 'O <b>Tatu-Bola</b> se desenrolou: agora os tiros machucam de verdade!', '#ffd36b'); break;
+        case 'ember': if (ev.s.length) this.first('ember', 'A <b>Formiga-Brasa</b> soltou faíscas e grudou caramelo nos doces em volta.', '#ff8fb3'); break;
+        case 'sting': this.first('sting', 'O <b>General</b> ferroou um doce com caramelo! O Guarda-Chuva também protege da ferroada.', '#ff8fb3'); break;
+        case 'chuva': this.hud.toast('<b>Chuva de Groselha!</b> O vulcão esfriou e os doces se soltaram.', '#ff9ab8', 3); break;
         // ── Mundo 5 ──
         case 'blizzard': if (ev.on) this.first('bliz', '<b>Nevasca!</b> Os doces longe do <b>Chocolate Quente</b> vão congelar.', '#9ad8ff'); break;
         case 'frozen': this.first('frozen', 'Doce <b>congelado</b> fica parado até derreter. Chocolate Quente perto protege do frio!', '#9ad8ff'); break;
@@ -461,6 +471,17 @@ class Tutor {
     if (lv === '4-2') this.once('estrela', () => hud.toast('A <b>Bala Estrela</b> enxerga no escuro e acende uma luzinha onde a estrela cai.', '#ffd36b', 5));
     if (lv === '4-3') this.once('pirulito', () => hud.toast('O <b>Pirulito Hipnótico</b> faz as formigas da frente andarem para trás (se tiver luz para elas verem).', '#ff9ad8', 6));
     if (lv === '4-4') this.once('suspiro', () => hud.toast('O <b>Suspiro</b> boceja e faz dormir quem está perto, até no escuro. E a <b>Lua Cheia</b> ilumina tudo!', '#c8b8ff', 6));
+    if (lv === '6-1') {
+      const card = b.cards.find((c) => c.id === 'guardaChuva');
+      if (card && !b.sweets.some((x) => x.type === 'guardaChuva') && b.sugar >= card.cost && card.cd <= 0) {
+        if (hud.selected !== 'guardaChuva') { const p = this.card('guardaChuva'); if (p) hint = ['O Guarda-Chuva segura as bolhas', p.x, p.y]; }
+        else { const p = this.at(2, 2); hint = ['Ponha no meio dos seus doces', p.x, p.y]; }
+      }
+      this.once('volcano', () => hud.toast('O <b>vulcão</b> cospe bolhas de caramelo: os doces atingidos grudam. O <b>Guarda-Chuva</b> protege as casas em volta!', '#ffb84a', 6));
+    }
+    if (lv === '6-2') this.once('balaPicante', () => hud.toast('A <b>Bala Picante</b> cospe bolinhas de fogo que estouram e queimam as formigas vizinhas.', '#ff8a5a', 5));
+    if (lv === '6-3') this.once('peDeMoleque', () => hud.toast('O <b>Pé de Moleque</b> é pesadão e espeta quem tenta levá-lo. E os cupins têm dificuldade de roer!', '#ffd36b', 6));
+    if (lv === '6-4') this.once('quindim', () => hud.toast('O <b>Quindim</b> faz açúcar e, se a bolha de caramelo cair nele, dá açúcar extra! E chegou a <b>Chuva de Groselha</b>.', '#ffd36b', 6));
     if (lv === '5-1') {
       const card = b.cards.find((c) => c.id === 'chocolateQuente');
       if (card && b.stats.quentes === 0 && b.sugar >= card.cost && card.cd <= 0) {

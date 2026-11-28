@@ -100,7 +100,7 @@ export function buildVolcano(): Volcano {
   for (const [x, z, s] of [[-40, -50, 12], [-18, -60, 10], [34, -50, 11], [56, -30, 9], [-58, -10, 10], [62, 6, 8]] as const) {
     add(set, cached('chMtn', () => new THREE.ConeGeometry(1, 1.4, 9)), std(0x5a2e1a, 0.8, { bumpMap: TEX.noise, bumpScale: 3 }), [x, GROUND + s * 0.6, z], { s: [s, s, s], r: [0, RR(0, 3), 0], cast: false });
   }
-  add(set, new THREE.CircleGeometry(80, 48), std(0x8a4a26, 0.95, { bumpMap: TEX.noise, bumpScale: 3 }), [0, GROUND, 0], { r: [-Math.PI / 2, 0, 0], cast: false });
+  add(set, new THREE.CircleGeometry(80, 48), std(0x5a3424, 0.95, { bumpMap: TEX.noise, bumpScale: 3 }), [0, GROUND, 0], { r: [-Math.PI / 2, 0, 0], cast: false });
   const riverT = lavaTex(); riverT.repeat.set(6, 1);
   const riverM = new THREE.MeshBasicMaterial({ map: riverT, color: new THREE.Color(1.5, 0.95, 0.45) });
   for (const [pts, w] of [

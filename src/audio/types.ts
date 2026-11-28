@@ -32,7 +32,12 @@ export type MusicId =
   | 'battle5' // World 5 battle: sparkly D-major skating waltz (harp oom-pah-pah, glock, clarinet, sleigh bells)
   | 'boss5' // World 5 boss (Barão Gélido): pompous D-minor minuet (pizz, marimba, violin, brass)
   | 'cine_snow' // cutscene: the main theme as a slow skating waltz on celesta
-  | 'cine_barao'; // cutscene: the Barão's minuet, slow and frosty
+  | 'cine_barao' // cutscene: the Barão's minuet, slow and frosty
+  // World 6 — "Vulcão de Caramelo"
+  | 'battle6' // World 6 battle: hot B-flat frevo (tuba, snare, surdo, clarinet, brass)
+  | 'boss6' // World 6 boss (General Escorpião): D-minor maracatu (alfaias, gonguê, caixa, violin, brass)
+  | 'cine_volcano' // cutscene: the main theme as a warm 3/4 on marimba
+  | 'cine_escorpiao'; // cutscene: the General's maracatu, slow and dark
 
 export type SfxId =
   // UI
@@ -93,7 +98,9 @@ export type SfxId =
   | 'moon_on' | 'moon_off' | 'lua_power' | 'aranha_laugh' | 'owl_hoot'
   // ── World 5 — "Picos de Sorvete" (lazy too) ──
   | 'blizzard_wind' | 'freeze' | 'thaw' | 'ice_shoot' | 'ice_freeze' | 'scoop_drop' | 'skate' | 'flea_hop' | 'steam_puff'
-  | 'barao_blow' | 'barao_laugh' | 'sol_power';
+  | 'barao_blow' | 'barao_laugh' | 'sol_power'
+  // ── World 6 — "Vulcão de Caramelo" (lazy too) ──
+  | 'rumble' | 'erupt_land' | 'umbrella_block' | 'caramel_stick' | 'caramel_crack' | 'quindim_burst' | 'fire_shoot' | 'fire_boom' | 'prick' | 'tatu_bump' | 'chew' | 'ember_burst' | 'sting' | 'scuttle' | 'escorpiao_laugh' | 'chuva_power';
 
 export type StingerId = 'victory' | 'defeat' | 'stars' | 'level_start' | 'world_clear';
 
@@ -121,6 +128,7 @@ export const MUSIC_IDS: MusicId[] = [
   'battle3', 'boss3', 'cine_lake', 'cine_captain',
   'battle4', 'boss4', 'cine_night', 'cine_aranha',
   'battle5', 'boss5', 'cine_snow', 'cine_barao',
+  'battle6', 'boss6', 'cine_volcano', 'cine_escorpiao',
 ];
 
 export const SFX_IDS: SfxId[] = [
@@ -152,6 +160,8 @@ export const SFX_IDS: SfxId[] = [
   // World 5
   'blizzard_wind', 'freeze', 'thaw', 'ice_shoot', 'ice_freeze', 'scoop_drop', 'skate', 'flea_hop', 'steam_puff',
   'barao_blow', 'barao_laugh', 'sol_power',
+  // World 6
+  'rumble', 'erupt_land', 'umbrella_block', 'caramel_stick', 'caramel_crack', 'quindim_burst', 'fire_shoot', 'fire_boom', 'prick', 'tatu_bump', 'chew', 'ember_burst', 'sting', 'scuttle', 'escorpiao_laugh', 'chuva_power',
 ];
 
 export const STINGER_IDS: StingerId[] = ['victory', 'defeat', 'stars', 'level_start', 'world_clear'];

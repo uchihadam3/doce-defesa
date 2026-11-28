@@ -67,11 +67,11 @@ const LOOK3: Look = {
 };
 
 const LOOK6: Look = {
-  bg: 0xe8885a, fog: [0xd8805a, 30, 92],
-  hemi: [0xffd0a0, 0x6a2a1a, 0.6],
+  bg: 0xf4b080, fog: [0xf0b088, 42, 120],
+  hemi: [0xffe0c0, 0x6a3a2a, 0.66],
   sun: [0xffb070, 2.4, -10, 6.6, 4.6],
   rim: [0xff7a4a, 1.1, 7, 5, -9],
-  env: 0.14, exposure: 1.0, tint: [1.06, 0.98, 0.94], sat: 1.1, vig: 0.74,
+  env: 0.15, exposure: 1.0, tint: [1.03, 0.99, 0.96], sat: 1.06, vig: 0.7,
 };
 
 const LOOK5: Look = {

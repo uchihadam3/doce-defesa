@@ -2080,4 +2080,174 @@ export const SFX: Record<SfxId, SfxDef> = {
       return done(warm(o, 5200));
     },
   },
+  // ───────────────────────────── World 6 — "Vulcão de Caramelo" (hot, bubbly) ─────────────────────────────
+  // Warm and round: marimba, low bubbles, soft crackles — the volcano rumbles but never booms harshly.
+
+  rumble: {
+    gain: 0.5, vary: 0.04, variants: 1, limit: 1, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(1.8);
+      // a deep volcanic grumble with bubbling
+      noise(o, 0, 1.7, E.hump(1.7, 0.3), { type: 'lp', f: (t) => 160 + 60 * Math.sin(2 * Math.PI * 3 * t), gain: 0.9, color: 'brown' });
+      tone(o, 0, 1.6, (t) => 48 + 6 * Math.sin(2 * Math.PI * 5 * t), E.hump(1.6, 0.35), { gain: 0.5 });
+      for (let k = 0; k < 7; k++) tone(o, 0.2 + k * 0.18, 0.1, glide(180, 360, 0.08), E.perc(0.005, 0.05), { gain: 0.25 });
+      return done(warm(o, 2400));
+    },
+  },
+  erupt_land: {
+    gain: 0.5, vary: 0.06, variants: 2, limit: 4, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.7);
+      // a heavy gooey "splorp" with a sizzle
+      tone(o, 0, 0.25, settle(320, 110, 0.05), E.perc(0.002, 0.1), { gain: 0.6 });
+      noise(o, 0, 0.22, E.perc(0.003, 0.07), { type: 'lp', f: 900, gain: 0.7, color: 'pink' });
+      noise(o, 0.08, 0.5, E.hump(0.5, 0.2), { type: 'bp', f: 2000, q: 0.8, gain: 0.15 });
+      for (const t of [0.12, 0.24]) tone(o, t, 0.07, glide(260, 520, 0.05), E.perc(0.003, 0.03), { gain: 0.25 });
+      return done(warm(o, 3600));
+    },
+  },
+  umbrella_block: {
+    gain: 0.42, vary: 0.06, variants: 2, limit: 3, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // "boing-plop" on the umbrella canopy + a happy marimba
+      tone(o, 0, 0.3, (t) => 220 * (1 + 0.25 * Math.exp(-t / 0.06) * Math.sin(2 * Math.PI * 24 * t)), E.perc(0.002, 0.15), { wave: 'tri', lp: 1600, gain: 0.5 });
+      noise(o, 0, 0.1, E.perc(0.002, 0.03), { type: 'lp', f: 1200, gain: 0.4, color: 'pink' });
+      note(o, 0.08, 'marimba', 76, 0.35); note(o, 0.16, 'marimba', 81, 0.3);
+      return done(warm(o, 4200));
+    },
+  },
+  caramel_stick: {
+    gain: 0.38, vary: 0.06, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // sticky stretching "squelch"
+      noise(o, 0, 0.4, E.hump(0.4, 0.3), { type: 'bp', f: glide(700, 300, 0.4), q: 3, gain: 0.6, color: 'pink' });
+      tone(o, 0.05, 0.3, glide(300, 180, 0.3), E.hump(0.3, 0.3), { wave: 'tri', lp: 900, gain: 0.3 });
+      return done(warm(o, 3200));
+    },
+  },
+  caramel_crack: {
+    gain: 0.36, vary: 0.06, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.5);
+      // brittle caramel shell cracking
+      grains(o, 0, 0.25, 12, 0.5, 900, 3200, 1.5);
+      tone(o, 0, 0.1, settle(600, 300, 0.02), E.perc(0.001, 0.04), { gain: 0.3 });
+      return done(warm(o, 4000));
+    },
+  },
+  quindim_burst: {
+    gain: 0.4, vary: 0.04, variants: 1, limit: 2, rev: 0.3, lazy: true,
+    render: () => {
+      const o = buf(0.9);
+      // a wobbly jelly "blub" then two golden coin-ish marimba notes
+      tone(o, 0, 0.3, (t) => 300 * (1 + 0.15 * Math.sin(2 * Math.PI * 14 * t)), E.hump(0.3, 0.3), { wave: 'tri', lp: 1400, gain: 0.4 });
+      for (const [t, m] of [[0.2, 79], [0.32, 84], [0.44, 88]] as [number, number][]) note(o, t, 'marimba', m, 0.32);
+      return done(warm(o, 4200));
+    },
+  },
+  fire_shoot: {
+    gain: 0.34, vary: 0.06, variants: 2, limit: 5, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.45);
+      // a little spicy "fwoosh-pt"
+      noise(o, 0, 0.3, E.hump(0.3, 0.2), { type: 'bp', f: glide(500, 1400, 0.3), q: 0.9, gain: 0.6, color: 'pink' });
+      tone(o, 0, 0.12, settle(400, 200, 0.03), E.perc(0.002, 0.05), { gain: 0.3 });
+      return done(warm(o, 3800));
+    },
+  },
+  fire_boom: {
+    gain: 0.4, vary: 0.06, variants: 2, limit: 4, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // a small warm "puff-pop" with crackles
+      noise(o, 0, 0.2, E.perc(0.002, 0.07), { type: 'lp', f: 1100, gain: 0.7, color: 'pink' });
+      tone(o, 0, 0.18, settle(220, 90, 0.04), E.perc(0.002, 0.08), { gain: 0.5 });
+      grains(o, 0.05, 0.35, 10, 0.3, 800, 2600, 1.5);
+      return done(warm(o, 3600));
+    },
+  },
+  prick: {
+    gain: 0.36, vary: 0.08, variants: 2, limit: 3, rev: 0.1, lazy: true,
+    render: () => {
+      const o = buf(0.45);
+      // "ai!" — a tiny squeaky ouch + crunchy peanut
+      voice(o, 0.02, 0.16, (t) => 520 * (1 - t * 1.5), E.hump(0.16, 0.2, 1), VOW.a, { gain: 0.45, breath: 0.1 });
+      grains(o, 0, 0.1, 5, 0.3, 800, 2200, 1.5);
+      return done(warm(o, 4000));
+    },
+  },
+  tatu_bump: {
+    gain: 0.42, vary: 0.06, variants: 2, limit: 3, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // a hollow "tok" of the shell + uncurling clicks
+      tone(o, 0, 0.12, settle(300, 220, 0.02), E.perc(0.001, 0.05), { h: [1, 0.4, 0.2], gain: 0.6 });
+      noise(o, 0, 0.06, E.perc(0.001, 0.02), { type: 'bp', f: 1400, q: 1.2, gain: 0.3 });
+      for (let k = 0; k < 4; k++) note(o, 0.15 + k * 0.06, 'marimba', 62 + k * 3, 0.25);
+      return done(warm(o, 4000));
+    },
+  },
+  chew: {
+    gain: 0.36, vary: 0.08, variants: 2, limit: 3, rev: 0.1, lazy: true,
+    render: () => {
+      const o = buf(0.8);
+      // nom-nom-nom crunchy gnawing
+      for (let k = 0; k < 5; k++) { grains(o, k * 0.14, 0.08, 5, 0.45, 600, 2000, 1.5); tone(o, k * 0.14, 0.06, settle(260, 180, 0.02), E.perc(0.002, 0.03), { gain: 0.25 }); }
+      return done(warm(o, 3600));
+    },
+  },
+  ember_burst: {
+    gain: 0.4, vary: 0.06, variants: 2, limit: 3, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.7);
+      // a soft fiery "fff-pop" with sparks
+      noise(o, 0, 0.3, E.hump(0.3, 0.15), { type: 'bp', f: glide(400, 1200, 0.3), q: 0.8, gain: 0.6, color: 'pink' });
+      grains(o, 0.1, 0.45, 16, 0.35, 900, 2800, 1.4);
+      tone(o, 0, 0.15, settle(180, 90, 0.04), E.perc(0.002, 0.06), { gain: 0.4 });
+      return done(warm(o, 3800));
+    },
+  },
+  sting: {
+    gain: 0.45, vary: 0.04, variants: 2, limit: 2, rev: 0.2, lazy: true,
+    render: () => {
+      const o = buf(0.8);
+      // a whippy "fwip" of the tail + sticky splat
+      noise(o, 0, 0.18, E.hump(0.18, 0.3), { type: 'bp', f: glide(600, 1800, 0.18), q: 1.4, gain: 0.6 });
+      tone(o, 0.18, 0.2, settle(260, 120, 0.04), E.perc(0.002, 0.08), { gain: 0.5 });
+      noise(o, 0.2, 0.3, E.hump(0.3, 0.2), { type: 'bp', f: glide(700, 300, 0.3), q: 3, gain: 0.4, color: 'pink' });
+      return done(warm(o, 3600));
+    },
+  },
+  scuttle: {
+    gain: 0.36, vary: 0.06, variants: 2, limit: 2, rev: 0.15, lazy: true,
+    render: () => {
+      const o = buf(0.6);
+      // many little feet clicking sideways
+      for (let k = 0; k < 9; k++) noise(o, k * 0.055, 0.03, E.perc(0.001, 0.012), { type: 'bp', f: 900 + (k % 3) * 200, q: 1.4, gain: 0.6 });
+      return done(warm(o, 3600));
+    },
+  },
+  escorpiao_laugh: {
+    gain: 0.45, vary: 0.04, variants: 1, limit: 1, rev: 0.25, lazy: true,
+    render: () => {
+      const o = buf(1.3);
+      // a gruff military "har-har-HAR!"
+      for (let k = 0; k < 3; k++) voice(o, k * 0.24, k === 2 ? 0.42 : 0.16, (t) => (130 + k * 12) * (1 - t * 0.2), E.hump(k === 2 ? 0.42 : 0.16, 0.3, 1), VOW.a, { gain: 0.6, growl: 0.3, breath: 0.1 });
+      note(o, 0.85, 'pizz', 45, 0.4); note(o, 1.0, 'pizz', 50, 0.35);
+      return done(warm(o, 3600));
+    },
+  },
+  chuva_power: {
+    heavy: true, gain: 0.5, rev: 0.45, limit: 1, lazy: true,
+    render: () => {
+      const o = buf(2.8);
+      // a cheerful raincloud: soft rain hiss, pattering marimba drops and a happy major chord
+      noise(o, 0.3, 2.3, E.hump(2.3, 0.25), { type: 'bp', f: 1600, q: 0.6, gain: 0.25, color: 'pink' });
+      for (let k = 0; k < 18; k++) note(o, 0.4 + k * 0.11 + Math.random() * 0.04, 'marimba', [72, 76, 79, 84, 81, 77][k % 6], 0.22);
+      for (const m of [60, 64, 67, 72]) held(o, 0.5, 'strings', m, 0.26, 1.8, 0.8);
+      return done(warm(o, 4400));
+    },
+  },
 };
