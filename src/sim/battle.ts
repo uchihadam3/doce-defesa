@@ -877,7 +877,7 @@ export class Battle {
           break;
         }
         case 'carrySlice': {
-          a.x += STATS.carrySpeed * (a.kind === 'vespa' ? 1.5 : 1.15) * slowMul * dt;
+          a.x += STATS.carrySpeed * (a.kind === 'vespa' ? 1.2 : 1.15) * slowMul * dt;
           a.z += (a.row + 0.42 - a.z) * Math.min(1, dt * 2);
           const sl = a.slice;
           if (!sl) { if (a.x > EXIT_X) a.state = 'gone'; break; }

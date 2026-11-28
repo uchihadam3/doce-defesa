@@ -192,7 +192,7 @@ export const ANTS: Record<AntKind, AntDef> = {
   vespa: { id: 'vespa', name: 'Vespa', hp: 6, speed: 0.55, desc: 'Voa por cima de todos os doces, vai direto no bolo e leva uma fatia voando.', counter: 'Tiros baixos passam por baixo dela. Use Churros, Pipoqueira e os poderes.' },
   correicao: { id: 'correicao', name: 'Formiga-de-Correição', hp: 3, speed: 0.5, desc: 'Vêm em enxame de formiguinhas. Juntas carregam rápido: cada uma vale meia formiga.', counter: 'Ataques em área (Pipoqueira, Brigadeiro, Casadinho, poderes) limpam o enxame.' },
   besouro: { id: 'besouro', name: 'Besouro Rola-Bola', hp: 14, cap: 22, speed: 0.22, desc: 'Empurra uma bola de açúcar gigante que derruba os doces da frente como pinos de boliche.', counter: 'Quebre a bola antes que ela chegue (a pipoca cai por cima e acerta o besouro). Doces pesados seguram a bola.' },
-  besourao: { id: 'besourao', name: 'Capitão Besourão', hp: 185, speed: 0.14, boss: true, desc: 'Navega na calda num barco de biscoito, atirando balas de açúcar nos seus doces. Quando o barco afunda, vem a pé.', counter: 'A casca segura tiro reto enquanto ele navega: use pipoca, churros e Brigadeiro. Sem o barco ele fica mais rápido, mas sem proteção.' },
+  besourao: { id: 'besourao', name: 'Capitão Besourão', hp: 175, speed: 0.14, boss: true, desc: 'Navega na calda num barco de biscoito, atirando balas de açúcar nos seus doces. Quando o barco afunda, vem a pé.', counter: 'A casca segura tiro reto enquanto ele navega: use pipoca, churros e Brigadeiro. Sem o barco ele fica mais rápido, mas sem proteção.' },
   lagarta: { id: 'lagarta', name: 'Dona Lagarta', hp: 265, speed: 0.12, boss: true, desc: 'Gulosa e enfeitiçada: come os doces da faixa, vira casulo e sai como Borboleta-Rainha.', counter: 'Enquanto rasteja, segure-a com muralhas e Brigadeiros. Como borboleta, ela voa trocando de faixa: espalhe atiradores e Pipoqueiras.' },
 };
 
@@ -416,14 +416,14 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '3-5', world: 3, index: 5, name: 'Casamento no Lago', rows: [0, 1, 2, 3, 4], liquid: [0, 2, 4], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'], startSugar: 175, sky: true,
+    id: '3-5', world: 3, index: 5, name: 'Casamento no Lago', rows: [0, 1, 2, 3, 4], liquid: [0, 2, 4], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'], startSugar: 200, sky: true,
     tutorial: 'boias', newAnts: [], spatula: true, power: 'colher', coins: 410,
     objective: { id: 'colher2', text: 'Use a Colher de Pau 2 vezes' },
     steps: [
       { name: 'Derreter', delay: 28, spawns: [S(0, 'operaria', undefined, 3), S(8, 'correicao', undefined, 5), S(16, 'vespa'), S(20, 'besouro', undefined, 2), S(26, 'sauva', undefined, 2), S(30, 'soldado')] },
       { name: 'Mexer', delay: 8, spawns: [S(0, 'vespa', undefined, 2), S(4, 'correicao', 1, 5), S(10, 'correicao', 3, 5), S(10, 'besouro', undefined, 2), S(14, 'soldado', undefined, 2), S(18, 'mineira'), S(20, 'grilo', undefined, 3), S(26, 'tampinha', undefined, 3), S(30, 'mineira')] },
       { name: 'Temperar', delay: 6, spawns: [S(0, 'besouro', undefined, 3), S(4, 'vespa', undefined, 3), S(8, 'correicao', undefined, 6), S(12, 'sauva', undefined, 3), S(16, 'soldado', undefined, 3), S(20, 'mineira'), S(22, 'batedora', 4), S(23, 'operaria', 4, 3), S(28, 'vespa', undefined, 3), S(30, 'correicao', undefined, 6)] },
-      { name: 'Banhar', delay: 8, final: true, spawns: [S(0, 'vespa', undefined, 3), S(2, 'correicao', 0, 6), S(2, 'correicao', 4, 6), S(8, 'besouro', undefined, 3), S(12, 'soldado', undefined, 3), S(16, 'mineira'), S(18, 'sauva', undefined, 3), S(22, 'vespa', undefined, 3), S(26, 'mineira'), S(28, 'besouro', undefined, 2), S(30, 'grilo', undefined, 3), S(32, 'correicao', undefined, 6)] },
+      { name: 'Banhar', delay: 8, final: true, spawns: [S(0, 'vespa', undefined, 3), S(2, 'correicao', 0, 6), S(2, 'correicao', 4, 6), S(8, 'besouro', undefined, 2), S(12, 'soldado', undefined, 3), S(16, 'mineira'), S(18, 'sauva', undefined, 3), S(22, 'vespa', undefined, 3), S(26, 'mineira'), S(28, 'besouro'), S(30, 'grilo', undefined, 3), S(32, 'correicao', undefined, 6)] },
     ],
   },
   {
