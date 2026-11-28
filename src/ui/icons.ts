@@ -196,6 +196,17 @@ export const I = {
     '<g stroke="#ffb020" stroke-width="1.8" stroke-linecap="round">' + Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return `<path d="M${(12 + Math.cos(a) * 8.4).toFixed(1)} ${(12 + Math.sin(a) * 8.4).toFixed(1)}L${(12 + Math.cos(a) * 10.8).toFixed(1)} ${(12 + Math.sin(a) * 10.8).toFixed(1)}"/>`; }).join('') + '</g>' +
       '<circle cx="12" cy="12" r="6.6" fill="#ffd84d" stroke="#e8901a" stroke-width="1.2"/><path d="M9.2 11.4a1 1 0 0 1 1.6 0M13.2 11.4a1 1 0 0 1 1.6 0M9.8 14a2.6 2.6 0 0 0 4.4 0" stroke="#8a4a10" stroke-width="1" fill="none" stroke-linecap="round"/>',
   ),
+  train: S(
+    '<rect x="3" y="7" width="11" height="9" rx="2" fill="#e8b870" stroke="#8a5a2a" stroke-width="1.2"/><rect x="14" y="10" width="7" height="6" rx="1.6" fill="#ff8ab8" stroke="#c23a7a" stroke-width="1.2"/>' +
+      '<rect x="5" y="9" width="3" height="3" rx=".6" fill="#fff4e0"/><rect x="9" y="9" width="3" height="3" rx=".6" fill="#fff4e0"/><rect x="16" y="4.4" width="2.6" height="5.6" rx=".8" fill="#8a5a2a"/>' +
+      '<circle cx="6.4" cy="18" r="2.2" fill="#5a2c16" stroke="#2a1008" stroke-width="1"/><circle cx="12" cy="18" r="2.2" fill="#5a2c16" stroke="#2a1008" stroke-width="1"/><circle cx="18" cy="18" r="2.2" fill="#5a2c16" stroke="#2a1008" stroke-width="1"/>' +
+      '<circle cx="17.3" cy="2.8" r="1.3" fill="#fff" opacity=".8"/><path d="M2 21.6h20" stroke="#8a5a2a" stroke-width="1.2" stroke-linecap="round"/>',
+  ),
+  centipede: S(
+    '<g fill="#8ad86a" stroke="#3a7a2a" stroke-width="1">' + [[5, 15], [8.6, 13.6], [12.2, 14.4], [15.6, 13]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.6"/>`).join('') + '</g>' +
+      '<g stroke="#3a7a2a" stroke-width="1.1" stroke-linecap="round">' + [5, 8.6, 12.2, 15.6].map((x) => `<path d="M${x - 1} 17.4l-.6 2.4M${x + 1} 17.4l.6 2.4"/>`).join('') + '</g>' +
+      '<circle cx="19.2" cy="10.6" r="3.2" fill="#8ad86a" stroke="#3a7a2a" stroke-width="1.1"/><circle cx="20.2" cy="10" r=".8" fill="#2a1a12"/><path d="M18 6.4c1-1.4 2.4-1.8 4-1.4" stroke="#ff8ab8" stroke-width="1.8" stroke-linecap="round" fill="none"/><circle cx="21.4" cy="4.8" r="1.1" fill="#ffd36b"/>',
+  ),
   raincloud: S(
     '<path d="M6.4 14.6a4 4 0 0 1 .4-8 5.4 5.4 0 0 1 10.2 1.2 3.4 3.4 0 0 1 .6 6.8z" fill="#ffd0e4" stroke="#c23a7a" stroke-width="1.2" stroke-linejoin="round"/><path d="M8.4 9.6a2.6 2.6 0 0 1 3-1.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" fill="none"/>' +
       '<g fill="#e8406a" stroke="#a8204a" stroke-width=".6"><path d="M8 16.4c.9 1.3 1.2 2 1.2 2.6a1.2 1.2 0 0 1-2.4 0c0-.6.3-1.3 1.2-2.6z"/><path d="M12.6 17.4c.9 1.3 1.2 2 1.2 2.6a1.2 1.2 0 0 1-2.4 0c0-.6.3-1.3 1.2-2.6z"/><path d="M17 16.2c.9 1.3 1.2 2 1.2 2.6a1.2 1.2 0 0 1-2.4 0c0-.6.3-1.3 1.2-2.6z"/></g>',

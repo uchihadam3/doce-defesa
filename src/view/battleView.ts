@@ -80,6 +80,7 @@ export class BattleView {
     stage.setLanes(b.level.rows);
     stage.setLiquid(b.level.liquid ?? []);
     stage.setIce(b.level.ice ?? []);
+    stage.setHoles(b.level.holes ?? []);
     if (b.level.night) this.buildNight();
     if (b.level.blizzard) this.buildBlizzard();
     for (const s of b.sweets) this.addSweet(s);
@@ -93,6 +94,7 @@ export class BattleView {
     this.stage.setLanes([0, 1, 2, 3, 4]);
     this.stage.setLiquid([]);
     this.stage.setIce([]);
+    this.stage.setHoles([]);
   }
 
   private addSweet(s: SweetE) {
