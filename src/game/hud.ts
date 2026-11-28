@@ -72,7 +72,7 @@ const CSS = `
 .hud .hint .bubble{position:absolute;left:50%;bottom:60px;transform:translateX(-50%);background:#fff;color:#5a2a1e;border-radius:14px;padding:8px 12px;font-size:clamp(13px,2vmin,16px);font-weight:600;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .hud .hint .bubble::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#fff}
 @keyframes tap{0%,100%{transform:translate(-30%,-10%) scale(1)}50%{transform:translate(-30%,0%) scale(.88)}}
-.hud .boss{position:absolute;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);width:min(340px,40vw);display:none;flex-direction:column;align-items:center;gap:3px}
+.hud .boss{position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 4px);transform:translateX(-50%);width:min(340px,36vw);pointer-events:none;display:none;flex-direction:column;align-items:center;gap:3px}
 .hud .boss b{font-size:clamp(12px,1.8vmin,15px);text-shadow:0 2px 4px rgba(0,0,0,.6)}
 .hud .boss .bar{width:100%;height:12px;border-radius:8px;background:rgba(48,24,20,.75);overflow:hidden;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.2)}
 .hud .boss .bar i{display:block;height:100%;width:100%;background:linear-gradient(#ff8a6a,#d8283a);transition:width .2s}
@@ -86,7 +86,8 @@ const CSS = `
 .hud.portrait .power{bottom:calc(max(8px,env(safe-area-inset-bottom)) + clamp(48px,13.4vw,68px) + 34px)}
 .hud.portrait .recipe .st span{display:none}
 .hud.portrait .toast{bottom:calc(max(8px,env(safe-area-inset-bottom)) + clamp(48px,13.4vw,68px) + 30px);max-width:calc(100% - 24px)}
-.hud.portrait .boss{top:calc(max(8px,env(safe-area-inset-top)) + 58px);width:70vw}
+.hud.portrait .boss{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 58px);width:70vw}
+.hud.hasboss:not(.portrait) .toast{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 52px)}
 `;
 const ICON = {
   pause: '<svg viewBox="0 0 24 24"><rect x="5" y="4" width="5" height="16" rx="2" fill="currentColor"/><rect x="14" y="4" width="5" height="16" rx="2" fill="currentColor"/></svg>',
@@ -248,8 +249,9 @@ export class Hud {
     }
     if (b.boss && b.boss.state !== 'gone') {
       this.bossEl.style.display = 'flex';
+      this.el.classList.add('hasboss');
       (this.bossEl.querySelector('b') as HTMLElement).textContent = ANTS[b.boss.kind].name;
       (this.bossEl.querySelector('.bar i') as HTMLElement).style.width = `${Math.max(0, (b.boss.hp / b.boss.maxHp) * 100)}%`;
-    } else this.bossEl.style.display = 'none';
+    } else { this.bossEl.style.display = 'none'; this.el.classList.remove('hasboss'); }
   }
 }
