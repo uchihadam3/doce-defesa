@@ -641,6 +641,62 @@ export class Screens {
     });
   }
 
+  // ───────────────────────────── extras ─────────────────────────────
+  extras(
+    d: {
+      endless: { open: boolean; best: number };
+      daily: { name: string; rule: string; done: boolean; wins: number } | null;
+      cines: { id: string; name: string; seen: boolean }[];
+      tracks: { id: string; name: string; open: boolean }[];
+      medals: { name: string; how: string; got: boolean; ic: IconName }[];
+      tab?: string;
+    },
+    h: { endless(): void; daily(): void; cine(id: string): void; track(id: string): void; back(): void },
+  ): void {
+    type Tab = 'jogar' | 'cenas' | 'musicas' | 'medalhas';
+    let tab: Tab = (d.tab as Tab) ?? 'jogar';
+    const TABS: [Tab, string, IconName][] = [['jogar', 'Jogar', 'play'], ['cenas', 'Cenas', 'book'], ['musicas', 'Músicas', 'music'], ['medalhas', 'Medalhas', 'crown']];
+    const s = this.mount(
+      'alm extras',
+      `<div class="topbar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<div class="ttl"><span class="eyebrow">Doce Defesa</span><h1>Extras</h1></div></div>
+      <div class="tabs" role="tablist">${TABS.map(([k, l, ic]) => `<button type="button" role="tab" class="tab${k === tab ? ' on' : ''}" data-a="tab" data-k="${k}" data-s="ui_tab">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
+      <div class="body"><div class="grid panel"></div></div>
+      <p class="count"></p>`,
+      () => h.back(),
+    );
+    const grid = s.querySelector('.grid') as HTMLElement;
+    const count = s.querySelector('.count') as HTMLElement;
+    const render = () => {
+      s.querySelectorAll('.tab').forEach((t) => t.classList.toggle('on', (t as HTMLElement).dataset.k === tab));
+      grid.className = `grid panel x-${tab}`;
+      if (tab === 'jogar') {
+        const e = d.endless, dl = d.daily;
+        grid.innerHTML = `
+          <div class="xcard cream-card${e.open ? '' : ' locked'}"><span class="big-ic">${icon(e.open ? 'star' : 'lock')}</span><div><h2>Modo Infinito</h2><p>${e.open ? 'Ondas sem fim, cada vez mais difíceis, com um chefão a cada 10. Até onde você aguenta?' : 'Vença a Rainha Formiga (fase 8-6) para liberar.'}</p>${e.open ? `<p class="rec">${icon('crown')} Recorde: <b>${e.best} ${e.best === 1 ? 'onda' : 'ondas'}</b></p>` : ''}</div>${e.open ? B('inf', 'Jogar', { cls: 'pink', ic: 'play' }) : ''}</div>
+          <div class="xcard cream-card${dl ? '' : ' locked'}"><span class="big-ic">${icon(dl ? 'cake' : 'lock')}</span><div><h2>Desafio do Dia</h2>${dl ? `<p><b>${esc(dl.name)}</b></p><p>${esc(dl.rule)}</p><p class="rec">${dl.done ? `${icon('check')} Feito hoje! Volte amanhã.` : `${icon('coin')} Vale 300 moedas hoje`} · ${dl.wins} ${dl.wins === 1 ? 'desafio vencido' : 'desafios vencidos'}</p>` : '<p>Vença algumas fases do Mundo 1 para liberar.</p>'}</div>${dl ? B('dia', dl.done ? 'Jogar de novo' : 'Aceitar', { cls: dl.done ? 'cream' : 'pink', ic: 'play' }) : ''}</div>`;
+        count.textContent = 'Um desafio novo aparece todo dia.';
+      } else if (tab === 'cenas') {
+        grid.innerHTML = d.cines.map((c, k) => `<button type="button" class="ent xc${c.seen ? '' : ' unk'}" data-a="cine" data-id="${c.id}" data-s="ui_click" style="--k:${k}"><span class="th fb">${icon(c.seen ? 'play' : 'lock')}</span><span class="nm">${c.seen ? esc(c.name) : '???'}</span></button>`).join('');
+        count.textContent = `${d.cines.filter((c) => c.seen).length} de ${d.cines.length} cenas vistas`;
+      } else if (tab === 'musicas') {
+        grid.innerHTML = d.tracks.map((m, k) => `<button type="button" class="ent xm${m.open ? '' : ' unk'}" data-a="track" data-id="${m.id}" data-s="ui_click" style="--k:${k}"><span class="th fb">${icon(m.open ? 'music' : 'lock')}</span><span class="nm">${m.open ? esc(m.name) : '???'}</span></button>`).join('');
+        count.textContent = `${d.tracks.filter((m) => m.open).length} de ${d.tracks.length} músicas · toque para ouvir`;
+      } else {
+        grid.innerHTML = d.medals.map((m, k) => `<div class="ent xmed${m.got ? ' got' : ' unk'}" style="--k:${k}" title="${esc(m.how)}"><span class="th fb medal">${icon(m.got ? m.ic : 'lock')}</span><span class="nm">${esc(m.name)}</span><small>${esc(m.how)}</small></div>`).join('');
+        count.textContent = `${d.medals.filter((m) => m.got).length} de ${d.medals.length} medalhas`;
+      }
+    };
+    render();
+    this.wire(s, {
+      back: () => h.back(),
+      tab: (t) => { tab = t.dataset.k as Tab; render(); },
+      inf: () => h.endless(),
+      dia: () => h.daily(),
+      cine: (t) => { if (!t.classList.contains('unk')) h.cine(t.dataset.id!); else this.sfx('ui_deny'); },
+      track: (t) => { if (t.classList.contains('unk')) { this.sfx('ui_deny'); return; } grid.querySelectorAll('.xm').forEach((x) => x.classList.toggle('on', x === t)); h.track(t.dataset.id!); },
+    });
+  }
+
   // ───────────────────────────── créditos ─────────────────────────────
   credits(o: { dedication: string; back(): void }): void {
     const L = (a: string, b: string) => `<div class="cl"><span>${a}</span><b>${b}</b></div>`;
@@ -692,7 +748,7 @@ export class Screens {
   }
 
   // ───────────────────────────── mapa ─────────────────────────────
-  map(save: SaveData, h: { play(levelId: string): void; shop(): void; almanac(): void; menu(): void; world?(n: number): void }): void {
+  map(save: SaveData, h: { play(levelId: string): void; shop(): void; almanac(): void; menu(): void; world?(n: number): void; extras?(): void }): void {
     const total = totalStars(save);
     // abre no mundo da fase em destaque (se ele já estiver aberto)
     const curWorld = LEVELS.find((l) => l.id === save.current)?.world ?? 1;
@@ -705,6 +761,7 @@ export class Screens {
         <span class="pill" title="Estrelas">${icon('star')}<b>${total}</b></span>
         <span class="pill" title="Moedas">${icon('coin')}<b>${fmt(save.coins)}</b></span>
         <span class="spacer"></span>
+        ${h.extras ? B('ext', 'Extras', { cls: 'sm pink lbl-b', ic: 'star', aria: 'Extras' }) : ''}
         ${B('alm', 'Álbum', { cls: 'sm cream lbl-b', ic: 'book', aria: 'Álbum' })}
         ${B('shop', 'Armazém', { cls: 'sm gold lbl-b', ic: 'shop', aria: 'Armazém da Dona Cocada' })}
       </div>
@@ -737,6 +794,7 @@ export class Screens {
     this.wire(s, {
       menu: () => h.menu(),
       alm: () => h.almanac(),
+      ext: () => h.extras?.(),
       shop: () => h.shop(),
       prev: () => go(wi - 1),
       next: () => go(wi + 1),
@@ -1210,7 +1268,7 @@ export class Screens {
 
   // ───────────────────────────── resultado ─────────────────────────────
   result(
-    o: { win: boolean; stars: number; prevStars: number; coins: number; objText: string; objDone: boolean; whole: boolean; unlock?: SweetId; unlock2?: SweetId; unlockPower?: boolean; powerKind?: PowerKind; levelName: string },
+    o: { win: boolean; stars: number; prevStars: number; coins: number; objText: string; objDone: boolean; whole: boolean; unlock?: SweetId; unlock2?: SweetId; unlockPower?: boolean; powerKind?: PowerKind; levelName: string; msg?: string; ribbon?: string; mapLabel?: string },
     h: { next?(): void; retry(): void; checkpoint?(): void; map(): void },
   ): void {
     const coinRow = `<div class="r coins">${icon('coin')}<span>Moedas</span><span class="v">+<b class="cv">0</b></span></div>`;
@@ -1237,20 +1295,20 @@ export class Screens {
         <div class="btns">
           ${o.win && h.next ? B('next', 'Próxima fase', { cls: 'big pink', ic: 'play', attrs: 'data-focus' }) : ''}
           ${B('retry', 'Jogar de novo', { cls: h.next ? 'cream' : 'big pink', ic: 'restart', attrs: h.next ? '' : 'data-focus' })}
-          ${B('map', 'Mapa', { cls: 'choc', ic: 'map' })}
+          ${B('map', o.mapLabel ?? 'Mapa', { cls: 'choc', ic: 'map' })}
         </div>
       </div>`;
     } else {
       html = `<div class="card cream-card">
-        <div class="ribbon choc">Ah, não!</div>
+        <div class="ribbon choc">${esc(o.ribbon ?? 'Ah, não!')}</div>
         <div class="lname">${esc(o.levelName)}</div>
         <div class="sad">${icon('cakeSad')}</div>
-        <p class="msg">As formigas levaram o bolo. Respira, ajeita os doces e tenta de novo: você consegue!</p>
+        <p class="msg">${esc(o.msg ?? 'As formigas levaram o bolo. Respira, ajeita os doces e tenta de novo: você consegue!')}</p>
         ${o.coins > 0 ? `<div class="rows">${coinRow}</div>` : ''}
         <div class="btns">
           ${B('retry', 'Tentar de novo', { cls: 'big pink', ic: 'restart', attrs: 'data-focus' })}
           ${h.checkpoint ? B('cp', 'Voltar da última bandeira', { cls: 'cream', ic: 'flag' }) : ''}
-          ${B('map', 'Mapa', { cls: 'choc', ic: 'map' })}
+          ${B('map', o.mapLabel ?? 'Mapa', { cls: 'choc', ic: 'map' })}
         </div>
       </div>`;
     }

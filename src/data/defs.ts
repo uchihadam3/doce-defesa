@@ -642,6 +642,9 @@ export interface LevelDef {
   beltEvery?: number;
   cave?: { every: number; n: number }; // Mundo Secreto II: desmoronamentos de rapadura
   spin?: { every: number }; // Mundo Secreto III: a mesa giratória (os doces trocam de faixa)
+  endless?: boolean; // Modo Infinito
+  daily?: string; // Desafio do Dia (a data)
+  mods?: { speed?: number; power?: number; hp?: number; rule?: string }; // regras especiais
   unlockLua?: boolean;
   grant?: SweetId[]; // receitas dadas ao entrar na fase
   unlockPower?: boolean;

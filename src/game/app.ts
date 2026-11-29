@@ -7,7 +7,10 @@ import { audio } from '../audio';
 import { Stage } from '../view/stage';
 import { BattleScene } from './battleScene';
 import { renderThumbs, thumb } from '../view/thumbs';
-import { CARD_ORDER, LEVELS, LEVEL_BY_ID, SHOP, SWEETS, COINS, secretOpen, type ShopId, type SweetId } from '../data/defs';
+import { ANTS, CARD_ORDER, LEVELS, LEVEL_BY_ID, SHOP, SWEETS, COINS, WEDDINGS, secretOpen, type ShopId, type SweetId } from '../data/defs';
+import { dailyLevel, dayKey, ENDLESS } from '../data/extras';
+import { MUSIC_LABEL } from '../audio/lab';
+import { MUSIC_IDS } from '../audio/types';
 import { deleteSlot, exportCode, importCode, lastSlot, loadSlot, newSave, totalStars, writeSave, type SaveData } from '../core/save';
 import { loadSettings, saveSettings, type Settings } from '../core/settings';
 import { Battle, type Checkpoint } from '../sim/battle';
@@ -238,6 +241,33 @@ export class App {
     this.stage.camMode = 'free';
   }
 
+  /** fim de uma partida do Modo Infinito ou do Desafio do Dia */
+  private extraResult(id: string, loadout: SweetId[], r: { win: boolean; stars: number; whole: boolean; obj: boolean; battle?: { stepIndex: number } }) {
+    const s = this.save!;
+    const lv = LEVEL_BY_ID.get(id)!;
+    const h = { retry: () => { this.endBattle(); this.play(id, loadout); }, map: () => { this.endBattle(); this.extras(); } };
+    if (lv.endless) {
+      const waves = Math.max(0, (r.battle?.stepIndex ?? 0) + (r.win ? 1 : 0));
+      s.best = s.best ?? {};
+      const prev = s.best.inf ?? 0;
+      const rec = waves > prev;
+      if (rec) s.best.inf = waves;
+      const coins = waves * 12;
+      s.coins += coins; s.coinsEarned += coins;
+      this.persist();
+      this.screens.result({ win: false, stars: 0, prevStars: 0, coins, objText: '', objDone: rec, whole: false, levelName: `Modo Infinito · ${waves} ${waves === 1 ? 'onda' : 'ondas'}`, ribbon: rec ? 'Novo recorde!' : 'Fim de jogo', msg: rec ? `Você aguentou ${waves} ondas! É o seu novo recorde.` : `Você aguentou ${waves} ondas. Seu recorde é ${prev}.`, mapLabel: 'Extras' } as Parameters<Screens['result']>[0], h);
+      if (rec) audio.stinger('stars', { count: 3 });
+      return;
+    }
+    // Desafio do Dia
+    let coins = 0;
+    const key = 'dia:' + (lv.daily ?? dayKey());
+    if (r.win && !s.flags[key]) { s.flags[key] = true; s.dailyWins = (s.dailyWins ?? 0) + 1; coins = lv.coins; s.coins += coins; s.coinsEarned += coins; }
+    this.persist();
+    this.screens.result({ win: r.win, stars: r.stars, prevStars: 3, coins, objText: lv.objective.text, objDone: r.win, whole: r.whole, levelName: lv.name, mapLabel: 'Extras' } as Parameters<Screens['result']>[0], { ...h, checkpoint: undefined });
+    if (r.win) audio.stinger('stars', { count: r.stars });
+  }
+
   /** o final da história: a cutscene, depois os créditos, depois segue */
   async playOutro(name: string, after: () => void) {
     const s = this.save!;
@@ -270,8 +300,59 @@ export class App {
       play: (id) => this.levelCard(id),
       shop: () => this.shop(),
       almanac: () => this.screens.almanac(s, { back: () => this.map() }),
+      extras: () => this.extras(),
       menu: () => { this.save = null; this.menu(); },
       world: (n: number) => { if (this.stage.camMode === 'free' && this.backdropWorld !== ((n === 21 || n === 51 || n === 81) && this.save && !secretOpen(this.save.levels, n, totalStars(this.save)) ? 8 : n === 21 || n === 51 || n === 81 ? n : Math.min(n, 8))) { this.hideBackdrop(); this.showBackdrop(n); } },
+    });
+  }
+
+  // ───────────── extras: Infinito, Desafio do Dia, cenas, músicas, medalhas ─────────────
+  extras(tab?: string) {
+    const s = this.save!;
+    const won = (id: string) => (s.levels[id]?.stars ?? 0) > 0;
+    const wonIds = Object.keys(s.levels).filter(won);
+    const dl = dailyLevel(wonIds);
+    const maxW = Math.max(1, ...wonIds.map((id) => LEVEL_BY_ID.get(id)?.world ?? 1).map((w) => (w > 8 ? 8 + [21, 51, 81].indexOf(w) + 1 : w)));
+    const CINES: [string, string, string][] = [['intro', 'A Abertura', 'intro'], ['world2', 'O Pomar', 'cine:world2'], ['world3', 'O Lago', 'cine:world3'], ['world4', 'O Bosque', 'cine:world4'], ['world5', 'Os Picos', 'cine:world5'], ['world6', 'O Vulcão', 'cine:world6'], ['world7', 'A Vila', 'cine:world7'], ['world8', 'O Formigueiro', 'cine:world8'], ['final', 'O Final', 'cine:final'], ['world21', 'A Fábrica', 'cine:world21'], ['world51', 'A Caverna', 'cine:world51'], ['world81', 'O Banquete', 'cine:world81']];
+    const trackWorld = (id: string) => { const m = /(\d+)$/.exec(id); if (m) { const n = Number(m[1]); return n > 8 ? 8 + [21, 51, 81].indexOf(n) + 1 : n; } return id.startsWith('cine_') ? (['cine_wonder', 'cine_love', 'cine_danger', 'cine_sad', 'cine_hope'].includes(id) ? 1 : 8) : 0; };
+    const stars = totalStars(s);
+    const all3 = LEVELS.every((l) => (s.levels[l.id]?.stars ?? 0) >= 3);
+    const wholes = Object.values(s.levels).filter((l) => l.whole).length;
+    const best = s.best?.inf ?? 0, dw = s.dailyWins ?? 0;
+    const M = (name: string, how: string, got: boolean, ic: Parameters<Screens['extras']>[0]['medals'][number]['ic']) => ({ name, how, got, ic });
+    const WN = ['Confeitaria', 'Pomar', 'Lago', 'Bosque', 'Picos', 'Vulcão', 'Vila', 'Formigueiro'];
+    const medals = [
+      M('Primeira fornada', 'Vença a fase 1-1', won('1-1'), 'cake'),
+      ...WN.map((n, i) => M(n, `Vença o chefão do Mundo ${i + 1}`, won(`${i + 1}-6`), 'crown')),
+      M('Felizes para sempre', 'Veja o final da história', !!s.flags['cine:final'], 'heart'),
+      M('Fábrica', 'Vença o Doutor Gafanhoto', won('21-6'), 'gear'),
+      M('Caverna', 'Vença a Dona Toupeira', won('51-6'), 'gem'),
+      M('Banquete', 'Vença o Rei Escaravelho', won('81-6'), 'scarab'),
+      M('Cem estrelas', 'Junte 100 estrelas', stars >= 100, 'star'),
+      M('Céu estrelado', 'Três estrelas em todas as fases', all3, 'star'),
+      M('Doceira completa', 'Ganhe todas as receitas', CARD_ORDER.every((c) => s.unlocked.includes(c)), 'book'),
+      M('Casamenteira', `Descubra ${Math.min(10, WEDDINGS.length)} casamentos`, s.weddings.length >= Math.min(10, WEDDINGS.length), 'wedding'),
+      M('Bolo intacto', 'Termine 20 fases sem perder fatia', wholes >= 20, 'cake'),
+      M('Bicharada', `Conheça ${Object.keys(ANTS).length} bichos`, s.seenAnts.length >= Object.keys(ANTS).length, 'ant'),
+      M('Infinito 10', 'Chegue à onda 10 no Modo Infinito', best >= 10, 'star'),
+      M('Infinito 25', 'Chegue à onda 25 no Modo Infinito', best >= 25, 'crown'),
+      M('Desafio aceito', 'Vença um Desafio do Dia', dw >= 1, 'cake'),
+      M('Semana doce', 'Vença 7 Desafios do Dia', dw >= 7, 'heart'),
+    ];
+    audio.music('map');
+    this.screens.extras({
+      endless: { open: won('8-6'), best },
+      daily: dl ? { name: dl.level.name, rule: dl.rule.text, done: !!s.flags['dia:' + dayKey()], wins: dw } : null,
+      cines: CINES.map(([id, name, flag]) => ({ id, name, seen: !!s.flags[flag] })),
+      tracks: MUSIC_IDS.filter((id) => id !== 'credits' || s.flags['cine:final']).map((id) => ({ id, name: MUSIC_LABEL[id] ?? id, open: trackWorld(id) <= maxW })),
+      medals,
+      tab,
+    }, {
+      endless: () => this.levelCard(ENDLESS.id),
+      daily: () => { if (dailyLevel(wonIds)) this.levelCard('dia'); },
+      cine: async (id) => { if (id === 'intro') await this.playIntro(); else await this.playWorldCine(id); this.showBackdrop(); this.extras('cenas'); },
+      track: (id) => audio.music(id as never),
+      back: () => this.map(),
     });
   }
 
@@ -294,7 +375,7 @@ export class App {
     }
     this.screens.levelCard(lv, s, {
       start: (loadout) => { s.loadout = loadout; this.persist(); this.play(id, loadout); },
-      back: () => this.map(),
+      back: () => (lv.endless || lv.daily ? this.extras() : this.map()),
     });
   }
 
@@ -347,6 +428,7 @@ export class App {
   private result(id: string, loadout: SweetId[], r: { win: boolean; stars: number; whole: boolean; obj: boolean; checkpoint: Checkpoint | null }) {
     const s = this.save!;
     const lv = LEVEL_BY_ID.get(id)!;
+    if (lv.endless || lv.daily) { this.extraResult(id, loadout, r); return; }
     const prev = s.levels[id];
     const prevStars = prev?.stars ?? 0;
     let coins = 0;

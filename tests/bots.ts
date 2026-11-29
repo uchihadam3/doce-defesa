@@ -21,7 +21,7 @@ export function play(level: LevelDef, skill: Skill, seed = 1, tiers = {}) {
   let rnd = seed * 9301 + 49297;
   const r = () => ((rnd = (rnd * 9301 + 49297) % 233280) / 233280);
   const rows = level.rows;
-  while (b.state === 'play' && b.time < 600) {
+  while (b.state === 'play' && b.time < (level.endless ? 3000 : 600)) {
     // pegar torrões
     for (const c of b.cubes) {
       if (c.state !== 'rest' && c.state !== 'fall') continue;

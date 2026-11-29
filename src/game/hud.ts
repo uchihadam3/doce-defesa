@@ -168,7 +168,7 @@ export class Hud {
     if (b.powerKind === 'lua') { this.powerEl.classList.add('moon'); (this.powerEl.querySelector('b') as HTMLElement).innerHTML = 'Lua Cheia!'; this.powerEl.setAttribute('aria-label', 'Lua Cheia'); }
     if (b.powerKind === 'colher') { this.powerEl.classList.add('spoon'); (this.powerEl.querySelector('b') as HTMLElement).innerHTML = 'Colher de Pau!'; this.powerEl.setAttribute('aria-label', 'Colher de Pau'); }
     if (b.powerKind === 'tamandua') { this.powerEl.classList.add('tam'); (this.powerEl.querySelector('b') as HTMLElement).innerHTML = 'Tamanduá!'; this.powerEl.setAttribute('aria-label', 'Tamanduá'); }
-    this.recipeEl.innerHTML = b.level.steps.map((s, i) => `<div class="st ${s.final ? 'fin' : ''}" data-i="${i}"><i></i><span>${s.name}</span></div>`).join('');
+    this.recipeEl.innerHTML = b.level.endless ? '<div class="st now inf"><i></i><span>Onda 1</span></div>' : b.level.steps.map((s, i) => `<div class="st ${s.final ? 'fin' : ''}" data-i="${i}"><i></i><span>${s.name}</span></div>`).join('');
     this.slicesEl.innerHTML = b.slices.map(() => '<i></i>').join('');
     q<HTMLButtonElement>('.pause').addEventListener('click', () => this.onPause());
     this.speedEl.addEventListener('click', () => this.onSpeed());
@@ -249,7 +249,8 @@ export class Hud {
       el.classList.toggle('poor', b.sugar < c.cost);
     }
     const steps = this.recipeEl.children;
-    for (let i = 0; i < steps.length; i++) {
+    if (b.level.endless) { const sp = (steps[0] as HTMLElement).querySelector('span')!; const t = `Onda ${Math.max(1, b.stepIndex + 1)}`; if (sp.textContent !== t) sp.textContent = t; }
+    else for (let i = 0; i < steps.length; i++) {
       const s = steps[i] as HTMLElement;
       const done = i < b.stepIndex || (i === b.stepIndex && b.waitingNext) || b.state === 'won';
       s.classList.toggle('done', done);

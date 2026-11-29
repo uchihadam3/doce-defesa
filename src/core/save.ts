@@ -30,6 +30,8 @@ export interface SaveData {
   trem?: boolean; // poder do Mundo 7
   arroz?: boolean; // poder do Mundo 8
   flags: Record<string, boolean>; // cenas vistas, dicas etc.
+  best?: Record<string, number>; // recordes (Modo Infinito)
+  dailyWins?: number; // Desafios do Dia vencidos
   loadout: SweetId[];
 }
 

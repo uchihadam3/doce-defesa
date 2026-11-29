@@ -41,7 +41,8 @@ async function boot() {
   // atalhos de desenvolvimento: ?play=1-3 (direto numa fase), ?map, ?skip, ?cine=intro
   if (p.has('play') || p.has('map')) {
     const { newSave } = await import('./core/save');
-    const { LEVELS } = await import('./data/defs');
+    const { LEVELS, LEVEL_BY_ID, CARD_ORDER } = await import('./data/defs');
+    await import('./data/extras');
     const s = newSave(2);
     s.flags.intro = true;
     s.unlocked = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro'];
@@ -54,14 +55,17 @@ async function boot() {
     s.arroz = true;
     s.power = true;
     s.coins = Number(p.get('coins') ?? 0);
-    for (const l of LEVELS) if (p.get('done')?.split(',').includes(l.id)) s.levels[l.id] = { stars: 3, best: 3, obj: true, whole: true };
+    const all = p.get('done') === 'all';
+    for (const l of LEVELS) if (all || p.get('done')?.split(',').includes(l.id)) s.levels[l.id] = { stars: 3, best: 3, obj: true, whole: true };
+    if (all) { s.unlocked = [...CARD_ORDER]; for (const c of ['world2', 'world3', 'world4', 'world5', 'world6', 'world7', 'world8', 'final', 'world21']) s.flags['cine:' + c] = true; s.best = { inf: 17 }; s.dailyWins = 3; }
     app.save = s;
     await app.screens.gate();
     const { audio } = await import('./audio');
     await audio.unlock();
     const { renderThumbs } = await import('./view/thumbs');
     await renderThumbs(['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'casadinho', 'brigPacoca', 'operaria', 'tampinha', 'mineira', 'sargento', 'batedora', 'sauva', 'soldado', 'grilo', 'lagarta', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vespa', 'correicao', 'besouro', 'besourao', 'vela', 'estrela', 'pirulito', 'suspiro', 'sombra', 'mariposa', 'aranhinha', 'aranha']);
-    if (p.has('play')) { const id = p.get('play') || '1-1'; app.play(id, LEVELS.find((l) => l.id === id)!.cards); }
+    if (p.has('play')) { const id = p.get('play') || '1-1'; app.play(id, LEVEL_BY_ID.get(id)!.cards.filter((c) => s.unlocked.includes(c)).slice(0, 8)); }
+    else if (p.has('extras')) { app.map(); app.extras(p.get('extras') || undefined); }
     else app.map();
     return;
   }

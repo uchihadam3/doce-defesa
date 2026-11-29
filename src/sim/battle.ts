@@ -162,7 +162,7 @@ export class Battle {
     this.auto = !!o.auto;
     this.power = o.power ?? 0;
     this.powerKind = o.powerKind ?? 'granulado';
-    this.powerNeed = Math.round((this.powerKind === 'tamandua' ? STATS.tamandua.kills : this.powerKind === 'colher' ? STATS.colher.kills : this.powerKind === 'lua' ? STATS.lua.kills : this.powerKind === 'sol' ? STATS.sol.kills : this.powerKind === 'chuva' ? STATS.chuva.kills : this.powerKind === 'trem' ? STATS.trem.kills : this.powerKind === 'arroz' ? STATS.arroz.kills : STATS.power.kills) * (this.power >= 2 ? 0.75 : 1));
+    this.powerNeed = Math.round((this.powerKind === 'tamandua' ? STATS.tamandua.kills : this.powerKind === 'colher' ? STATS.colher.kills : this.powerKind === 'lua' ? STATS.lua.kills : this.powerKind === 'sol' ? STATS.sol.kills : this.powerKind === 'chuva' ? STATS.chuva.kills : this.powerKind === 'trem' ? STATS.trem.kills : this.powerKind === 'arroz' ? STATS.arroz.kills : STATS.power.kills) * (this.power >= 2 ? 0.75 : 1) * (this.level.mods?.power ?? 1));
     this.seen = new Set(o.seenAnts ?? []);
     for (let r = 0; r < ROWS; r++) this.grid.push(new Array(COLS).fill(null));
     for (let i = 0; i < STATS.sliceCount; i++) this.slices.push({ i, state: 'home', x: -1.5, z: 0, y: 0, t: 0, carrier: null });
@@ -503,7 +503,12 @@ export class Battle {
   /** força de quem está puxando (a soldado vale por duas) */
   private pull(s: SweetE) { return s.grabbers.reduce((m, g) => m + (g.kind === 'empilhadeira' ? 4 : g.kind === 'garcom' ? 1.5 : g.kind === 'rinoceronte' && g.cap <= 0 ? 2 : g.kind === 'ieti' ? 3 : g.kind === 'soldado' || (g.kind === 'besouro' && g.cap <= 0) ? 2 : g.kind === 'correicao' ? 0.5 : 1), 0); }
   /** a cada mundo os bichos ficam 10% mais resistentes (os chefes já são ajustados à mão) */
-  private toughness(boss?: boolean) { const w = worldRank(this.level.world); return boss ? 1 : w === 1 ? 1.45 : 1 + 0.1 * (w - 1) + (w >= 9 ? 0.35 : 0); }
+  private toughness(boss?: boolean) {
+    const m = this.level.mods?.hp ?? 1;
+    if (this.level.endless) return boss ? 0.6 + 0.04 * Math.max(0, this.stepIndex) : (0.9 + 0.06 * Math.max(0, this.stepIndex)) * m;
+    return this.toughness0(boss) * (boss ? 1 : m);
+  }
+  private toughness0(boss?: boolean) { const w = worldRank(this.level.world); return boss ? 1 : w === 1 ? 1.45 : 1 + 0.1 * (w - 1) + (w >= 9 ? 0.35 : 0); }
   private grabbable(s: SweetE) { return SWEETS[s.type].weight > 0; }
 
   private spawnAnt(kind: AntKind, row: number, x: number): AntE {
@@ -611,8 +616,9 @@ export class Battle {
   spinT = 0; spinWarnT = 0; spinDir = 1;
   private spinTick(dt: number) {
     if (this.spinWarnT > 0) { this.spinWarnT -= dt; if (this.spinWarnT <= 0) this.spinNow(); return; }
+    if (!this.level.spin) return;
     this.spinT += dt;
-    if (this.spinT >= this.level.spin!.every) { this.spinT = 0; this.spinWarn(); }
+    if (this.spinT >= this.level.spin.every) { this.spinT = 0; this.spinWarn(); }
   }
   spinWarn() {
     if (this.spinWarnT > 0) return;
@@ -643,12 +649,13 @@ export class Battle {
   // ───────────── Mundo Secreto II: desmoronamentos ─────────────
   caveT = 0; caveWarnT = 0; caveCells: { x: number; row: number }[] = [];
   private caveTick(dt: number) {
-    const C = this.level.cave!;
+    const C = this.level.cave;
     if (this.caveCells.length) {
       this.caveWarnT -= dt;
       if (this.caveWarnT <= 0) { const cells = this.caveCells; this.caveCells = []; for (const c of cells) this.landRock(c.x, c.row); }
       return;
     }
+    if (!C) return;
     this.caveT += dt;
     if (this.caveT >= C.every) { this.caveT = 0; this.caveNow(C.n); }
   }
@@ -766,8 +773,8 @@ export class Battle {
     if (this.level.blizzard) this.blizzardTick(dt);
     if (this.level.volcano) this.volcanoTick(dt);
     if (this.level.belts) this.beltTick(dt);
-    if (this.level.cave) this.caveTick(dt);
-    if (this.level.spin) this.spinTick(dt);
+    if (this.level.cave || this.caveCells.length) this.caveTick(dt);
+    if (this.level.spin || this.spinWarnT > 0) this.spinTick(dt);
     if (this.goo.length) this.goo = this.goo.filter((g) => g.until > this.time);
     if (this.level.world === 81) this.stats.sonhos = Math.max(this.stats.sonhos, this.sweets.filter((x) => x.type === 'sonho' && x.state !== 'gone').length);
     if (this.level.world === 51) this.stats.pamonhas = Math.max(this.stats.pamonhas, this.sweets.filter((x) => x.type === 'pamonha' && x.state !== 'gone').length);
@@ -1585,7 +1592,7 @@ export class Battle {
       if (a.hasteT! > 0) a.hasteT! -= dt;
       if (a.hideT! > 0) { a.hideT! -= dt; if (a.state === 'walk') continue; }
       if (a.stun > 0) { a.stun -= dt; continue; }
-      const base = ANTS[a.kind].speed * (a.angry ? 1.35 : 1);
+      const base = ANTS[a.kind].speed * (a.angry ? 1.35 : 1) * (this.level.mods?.speed ?? 1);
       switch (a.state) {
         case 'dig': {
           a.x -= base * dt;

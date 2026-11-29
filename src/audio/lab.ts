@@ -21,7 +21,7 @@ const GROUPS: [string, (id: SfxId) => boolean][] = [
   ['Mundo 3 · Lago', (id) => ['splash', 'boia_place', 'churro_shoot', 'churro_hit', 'vespa_buzz', 'bombom_boom', 'cannon_fire', 'cannon_hit', 'ship_sink', 'beetle_bump', 'ball_break', 'nibble', 'ram_bump', 'spoon_slam', 'choc_bubble'].includes(id)],
 ];
 
-const MUSIC_LABEL: Record<MusicId, string> = {
+export const MUSIC_LABEL: Record<MusicId, string> = {
   menu: 'Menu — valsa da caixinha',
   map: 'Mapa — passeio',
   shop: 'Loja — bossa da Dona Cocada',
