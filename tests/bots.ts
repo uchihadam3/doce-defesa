@@ -10,14 +10,14 @@ const PROFILE: Record<Skill, { collect: number; react: number; think: number; wa
   ruim: { collect: 0.45, react: 4, think: 5, walls: false, smart: false },
 };
 
-export function play(level: LevelDef, skill: Skill, seed = 1, tiers = {}) {
+export function play(level: LevelDef, skill: Skill, seed = 1, tiers = {}, hard = false) {
   const P = PROFILE[skill];
   const loadout = pickLoadout(level);
   // como uma pessoa de verdade, os robôs compram os upgrades da loja conforme avançam
   const rank = worldRank(level.world);
-  const T = (rank >= 7 ? 3 : rank >= 5 ? 2 : rank >= 3 ? 1 : 0) as 0 | 1 | 2 | 3;
+  const T = (hard || rank >= 7 ? 3 : rank >= 5 ? 2 : rank >= 3 ? 1 : 0) as 0 | 1 | 2 | 3;
   const up = Object.keys(tiers).length ? tiers : Object.fromEntries(loadout.map((id) => [id, T]));
-  const b = new Battle({ level, loadout, seed, power: level.world > 1 || level.index >= 4 ? (rank >= 5 ? 2 : 1) : 0, powerKind: level.power ?? 'granulado', tiers: up, startBonus: rank >= 5 ? 50 : rank >= 3 ? 25 : 0 });
+  const b = new Battle({ level, loadout, seed, power: level.world > 1 || level.index >= 4 ? (hard || rank >= 5 ? 2 : 1) : 0, powerKind: level.power ?? 'granulado', tiers: up, startBonus: hard || rank >= 5 ? 50 : rank >= 3 ? 25 : 0, hard });
   const dt = 1 / 30;
   let think = 0;
   const seen = new Set<number>();

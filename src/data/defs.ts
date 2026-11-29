@@ -3,7 +3,7 @@
  * Unidades: posição em casas (coluna 0..8, linha 0..4), tempo em segundos, velocidade em casas/s.
  */
 
-export type SweetId = 'cupcake' | 'algodao' | 'paoDeMel' | 'brigadeiro' | 'beijinho' | 'casadinho' | 'limao' | 'pipoqueira' | 'jujuba' | 'pacoca' | 'brigPacoca' | 'rosquinha' | 'churros' | 'doceDeLeite' | 'bombom' | 'churrosChoc' | 'pipocaCaramelada' | 'bemCasado' | 'vela' | 'estrela' | 'pirulito' | 'suspiro' | 'cupcakeVela' | 'tortaLimao' | 'algodaoEstrela' | 'chocolateQuente' | 'picole' | 'casquinha' | 'napolitano' | 'chocMarsh' | 'picoleCoco' | 'casquinhaTrufada' | 'guardaChuva' | 'balaPicante' | 'peDeMoleque' | 'quindim' | 'cupcakePimenta' | 'quindimCoco' | 'peMel' | 'gengibre' | 'wafer' | 'biscoitoSorte' | 'macaron' | 'gengibreGlace' | 'macaronCoco' | 'waferChoc' | 'cajuzinho' | 'olhoSogra' | 'camafeu' | 'paoDeLo' | 'cajuCoco' | 'camafeuGlace' | 'boloNoivos' | 'chiclete' | 'confete' | 'mariaMole' | 'pudim' | 'rapadura' | 'balaDeCoco' | 'pamonha' | 'quebraQueixo' | 'trufa' | 'manjar' | 'sonho' | 'pave';
+export type SweetId = 'cupcake' | 'algodao' | 'paoDeMel' | 'brigadeiro' | 'beijinho' | 'casadinho' | 'limao' | 'pipoqueira' | 'jujuba' | 'pacoca' | 'brigPacoca' | 'rosquinha' | 'churros' | 'doceDeLeite' | 'bombom' | 'churrosChoc' | 'pipocaCaramelada' | 'bemCasado' | 'vela' | 'estrela' | 'pirulito' | 'suspiro' | 'cupcakeVela' | 'tortaLimao' | 'algodaoEstrela' | 'chocolateQuente' | 'picole' | 'casquinha' | 'napolitano' | 'chocMarsh' | 'picoleCoco' | 'casquinhaTrufada' | 'guardaChuva' | 'balaPicante' | 'peDeMoleque' | 'quindim' | 'cupcakePimenta' | 'quindimCoco' | 'peMel' | 'gengibre' | 'wafer' | 'biscoitoSorte' | 'macaron' | 'gengibreGlace' | 'macaronCoco' | 'waferChoc' | 'cajuzinho' | 'olhoSogra' | 'camafeu' | 'paoDeLo' | 'cajuCoco' | 'camafeuGlace' | 'boloNoivos' | 'chiclete' | 'confete' | 'mariaMole' | 'pudim' | 'rapadura' | 'balaDeCoco' | 'pamonha' | 'quebraQueixo' | 'trufa' | 'manjar' | 'sonho' | 'pave' | 'cupcakeOuro' | 'algodaoArcoIris' | 'boloDeRolo' | 'estrelaCadente';
 export type AntKind = 'operaria' | 'tampinha' | 'mineira' | 'sargento' | 'batedora' | 'sauva' | 'soldado' | 'grilo' | 'lagarta' | 'vespa' | 'correicao' | 'besouro' | 'besourao' | 'sombra' | 'mariposa' | 'aranhinha' | 'aranha' | 'patinadora' | 'pulga' | 'ieti' | 'barao' | 'brasinha' | 'tatu' | 'cupim' | 'escorpiao' | 'joaninha' | 'caracol' | 'pedreira' | 'centopeia' | 'guarda' | 'cavadora' | 'alada' | 'rainha' | 'robo' | 'chicleteira' | 'empilhadeira' | 'gafanhoto' | 'morcego' | 'rinoceronte' | 'minhoca' | 'toupeira' | 'garcom' | 'mosca' | 'barata' | 'escaravelho';
 export type PowerKind = 'granulado' | 'tamandua' | 'colher' | 'lua' | 'sol' | 'chuva' | 'trem' | 'arroz';
 export type Tier = 0 | 1 | 2 | 3; // 0 = sem treino, 1 bronze, 2 prata, 3 ouro
@@ -421,8 +421,36 @@ export const SWEETS: Record<SweetId, SweetDef> = {
     how: 'A muralha mais pesada do jogo.',
     tiers: ['Demora mais para ser levantado', 'Quem tenta levar fica grudento', 'Ouro: quem tenta levar se lambuza (dano)'],
   },
+  // ── Doces de Ouro: só se ganham vencendo os chefões no Modo Difícil ──
+  cupcakeOuro: {
+    id: 'cupcakeOuro', name: 'Cupcake de Ouro', role: 'ataque', cost: 175, bake: 7, weight: 2, card: true,
+    desc: 'Um cupcake de festa com cobertura dourada: o granulado de ouro atravessa a faixa inteira, acertando todo mundo.',
+    how: 'Prêmio do Modo Difícil (Dona Lagarta). Atirador que atravessa tudo.',
+    tiers: ['+25% de força', 'Atira 20% mais rápido', 'Ouro: o granulado deixa as formigas lentas'],
+  },
+  algodaoArcoIris: {
+    id: 'algodaoArcoIris', name: 'Algodão Arco-Íris', role: 'açúcar', cost: 100, bake: 8, weight: 2, card: true,
+    desc: 'Uma nuvem de todas as cores: faz torrões dourados que valem o dobro.',
+    how: 'Prêmio do Modo Difícil (Dona Aranha). Gerador de torrões dourados.',
+    tiers: ['Primeiro torrão sai mais cedo', 'Faz torrões 15% mais rápido', 'Ouro: às vezes faz dois'],
+  },
+  boloDeRolo: {
+    id: 'boloDeRolo', name: 'Bolo de Rolo', role: 'defesa', cost: 150, bake: 20, weight: 5, card: true,
+    desc: 'Rolinho de goiabada com dezenas de camadas finíssimas: pesadíssimo, e quem tenta levar fica enrolado na goiabada.',
+    how: 'Prêmio do Modo Difícil (General Escorpião). Muralha que deixa os bichos lentos.',
+    tiers: ['Demora mais para ser levantado', 'Enrola por mais tempo', 'Ouro: quem tenta levar leva dano'],
+  },
+  estrelaCadente: {
+    id: 'estrelaCadente', name: 'Estrela Cadente', role: 'ataque', cost: 200, bake: 14, weight: 2, card: true,
+    desc: 'Um docinho de estrela que faz pedido e chama uma estrela cadente em cima do bicho mais forte do tabuleiro, em qualquer faixa.',
+    how: 'Prêmio do Modo Difícil (Rainha Formiga). Acerta o bicho mais forte de todos.',
+    tiers: ['+25% de força', 'Chama estrelas mais vezes', 'Ouro: a estrela espirra nas casas do lado'],
+  },
 };
-export const CARD_ORDER: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'cajuzinho', 'olhoSogra', 'camafeu', 'paoDeLo', 'confete', 'chiclete', 'mariaMole', 'pudim', 'balaDeCoco', 'rapadura', 'pamonha', 'quebraQueixo', 'trufa', 'manjar', 'sonho', 'pave'];
+/** Modo Difícil: o chefão vencido → o Doce de Ouro que ele dá */
+export const HARD_REWARDS: Record<string, SweetId> = { '2-6': 'cupcakeOuro', '4-6': 'algodaoArcoIris', '6-6': 'boloDeRolo', '8-6': 'estrelaCadente' };
+export const HARD_SWEETS: SweetId[] = Object.values(HARD_REWARDS);
+export const CARD_ORDER: SweetId[] = ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'cajuzinho', 'olhoSogra', 'camafeu', 'paoDeLo', 'confete', 'chiclete', 'mariaMole', 'pudim', 'balaDeCoco', 'rapadura', 'pamonha', 'quebraQueixo', 'trufa', 'manjar', 'sonho', 'pave', 'cupcakeOuro', 'algodaoArcoIris', 'boloDeRolo', 'estrelaCadente'];
 /** casamentos: [a, b] em qualquer ordem → resultado */
 export const WEDDINGS: { a: SweetId; b: SweetId; out: SweetId; id: string }[] = [
   { a: 'brigadeiro', b: 'beijinho', out: 'casadinho', id: 'casadinho' },
@@ -542,6 +570,12 @@ export const STATS = {
   pave: { lift: 1.8 },
   garcom: { carry: 1.25 },
   escaravelho: { spin: 18, summon: 16 },
+  // Modo Difícil
+  hard: { ease: { '51-1': 0.65, '81-1': 0.7, '5-6': 0.9, '4-6': 0.95 } as Record<string, number>, hp: 1.6, boss: 1.25, speed: 1.12, more: 1.35, sugar: 0.85, coins: 1.5 },
+  cupcakeOuro: { rate: 1.1, dmg: 1.6 },
+  algodaoArcoIris: { first: 5, every: 9, value: 50 },
+  boloDeRolo: { lift: 2.2, wrap: 1.5 },
+  estrelaCadente: { every: 9, dmg: 18, splash: 0.8 },
 };
 
 export interface AntDef {

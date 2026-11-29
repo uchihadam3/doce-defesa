@@ -2,7 +2,7 @@
  * A batalha: regras puras, sem desenho. A camada visual lê as entidades e consome `events`.
  * Coordenadas: x em casas (coluna 0..8; o bolo fica em x < 0; as formigas nascem em x ≈ 9.5).
  */
-import { ANTS, LEVEL_BY_ID, STATS, SWEETS, WEDDINGS, type AntKind, type LevelDef, type PowerKind, type SweetId, type Tier } from '../data/defs';
+import { ANTS, HARD_SWEETS, LEVEL_BY_ID, STATS, SWEETS, WEDDINGS, type AntKind, type LevelDef, type PowerKind, type SweetId, type Tier } from '../data/defs';
 import { Rng } from '../core/rng';
 
 /** a ordem de dificuldade dos mundos (os secretos vêm depois do 8) */
@@ -99,7 +99,7 @@ export type BattleEvent =
   | { e: 'mmBoing'; s: SweetE; n: number } | { e: 'pudimLand'; x: number; row: number; n: number } | { e: 'windUp'; a: AntE } | { e: 'forkLift'; a: AntE; s: SweetE } | { e: 'gafHop'; a: AntE; from: number; fromX: number } | { e: 'gafLever'; a: AntE }
   | { e: 'caveWarn'; cells: { x: number; row: number }[] } | { e: 'caveIn'; x: number; row: number; kind: 'sweet' | 'shield' | 'sugar' | 'none' } | { e: 'unrock'; s: SweetE }
   | { e: 'screech'; a: AntE; n: number } | { e: 'horn'; a: AntE; s: SweetE } | { e: 'hornBreak'; a: AntE } | { e: 'wormUp'; a: AntE } | { e: 'jaw'; s: SweetE; a: AntE } | { e: 'toupDig'; a: AntE } | { e: 'toupUp'; a: AntE; from: number; fromX: number }
-  | { e: 'spinWarn'; dir: number } | { e: 'spin'; moves: { s: SweetE; fromRow: number }[]; dir: number } | { e: 'manjarWave'; s: SweetE; n: number } | { e: 'flyEat'; a: AntE; c: CubeE } | { e: 'serve'; a: AntE; s: SweetE } | { e: 'kingSpin'; a: AntE }
+  | { e: 'spinWarn'; dir: number } | { e: 'spin'; moves: { s: SweetE; fromRow: number }[]; dir: number } | { e: 'manjarWave'; s: SweetE; n: number } | { e: 'flyEat'; a: AntE; c: CubeE } | { e: 'serve'; a: AntE; s: SweetE } | { e: 'kingSpin'; a: AntE } | { e: 'starfall'; s: SweetE; x: number; row: number }
   | { e: 'sting'; a: AntE; s: SweetE } | { e: 'scuttle'; a: AntE; from: number } | { e: 'chuva' } | { e: 'rumble' }
   | { e: 'munch'; a: AntE; s: SweetE } | { e: 'munchStart'; a: AntE; s: SweetE } | { e: 'cocoon'; a: AntE } | { e: 'hatch'; a: AntE } | { e: 'pollen'; a: AntE; row: number } | { e: 'flyTurn'; a: AntE; from: number }
   | { e: 'won' } | { e: 'lost' };
@@ -115,6 +115,7 @@ export interface BattleOpts {
   seed?: number;
   checkpoint?: Checkpoint;
   seenAnts?: string[];
+  hard?: boolean; // Modo Difícil
 }
 export interface Checkpoint { step: number; sugar: number; sweets: { type: SweetId; row: number; col: number }[]; slices: number; cards: number[]; kills: number }
 
@@ -144,6 +145,7 @@ export class Battle {
   powerNeed: number;
   stats: Stats = { thefts: 0, lostSweets: 0, maxAlgodao: 0, bestRoll: 0, weddings: 0, brigBoss: 0, kills: 0, placed: 0, time: 0, dodges: 0, leaves: 0, boings: 0, pacocaWeds: 0, moves: 0, vespas: 0, boias: 0, bombs: 0, powers: 0, velas: 0, mariposas: 0, hypnos: 0, sleeps: 0, quentes: 0, freezes: 0, scoops: 0, blocked: 0, fireHits: 0, pricks: 0, quindims: 0, sealed: 0, discs: 0, fortunes: 0, chomps: 0, glares: 0, splits: 0, cajus: 0, bubbles: 0, mmBoings: 0, pudins: 0, shields: 0, pamonhas: 0, jaws: 0, manjars: 0, sonhos: 0, trufas: 0 };
   powerKind: PowerKind = 'granulado';
+  hard = false;
   trailUntil = [0, 0, 0, 0, 0];
   crumbs: Crumb[] = [];
   spatulaCd = 0;
@@ -166,8 +168,10 @@ export class Battle {
     this.seen = new Set(o.seenAnts ?? []);
     for (let r = 0; r < ROWS; r++) this.grid.push(new Array(COLS).fill(null));
     for (let i = 0; i < STATS.sliceCount; i++) this.slices.push({ i, state: 'home', x: -1.5, z: 0, y: 0, t: 0, carrier: null });
-    this.sugar = this.level.startSugar + (o.startBonus ?? 0);
-    const cards = o.loadout.filter((id) => this.level.cards.includes(id));
+    this.hard = !!o.hard;
+    this.sugar = Math.round(this.level.startSugar * (this.hard ? STATS.hard.sugar : 1)) + (o.startBonus ?? 0);
+    // os Doces de Ouro (prêmios do Modo Difícil) entram em qualquer fase fora dos tutoriais
+    const cards = o.loadout.filter((id) => this.level.cards.includes(id) || (HARD_SWEETS.includes(id) && this.level.cards.length >= 4));
     this.cards = cards.map((id) => {
       const d = SWEETS[id];
       const bake = d.bake * (id === 'brigadeiro' && this.tier('brigadeiro') >= 1 ? 0.75 : id === 'limao' && this.tier('limao') >= 2 ? 0.7 : 1);
@@ -483,6 +487,9 @@ export class Battle {
     if (type === 'pamonha') s.cd = STATS.pamonha.first * (this.tier('pamonha') >= 1 ? 0.5 : 1);
     if (type === 'quebraQueixo') s.cd = 0;
     if (type === 'trufa') s.cd = 0.8;
+    if (type === 'cupcakeOuro') s.cd = 0.6;
+    if (type === 'algodaoArcoIris') s.cd = STATS.algodaoArcoIris.first * (this.tier('algodaoArcoIris') >= 1 ? 0.5 : 1);
+    if (type === 'estrelaCadente') s.cd = 3;
     if (type === 'manjar') s.cd = 2;
     if (type === 'sonho') s.cd = STATS.sonho.first * (this.tier('sonho') >= 1 ? 0.5 : 1);
     if (type === 'camafeu' || type === 'camafeuGlace') s.cd = 0.7;
@@ -508,7 +515,9 @@ export class Battle {
     // quem chega longe já comprou os upgrades da loja: os bichos acompanham
     const r = this.level.endless ? 3 : worldRank(this.level.world);
     const k = r >= 7 ? (boss ? 1.9 : 2.3) : r >= 5 ? (boss ? 1.5 : 1.6) : r >= 3 ? (boss ? 1.15 : 1.35) : (boss ? 1.1 : 1.15);
-    return this.toughness1(boss) * k;
+    // Modo Difícil: quem joga já tem tudo no máximo, então os primeiros mundos ganham bem mais força
+    const hk = !this.hard ? 1 : r <= 1 ? 2.2 : r <= 2 ? 3.0 : r <= 4 ? 2.5 : r <= 6 ? 1.9 : r <= 8 ? 1.35 : 1.3;
+    return this.toughness1(boss) * k * (this.hard ? hk * (STATS.hard.ease[this.level.id] ?? 1) * (boss ? STATS.hard.boss / STATS.hard.hp : 1) : 1);
   }
   private toughness1(boss?: boolean) {
     const m = this.level.mods?.hp ?? 1;
@@ -750,7 +759,7 @@ export class Battle {
     this.stepT = 0;
     this.stepSpawned = 0;
     if (this.stepIndex > 0) this.checkpoint = this.snapshot();
-    this.pending = st.spawns.map((sp) => ({ at: sp.t, kind: sp.kind, row: sp.row, n: sp.n ?? 1 })).sort((a, b) => a.at - b.at);
+    this.pending = st.spawns.map((sp) => ({ at: sp.t, kind: sp.kind, row: sp.row, n: this.hard && !ANTS[sp.kind].boss ? Math.ceil((sp.n ?? 1) * STATS.hard.more) : sp.n ?? 1 })).sort((a, b) => a.at - b.at);
     this.events.push({ e: 'step', i: this.stepIndex, name: st.name, final: !!st.final });
   }
   private lastRow = -1;
@@ -1040,9 +1049,10 @@ export class Battle {
         case 'lifting': {
           if (s.type === 'bombom') { this.bombomBoom(s); continue; }
           s.liftT += dt;
-          const need = STATS.liftTime * (s.type === 'pave' ? STATS.pave.lift * (this.tier('pave') >= 1 ? 1.4 : 1) : 1) * (s.type === 'rapadura' ? STATS.rapadura.lift * (this.tier('rapadura') >= 1 ? 1.4 : 1) : 1) * (s.type === 'paoDeMel' && this.tier('paoDeMel') >= 1 ? 2 : s.type === 'bemCasado' ? 2.5 : s.type === 'paoDeLo' ? STATS.paoDeLo.lift * (this.tier('paoDeLo') >= 1 ? 1.3 : 1) : s.type === 'boloNoivos' ? 3 : 1);
+          const need = STATS.liftTime * (s.type === 'boloDeRolo' ? STATS.boloDeRolo.lift * (this.tier('boloDeRolo') >= 1 ? 1.4 : 1) : 1) * (s.type === 'pave' ? STATS.pave.lift * (this.tier('pave') >= 1 ? 1.4 : 1) : 1) * (s.type === 'rapadura' ? STATS.rapadura.lift * (this.tier('rapadura') >= 1 ? 1.4 : 1) : 1) * (s.type === 'paoDeMel' && this.tier('paoDeMel') >= 1 ? 2 : s.type === 'bemCasado' ? 2.5 : s.type === 'paoDeLo' ? STATS.paoDeLo.lift * (this.tier('paoDeLo') >= 1 ? 1.3 : 1) : s.type === 'boloNoivos' ? 3 : 1);
           if ((s.type === 'paoDeLo' && this.tier('paoDeLo') >= 3) || s.type === 'boloNoivos' || (s.type === 'rapadura' && this.tier('rapadura') >= 3) || (s.type === 'pave' && this.tier('pave') >= 3)) for (const g of s.grabbers) this.damage(g, 1 * dt, true);
           if (s.type === 'pave' && this.tier('pave') >= 2) for (const g of s.grabbers) g.sticky = Math.max(g.sticky, 2);
+          if (s.type === 'boloDeRolo') for (const g of s.grabbers) { g.slow = Math.max(g.slow, STATS.boloDeRolo.wrap * (this.tier('boloDeRolo') >= 2 ? 1.6 : 1)); if (this.tier('boloDeRolo') >= 3) this.damage(g, 1 * dt, true); }
           s.scared = 1;
           if (s.liftT >= need) {
             s.state = 'carried';
@@ -1301,6 +1311,38 @@ export class Battle {
           else if (kind === 'stars') { for (const a of this.ants) if (this.targetable(a) && a.row === s.row && a.x > s.x) this.damage(a, B.dmg * (T >= 2 ? 1.4 : 1), true); }
           else for (const o of this.sweets) if (o !== s && o.state === 'idle' && Math.abs(o.row - s.row) <= 1 && Math.abs(o.col - s.col) <= 1) o.cd = Math.max(0, o.cd - B.rush * (T >= 2 ? 1.5 : 1));
           this.events.push({ e: 'fortune', s, kind });
+        }
+      } else if (s.type === 'cupcakeOuro') {
+        s.cd -= dt;
+        const tgt = this.antAhead(s);
+        if (tgt && s.cd <= 0) {
+          const C = STATS.cupcakeOuro;
+          s.cd = C.rate * (T >= 2 ? 0.8 : 1);
+          const shot: ShotE = { id: this.nid++, kind: 'sprinkle', row: s.row, x: s.x + 0.3, dmg: C.dmg * (T >= 1 ? 1.25 : 1), pierce: 99, slow: T >= 3 ? 1 : 0, hit: new Set(), from: s.id };
+          this.shots.push(shot);
+          this.events.push({ e: 'shoot', s, shot });
+        } else if (s.cd < 0) s.cd = 0;
+      } else if (s.type === 'algodaoArcoIris') {
+        s.cd -= dt;
+        if (s.cd <= 0) {
+          const P = STATS.algodaoArcoIris;
+          s.cd = P.every * (T >= 2 ? 0.85 : 1);
+          this.dropCube(s.x + 0.15, s.row, P.value, 'sweet', true);
+          if (T >= 3 && this.rng.next() < 0.3) this.dropCube(s.x + 0.35, s.row, P.value, 'sweet', true);
+          this.events.push({ e: 'puff', s });
+        }
+      } else if (s.type === 'estrelaCadente') {
+        s.cd -= dt;
+        if (s.cd <= 0) {
+          const P = STATS.estrelaCadente;
+          const tgt = this.ants.filter((a) => this.targetable(a) && a.x < 9 && (!this.level.night || this.visible(a))).sort((p, q) => q.hp - p.hp)[0];
+          if (tgt) {
+            s.cd = P.every * (T >= 2 ? 0.8 : 1);
+            const dmg = P.dmg * (T >= 1 ? 1.25 : 1);
+            this.damage(tgt, dmg, true);
+            if (T >= 3) for (const o of this.ants) if (o !== tgt && this.targetable(o) && Math.abs(o.row - tgt.row) <= 1 && Math.abs(o.x - tgt.x) < P.splash) this.damage(o, dmg * 0.4, true);
+            this.events.push({ e: 'starfall', s, x: tgt.x, row: tgt.row });
+          } else s.cd = 0.4;
         }
       } else if (s.type === 'trufa') {
         s.cd -= dt;
@@ -1599,7 +1641,7 @@ export class Battle {
       if (a.hasteT! > 0) a.hasteT! -= dt;
       if (a.hideT! > 0) { a.hideT! -= dt; if (a.state === 'walk') continue; }
       if (a.stun > 0) { a.stun -= dt; continue; }
-      const base = ANTS[a.kind].speed * (a.angry ? 1.35 : 1) * (this.level.mods?.speed ?? 1);
+      const base = ANTS[a.kind].speed * (a.angry ? 1.35 : 1) * (this.level.mods?.speed ?? 1) * (this.hard ? STATS.hard.speed : 1);
       switch (a.state) {
         case 'dig': {
           a.x -= base * dt;

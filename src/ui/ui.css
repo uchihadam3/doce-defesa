@@ -1015,3 +1015,20 @@
 .extras .grid { flex: 1; min-height: 0; overflow-y: auto; align-content: flex-start; justify-content: center; width: 100%; padding-bottom: 1.2em; }
 .extras .grid.x-jogar { overflow-y: visible; }
 .extras .ent.xmed .nm { font-weight: 900; color: #fff4dc; }
+
+/* ─────────── Modo Difícil ─────────── */
+.b.red { --c1: #ff8a7a; --c2: #d42a3a; --sh: #861620; --tx: #fff4ee; }
+.ribbon.red { background: linear-gradient(#ff7a6a, #c41e30); text-shadow: 0 .08em 0 #7a1018; }
+.hardtag { display: inline-block; font-family: var(--dd-display); font-weight: 700; color: #fff; background: linear-gradient(#ff6a5a, #b81828); border-radius: 999px; padding: .12em .7em .16em; box-shadow: 0 .14em 0 #6e0c14; text-shadow: 0 .06em 0 #6e0c14; letter-spacing: .02em; }
+.map .wname .hardtag { margin-left: .6em; font-size: .9em; }
+.map.hard { background: radial-gradient(ellipse at 50% 0%, rgba(220, 30, 50, .32), rgba(220, 30, 50, 0) 60%), radial-gradient(ellipse at 50% 55%, rgba(40, 6, 8, .2), rgba(40, 6, 8, .72) 90%) !important; }
+.map.hard .node:not(.won):not(.locked) .disc { filter: hue-rotate(-25deg) saturate(1.4); }
+.map.hard .node.won .disc { box-shadow: 0 .32em 0 #8a1a20, 0 .55em .8em rgba(40, 10, 10, .4), inset 0 0 0 .22em #ffd36b; }
+.map .pill.hardp { background: linear-gradient(#ff6a5a, #b81828); color: #fff; }
+.map .gold-prize { position: absolute; right: -1.1em; top: -1.1em; width: 2.4em; height: 2.4em; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #fff6c8, #ffc83a 60%, #c07810); box-shadow: 0 .16em 0 #8a5008, 0 0 .8em rgba(255, 200, 60, .8); display: grid; place-items: center; filter: grayscale(.6) brightness(.8); animation: dd-gold-bob 2.2s ease-in-out infinite; }
+.map .gold-prize.got { filter: none; }
+.map .gold-prize img, .map .gold-prize canvas { width: 92%; height: 92%; object-fit: contain; }
+@keyframes dd-gold-bob { 50% { transform: translateY(-.2em) rotate(6deg); } }
+.perk.gold { background: linear-gradient(#fff6c8, #ffc83a); color: #6a3a08; box-shadow: inset 0 0 0 .12em #e0a020, 0 .12em 0 rgba(160, 100, 10, .35); animation-delay: .5s; }
+.lvl.hard .card { box-shadow: 0 0 0 .3em #d42a3a, 0 1em 2em rgba(40, 6, 8, .5); }
+.lvl .eyebrow .hardtag { font-size: .95em; margin-right: .3em; }

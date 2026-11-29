@@ -32,6 +32,8 @@ export interface SaveData {
   flags: Record<string, boolean>; // cenas vistas, dicas etc.
   best?: Record<string, number>; // recordes (Modo Infinito)
   dailyWins?: number; // Desafios do Dia vencidos
+  hard?: Record<string, LevelRecord>; // fases vencidas no Modo Difícil
+  hardOn?: boolean; // o mapa está no Modo Difícil
   loadout: SweetId[];
 }
 

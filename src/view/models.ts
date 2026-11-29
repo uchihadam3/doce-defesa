@@ -14,6 +14,7 @@ import { buildAnt8, buildNutShot, buildSweet8 } from './models8';
 import { buildAnt21, buildCandyShot, buildGumShot, buildPudimShot, buildSweet21 } from './models21';
 import { buildAnt51, buildSweet51, buildTwistShot } from './models51';
 import { buildAnt81, buildSweet81, buildTruffleShot } from './models81';
+import { buildSweetHard } from './modelsHard';
 
 export interface SweetModel { root: THREE.Group; body: THREE.Group; p: Record<string, THREE.Object3D>; face: Face; face2?: Face; hat?: THREE.Object3D }
 
@@ -136,6 +137,8 @@ function hatFor(id: SweetId, m: SweetModel) {
 }
 
 export function buildSweet(id: SweetId, hat = false): SweetModel {
+  const mh = buildSweetHard(id, (b) => buildSweet(b));
+  if (mh) { if (id === 'boloDeRolo' || id === 'estrelaCadente') mh.body.scale.setScalar(1.3); return mh; }
   const m81 = buildSweet81(id);
   if (m81) { m81.body.scale.setScalar(id === 'pave' ? 1.2 : 1.32); return m81; }
   const m51 = buildSweet51(id);

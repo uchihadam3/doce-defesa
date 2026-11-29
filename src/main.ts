@@ -58,13 +58,19 @@ async function boot() {
     const all = p.get('done') === 'all';
     for (const l of LEVELS) if (all || p.get('done')?.split(',').includes(l.id)) s.levels[l.id] = { stars: 3, best: 3, obj: true, whole: true };
     if (all) { s.unlocked = [...CARD_ORDER]; for (const c of ['world2', 'world3', 'world4', 'world5', 'world6', 'world7', 'world8', 'final', 'world21']) s.flags['cine:' + c] = true; s.best = { inf: 17 }; s.dailyWins = 3; }
+    // Modo Difícil: ?hard (liga o modo), ?hdone=all|1-1,1-2 (fases vencidas no difícil), ?gold (Bolo de Ouro)
+    if (p.has('hard')) s.hardOn = true;
+    if (p.has('hdone')) { const hd = p.get('hdone')!; s.hard = {}; for (const l of LEVELS) if (hd === 'all' || hd.split(',').includes(l.id)) s.hard[l.id] = { stars: 2, best: 2, obj: false, whole: false }; }
+    if (p.has('gold')) s.flags['hard:all'] = true;
+    if (p.has('nogold')) s.unlocked = s.unlocked.filter((c) => !['cupcakeOuro', 'algodaoArcoIris', 'boloDeRolo', 'estrelaCadente'].includes(c));
     app.save = s;
     await app.screens.gate();
     const { audio } = await import('./audio');
     await audio.unlock();
     const { renderThumbs } = await import('./view/thumbs');
-    await renderThumbs(['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'casadinho', 'brigPacoca', 'operaria', 'tampinha', 'mineira', 'sargento', 'batedora', 'sauva', 'soldado', 'grilo', 'lagarta', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vespa', 'correicao', 'besouro', 'besourao', 'vela', 'estrela', 'pirulito', 'suspiro', 'sombra', 'mariposa', 'aranhinha', 'aranha']);
-    if (p.has('play')) { const id = p.get('play') || '1-1'; app.play(id, LEVEL_BY_ID.get(id)!.cards.filter((c) => s.unlocked.includes(c)).slice(0, 8)); }
+    await renderThumbs(['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'casadinho', 'brigPacoca', 'operaria', 'tampinha', 'mineira', 'sargento', 'batedora', 'sauva', 'soldado', 'grilo', 'lagarta', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vespa', 'correicao', 'besouro', 'besourao', 'vela', 'estrela', 'pirulito', 'suspiro', 'sombra', 'mariposa', 'aranhinha', 'aranha', 'cupcakeOuro', 'algodaoArcoIris', 'boloDeRolo', 'estrelaCadente']);
+    if (p.has('play')) { const id = p.get('play') || '1-1'; const ld = p.get('load')?.split(',') as never[] | undefined; app.play(id, ld ?? LEVEL_BY_ID.get(id)!.cards.filter((c) => s.unlocked.includes(c)).slice(0, 8)); }
+    else if (p.has('card')) { app.map(); void app.levelCard(p.get('card')!); }
     else if (p.has('extras')) { app.map(); app.extras(p.get('extras') || undefined); }
     else app.map();
     return;

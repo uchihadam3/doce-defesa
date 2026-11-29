@@ -7,7 +7,7 @@ import { audio } from '../audio';
 import { Stage } from '../view/stage';
 import { BattleScene } from './battleScene';
 import { renderThumbs, thumb } from '../view/thumbs';
-import { ANTS, CARD_ORDER, LEVELS, LEVEL_BY_ID, SHOP, SWEETS, COINS, WEDDINGS, secretOpen, type ShopId, type SweetId } from '../data/defs';
+import { ANTS, CARD_ORDER, HARD_REWARDS, LEVELS, LEVEL_BY_ID, SHOP, STATS, SWEETS, COINS, WEDDINGS, secretOpen, type ShopId, type SweetId } from '../data/defs';
 import { dailyLevel, dayKey, ENDLESS } from '../data/extras';
 import { MUSIC_LABEL } from '../audio/lab';
 import { MUSIC_IDS } from '../audio/types';
@@ -16,6 +16,7 @@ import { loadSettings, saveSettings, type Settings } from '../core/settings';
 import { Battle, type Checkpoint } from '../sim/battle';
 import { BattleView } from '../view/battleView';
 import { damp } from '../view/kit';
+import { goldenCake } from '../view/modelsHard';
 
 export const DEDICATION = 'Para o amor da minha vida.\nCada doce deste jogo foi feito pensando em você.';
 
@@ -73,7 +74,7 @@ export class App {
   async boot(skipIntro = false) {
     await this.screens.gate();
     await audio.unlock();
-    renderThumbs([...CARD_ORDER, 'casadinho', 'brigPacoca', 'operaria', 'tampinha', 'mineira', 'sargento', 'batedora', 'sauva', 'soldado', 'grilo', 'lagarta', 'churrosChoc', 'pipocaCaramelada', 'bemCasado', 'vespa', 'correicao', 'besouro', 'besourao', 'vela', 'estrela', 'pirulito', 'suspiro', 'cupcakeVela', 'tortaLimao', 'algodaoEstrela', 'sombra', 'mariposa', 'aranhinha', 'aranha']).catch(() => {});
+    renderThumbs([...CARD_ORDER, 'casadinho', 'brigPacoca', 'operaria', 'tampinha', 'mineira', 'sargento', 'batedora', 'sauva', 'soldado', 'grilo', 'lagarta', 'churrosChoc', 'pipocaCaramelada', 'bemCasado', 'vespa', 'correicao', 'besouro', 'besourao', 'vela', 'estrela', 'pirulito', 'suspiro', 'cupcakeVela', 'tortaLimao', 'algodaoEstrela', 'sombra', 'mariposa', 'aranhinha', 'aranha', 'cupcakeOuro', 'algodaoArcoIris', 'boloDeRolo', 'estrelaCadente']).catch(() => {});
     if (!skipIntro) {
       await this.screens.studio();
       this.showBackdrop();
@@ -149,6 +150,7 @@ export class App {
     b.events.length = 0;
     this.backdrop = new BattleView(this.stage, b, this.save?.hats ?? {});
     this.backdrop.cake.canela.root.visible = true;
+    if (this.save?.flags['hard:all']) goldenCake(this.backdrop.cake);
     this.backdrop.handle([]);
     this.stage.camMode = 'free';
     this.stage.hover.visible = false;
@@ -268,6 +270,48 @@ export class App {
     if (r.win) audio.stinger('stars', { count: r.stars });
   }
 
+  /** fim de uma fase do Modo Difícil: recordes à parte, moedas a mais e os Doces de Ouro dos chefões */
+  private hardResult(id: string, loadout: SweetId[], r: { win: boolean; stars: number; whole: boolean; obj: boolean; checkpoint: Checkpoint | null }) {
+    const s = this.save!;
+    const lv = LEVEL_BY_ID.get(id)!;
+    s.hard = s.hard ?? {};
+    const prev = s.hard[id];
+    const prevStars = prev?.stars ?? 0;
+    let coins = 0;
+    let unlock: SweetId | undefined;
+    if (r.win) {
+      const first = !prev || prev.stars === 0;
+      coins = Math.round((lv.coins * (first ? COINS.firstClear : COINS.replay) + Math.max(0, r.stars - prevStars) * COINS.star) * STATS.hard.coins);
+      s.hard[id] = { stars: Math.max(prevStars, r.stars), best: Math.max(prev?.best ?? 0, r.stars), obj: !!(prev?.obj || r.obj), whole: !!(prev?.whole || r.whole) };
+      s.coins += coins; s.coinsEarned += coins;
+      const g = HARD_REWARDS[id];
+      if (g && !s.unlocked.includes(g)) { s.unlocked.push(g); unlock = g; }
+    }
+    this.persist();
+    const k = LEVELS.findIndex((l) => l.id === id);
+    const nextL = LEVELS[k + 1];
+    const next = r.win && nextL && secretOpen(s.levels, nextL.world, totalStars(s)) ? nextL : undefined;
+    const all = r.win && LEVELS.filter((l) => l.world <= 8).every((l) => (s.hard![l.id]?.stars ?? 0) > 0) && !s.flags['hard:all'];
+    if (all) s.flags['hard:all'] = true;
+    const showResult = () => this.screens.result(
+      { win: r.win, stars: r.stars, prevStars, coins, objText: lv.objective.text, objDone: r.obj, whole: r.whole, unlock, levelName: `${lv.world}-${lv.index} · ${lv.name}`, ribbon: r.win ? (all ? 'Lenda da Confeitaria!' : 'Vitória difícil!') : undefined, msg: r.win ? undefined : 'O Modo Difícil não perdoa. Tente outra bandeja!' } as Parameters<Screens['result']>[0],
+      {
+        next: next ? () => { this.endBattle(); this.levelCard(next.id); } : undefined,
+        retry: () => { this.endBattle(); this.play(id, loadout); },
+        checkpoint: !r.win && r.checkpoint ? () => { this.endBattle(); this.play(id, loadout, r.checkpoint!); } : undefined,
+        map: () => { this.endBattle(); this.map(); },
+      },
+    );
+    if (r.win) audio.stinger('stars', { count: r.stars });
+    if (r.win && lv.boss) audio.stinger('world_clear');
+    this.persist();
+    void (async () => {
+      if (unlock) await this.screens.newSweet(unlock);
+      showResult();
+      if (all) this.screens.toast('Você venceu todas as fases do Modo Difícil! O Bolo de Ouro agora brilha no tabuleiro.');
+    })();
+  }
+
   /** o final da história: a cutscene, depois os créditos, depois segue */
   async playOutro(name: string, after: () => void) {
     const s = this.save!;
@@ -301,6 +345,12 @@ export class App {
       shop: () => this.shop(),
       almanac: () => this.screens.almanac(s, { back: () => this.map() }),
       extras: () => this.extras(),
+      hard: () => {
+        s.hardOn = !s.hardOn; this.persist();
+        audio.sfx(s.hardOn ? 'ui_open' : 'ui_toggle');
+        if (s.hardOn && !s.flags['hard:intro']) { s.flags['hard:intro'] = true; this.persist(); this.screens.toast('Modo Difícil! Formigas mais fortes, rápidas e numerosas. Vença os chefões para ganhar os Doces de Ouro.'); }
+        this.map();
+      },
       menu: () => { this.save = null; this.menu(); },
       world: (n: number) => { if (this.stage.camMode === 'free' && this.backdropWorld !== ((n === 21 || n === 51 || n === 81) && this.save && !secretOpen(this.save.levels, n, totalStars(this.save)) ? 8 : n === 21 || n === 51 || n === 81 ? n : Math.min(n, 8))) { this.hideBackdrop(); this.showBackdrop(n); } },
     });
@@ -319,6 +369,7 @@ export class App {
     const all3 = LEVELS.every((l) => (s.levels[l.id]?.stars ?? 0) >= 3);
     const wholes = Object.values(s.levels).filter((l) => l.whole).length;
     const best = s.best?.inf ?? 0, dw = s.dailyWins ?? 0;
+    const hw = (id: string) => (s.hard?.[id]?.stars ?? 0) > 0;
     const M = (name: string, how: string, got: boolean, ic: Parameters<Screens['extras']>[0]['medals'][number]['ic']) => ({ name, how, got, ic });
     const WN = ['Confeitaria', 'Pomar', 'Lago', 'Bosque', 'Picos', 'Vulcão', 'Vila', 'Formigueiro'];
     const medals = [
@@ -336,6 +387,12 @@ export class App {
       M('Bicharada', `Conheça ${Object.keys(ANTS).length} bichos`, s.seenAnts.length >= Object.keys(ANTS).length, 'ant'),
       M('Infinito 10', 'Chegue à onda 10 no Modo Infinito', best >= 10, 'star'),
       M('Infinito 25', 'Chegue à onda 25 no Modo Infinito', best >= 25, 'crown'),
+      M('Coragem', 'Vença uma fase no Modo Difícil', hw('1-1'), 'crown'),
+      M('Cupcake de Ouro', 'Vença a Dona Lagarta no Modo Difícil', hw('2-6'), 'crown'),
+      M('Arco-Íris', 'Vença a Dona Aranha no Modo Difícil', hw('4-6'), 'crown'),
+      M('Bolo de Rolo', 'Vença o General Escorpião no Modo Difícil', hw('6-6'), 'crown'),
+      M('Estrela Cadente', 'Vença a Rainha no Modo Difícil', hw('8-6'), 'crown'),
+      M('Lenda da Confeitaria', 'Vença todas as fases dos 8 mundos no Modo Difícil', !!s.flags['hard:all'], 'diamond'),
       M('Desafio aceito', 'Vença um Desafio do Dia', dw >= 1, 'cake'),
       M('Semana doce', 'Vença 7 Desafios do Dia', dw >= 7, 'heart'),
     ];
@@ -373,10 +430,18 @@ export class App {
       const sc = this.screens as unknown as { newTool?: () => Promise<void> };
       if (sc.newTool) await sc.newTool();
     }
+    const hard = this.isHard(id);
     this.screens.levelCard(lv, s, {
       start: (loadout) => { s.loadout = loadout; this.persist(); this.play(id, loadout); },
       back: () => (lv.endless || lv.daily ? this.extras() : this.map()),
-    });
+    }, hard);
+  }
+
+  /** a fase está sendo jogada no Modo Difícil? (só as fases do mapa, depois de zerar o jogo) */
+  isHard(id: string) {
+    const s = this.save!;
+    const lv = LEVEL_BY_ID.get(id);
+    return !!s.hardOn && (s.levels['8-6']?.stars ?? 0) > 0 && !!lv && !lv.endless && !lv.daily;
   }
 
   shop() {
@@ -417,6 +482,7 @@ export class App {
       save: s,
       settings: this.settings,
       persist: () => this.persist(),
+      hard: this.isHard(id),
       options: (back) => this.options(back),
       quit: () => { this.endBattle(); this.map(); },
       restart: (c) => { this.endBattle(); this.play(id, loadout, c); },
@@ -429,6 +495,7 @@ export class App {
     const s = this.save!;
     const lv = LEVEL_BY_ID.get(id)!;
     if (lv.endless || lv.daily) { this.extraResult(id, loadout, r); return; }
+    if (this.isHard(id)) { this.hardResult(id, loadout, r); return; }
     const prev = s.levels[id];
     const prevStars = prev?.stars ?? 0;
     let coins = 0;

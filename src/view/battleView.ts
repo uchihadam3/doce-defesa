@@ -11,6 +11,7 @@ import { audio, type SfxId } from '../audio';
 import { AntActor, SweetActor, type Ctx } from './actors';
 import { Fx } from './fx';
 import { buildCake, buildCube, buildShot, buildSweet, type CakeModel } from './models';
+import { buildFallingStar } from './modelsHard';
 import { buildSpatula, buildTamandua, crumbGeo, M2, TEX2, type TamanduaModel } from './models2';
 import { buildCannonball, buildPuddle, buildWoodSpoon, M3 } from './models3';
 import { buildScoopBall, buildSolPower } from './models5';
@@ -71,6 +72,7 @@ export class BattleView {
   private warns: { key: string; mesh: THREE.Mesh; mat: THREE.MeshBasicMaterial; t: number }[] = [];
   private blobs: { g: THREE.Group; from: THREE.Vector3; to: THREE.Vector3; t: number; dur: number }[] = [];
   private rocks: { g: THREE.Group; to: THREE.Vector3; t: number }[] = [];
+  private falling: { g: THREE.Group; to: THREE.Vector3; t: number; x: number }[] = [];
   private goos = new Map<string, { root: THREE.Group; mat: THREE.MeshPhysicalMaterial; until: number }>();
   private chuvas: { m: ReturnType<typeof buildChuvaPower>; t: number; drops: THREE.Vector3[] }[] = [];
   // ── Mundo 7 ──
@@ -138,14 +140,15 @@ export class BattleView {
           this.sweets.get(ev.s.id)?.onAttack();
           const churro = ev.shot.kind === 'churro';
           const g = buildShot(ev.shot.kind, ev.shot.id);
-          g.position.copy(this.wpos(pop ? ev.shot.x0 ?? ev.shot.x : ev.shot.x, ev.s.z, ev.s.type === 'cupcake' ? 0.82 : pop ? 0.75 : churro ? 0.95 : ev.shot.kind === 'ice' ? 0.7 : ev.shot.kind === 'fire' ? 0.62 : ev.shot.kind === 'disc' ? 0.5 : 0.5));
+          g.position.copy(this.wpos(pop ? ev.shot.x0 ?? ev.shot.x : ev.shot.x, ev.s.z, ev.s.type === 'cupcake' || ev.s.type === 'cupcakeOuro' ? 0.82 : pop ? 0.75 : churro ? 0.95 : ev.shot.kind === 'ice' ? 0.7 : ev.shot.kind === 'fire' ? 0.62 : ev.shot.kind === 'disc' ? 0.5 : 0.5));
           if (churro) g.scale.setScalar(1.3);
           this.root.add(g);
           this.shots.set(ev.shot.id, g);
           if (ev.shot.kind === 'ice') { fx.sparkle(this.wpos(ev.s.x + 0.2, ev.s.z, 0.8), new THREE.Color(1.4, 1.9, 2.6), 3, 0.2); fx.puff(this.wpos(ev.s.x + 0.2, ev.s.z, 0.75), 0xe8f6ff, 2, 0.3); }
-          this.sfx(ev.shot.kind === 'truffle' ? 'truffle_shoot' : ev.shot.kind === 'twist' ? 'twist_shoot' : ev.shot.kind === 'gum' ? 'gum_blow' : ev.shot.kind === 'candy' ? 'confete_shoot' : ev.shot.kind === 'pudim' ? 'pudim_throw' : ev.shot.kind === 'nut' ? 'nut_throw' : ev.shot.kind === 'disc' ? 'disc_throw' : ev.shot.kind === 'fire' ? 'fire_shoot' : ev.shot.kind === 'ice' ? 'ice_shoot' : ev.shot.kind === 'star' ? 'star_shoot' : ev.s.type === 'cupcake' || ev.s.type === 'cupcakeVela' ? 'cupcake_shoot' : pop ? 'pop_shoot' : churro ? 'churro_shoot' : 'beijinho_shoot', ev.s.x, 0.7);
+          this.sfx(ev.shot.kind === 'truffle' ? 'truffle_shoot' : ev.shot.kind === 'twist' ? 'twist_shoot' : ev.shot.kind === 'gum' ? 'gum_blow' : ev.shot.kind === 'candy' ? 'confete_shoot' : ev.shot.kind === 'pudim' ? 'pudim_throw' : ev.shot.kind === 'nut' ? 'nut_throw' : ev.shot.kind === 'disc' ? 'disc_throw' : ev.shot.kind === 'fire' ? 'fire_shoot' : ev.shot.kind === 'ice' ? 'ice_shoot' : ev.shot.kind === 'star' ? 'star_shoot' : ev.s.type === 'cupcake' || ev.s.type === 'cupcakeVela' || ev.s.type === 'cupcakeOuro' ? 'cupcake_shoot' : pop ? 'pop_shoot' : churro ? 'churro_shoot' : 'beijinho_shoot', ev.s.x, 0.7);
           if (churro) fx.sparkle(this.wpos(ev.s.x + 0.2, ev.s.z, 1.0), new THREE.Color(2.6, 2, 1.4), 3, 0.2);
           if (ev.s.type === 'cupcake') fx.sprinkles(this.wpos(ev.s.x + 0.1, ev.s.z, 0.9), 3);
+          if (ev.s.type === 'cupcakeOuro') fx.sparkle(this.wpos(ev.s.x + 0.2, ev.s.z, 0.9), new THREE.Color(3, 2.4, 0.9), 4, 0.25);
           if (pop) { fx.puff(this.wpos(ev.s.x, ev.s.z, 0.8), 0xffffff, 3, 0.35); fx.sparkle(this.wpos(ev.s.x, ev.s.z, 0.85), new THREE.Color(3, 2.6, 1.6), 2, 0.2); }
           break;
         }
@@ -430,6 +433,18 @@ export class BattleView {
           const a = this.sweets.get(ev.s.id);
           if (a) { this.sweets.delete(ev.s.id); const g = a.m.root; const y0 = g.position.y; this.fx.custom(g, 0.7, (_p, _dt, u) => { g.position.y = y0 - u * 0.8; g.rotation.y += 0.4; g.scale.setScalar(Math.max(0.01, 1 - u)); }); }
           fx.dirt(this.wpos(ev.s.x, ev.s.z, 0.1), 12); this.sfx('swallow', ev.s.x); this.sfx('sweet_lost', ev.s.x, 0.5);
+          break;
+        }
+        case 'starfall': {
+          // a Estrela Cadente pede, e uma estrela cai do céu em cima do bicho mais forte
+          this.sweets.get(ev.s.id)?.onAttack();
+          fx.sparkle(this.wpos(ev.s.x, ev.s.z, 1.0), new THREE.Color(3, 2.6, 1.2), 6, 0.35);
+          this.sfx('star_shoot', ev.s.x, 0.8);
+          const g = buildFallingStar();
+          g.visible = false;
+          g.scale.setScalar(1.8);
+          this.root.add(g);
+          this.falling.push({ g, to: this.wpos(ev.x, ev.row, 0.35), t: -0.25, x: ev.x });
           break;
         }
         case 'fortune': {
@@ -792,6 +807,25 @@ export class BattleView {
   }
   /** a sala da casa (para reagir) */
   private grid(x: number, row: number) { const s = this.b.grid[row]?.[x]; return s ? this.sweets.get(s.id) : undefined; }
+  private updateFalling(dt: number) {
+    for (let i = this.falling.length - 1; i >= 0; i--) {
+      const K = this.falling[i];
+      K.t += dt;
+      if (K.t < 0) continue;
+      const u = Math.min(1, K.t / 0.6);
+      K.g.visible = u < 1;
+      K.g.position.copy(K.to).add(new V3((1 - u) * 2.2, (1 - u) * 6.5, 0));
+      K.g.rotation.z = Math.atan2(2.2, 6.5);
+      K.g.children[0].rotation.y += dt * 12;
+      if (Math.random() < dt * 30) this.fx.sparkle(K.g.position.clone(), new THREE.Color(3, 2.5, 1.0), 1, 0.15);
+      if (u >= 1) {
+        this.fx.sparkle(K.to.clone().setY(0.5), new THREE.Color(3.2, 2.7, 1.2), 14, 0.6);
+        this.fx.ring(K.to.clone().setY(0.05), 0xffe070, 1.4, 0.5, 0.5);
+        this.sfx('star_land', K.x, 0.9);
+        K.g.removeFromParent(); this.falling.splice(i, 1);
+      }
+    }
+  }
   private updateRocks(dt: number) {
     for (let i = this.rocks.length - 1; i >= 0; i--) {
       const K = this.rocks[i];
@@ -1420,6 +1454,7 @@ export class BattleView {
     this.updateTrains(dt);
     this.updateRices(dt);
     this.updateRocks(dt);
+    this.updateFalling(dt);
     this.updateSpinning(dt);
     if (this.bliz) this.updateBlizzard(dt);
     if (this.ghost?.g.visible) { this.ghostT += dt; this.ghost.g.position.y = 0.06 + Math.sin(this.ghostT * 5) * 0.04; this.ghost.mat.opacity = 0.42 + Math.sin(this.ghostT * 7) * 0.1; }

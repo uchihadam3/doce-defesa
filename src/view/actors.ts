@@ -139,7 +139,27 @@ export class SweetActor {
     if (this.wrap) { this.wrap.visible = webbed; if (webbed) { this.wrap.rotation.y += dt * 0.6; this.wrap.scale.setScalar(1 + Math.sin(this.t * 3) * 0.02); mood.scared = 0.7; } }
     if (r2) { sx = r2[0]; sy = r2[1]; }
     switch (s.type) {
-      case 'cupcake': {
+      case 'boloDeRolo': {
+        // rocambole pesadão: quando tentam levar, treme e faz careta
+        const grab = s.grabbers.length > 0;
+        m.p.roll.rotation.x = grab ? Math.sin(this.t * 14) * 0.04 : Math.sin(this.t * 1.2) * 0.02;
+        mood.angry = grab ? 0.7 : 0; mood.happy = grab ? 0 : 1;
+        sx = 1 / Math.sqrt(sq); sy = sq;
+        break;
+      }
+      case 'estrelaCadente': {
+        // flutua girando devagar; quando chama a estrela, dá um rodopio e brilha
+        const spin = this.attackT < 0.6 ? (1 - this.attackT / 0.6) : 0;
+        m.p.star.position.y = 0.36 + Math.sin(this.t * 2) * 0.05 + spin * 0.12;
+        m.p.star.rotation.y = Math.sin(this.t * 0.9) * 0.35 + spin * Math.PI * 2;
+        m.p.star.rotation.z = Math.sin(this.t * 1.3) * 0.08;
+        m.p.tail.scale.setScalar(1 + Math.sin(this.t * 6) * 0.1 + spin * 0.5);
+        if (Math.random() < dt * 3) c.fx.sparkle(o.position.clone().add(new V3((Math.random() - 0.5) * 0.5, 0.6, (Math.random() - 0.5) * 0.4)), new THREE.Color(2.8, 2.3, 1.0), 1, 0.15);
+        mood.happy = 1;
+        sx = 1 / Math.sqrt(sq); sy = sq;
+        break;
+      }
+      case 'cupcake': case 'cupcakeOuro': {
         // respira, a cobertura gira devagar, a cereja balança; antes de atirar se encolhe
         const breathe = 1 + Math.sin(this.t * 2.4) * 0.025;
         if (s.state === 'idle' && near > 0 && s.cd < 0.18 && s.cd > 0) this.sq.t = 0.84; else if (this.attackT > 0.1) this.sq.t = 1;
@@ -152,7 +172,7 @@ export class SweetActor {
         mood.angry = near > 0 ? 0.6 : 0;
         break;
       }
-      case 'algodao': {
+      case 'algodao': case 'algodaoArcoIris': {
         // nuvem que flutua e respira, cada bolinha no seu ritmo; quando faz um torrão, incha e solta
         const p = m.p;
         p.cloud.position.y = 0.66 + Math.sin(this.t * 1.6) * 0.035;

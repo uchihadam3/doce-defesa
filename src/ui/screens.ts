@@ -9,7 +9,7 @@ import type { SaveData } from '../core/save';
 import { listSlots, shopLevel, totalStars } from '../core/save';
 import type { Settings } from '../core/settings';
 import type { AntKind, LevelDef, PowerKind, ShopId, ShopItem, SweetId, WorldDef } from '../data/defs';
-import { ANTS, CARD_ORDER, LEVELS, SECRET, secretOpen, SHOP, SWEETS, TIER_PRICES, WEDDINGS, WORLDS } from '../data/defs';
+import { ANTS, CARD_ORDER, HARD_REWARDS, HARD_SWEETS, LEVELS, SECRET, secretOpen, SHOP, SWEETS, TIER_PRICES, WEDDINGS, WORLDS } from '../data/defs';
 import { icon, medal, type IconName } from './icons';
 import { logoHTML } from './logo';
 
@@ -748,8 +748,13 @@ export class Screens {
   }
 
   // ───────────────────────────── mapa ─────────────────────────────
-  map(save: SaveData, h: { play(levelId: string): void; shop(): void; almanac(): void; menu(): void; world?(n: number): void; extras?(): void }): void {
+  map(save: SaveData, h: { play(levelId: string): void; shop(): void; almanac(): void; menu(): void; world?(n: number): void; extras?(): void; hard?(): void }): void {
     const total = totalStars(save);
+    // Modo Difícil: abre depois de vencer a Rainha (8-6); o mapa passa a mostrar as fases do modo
+    const hardOpen = (save.levels['8-6']?.stars ?? 0) > 0;
+    const hard = hardOpen && !!save.hardOn;
+    const recs = hard ? save.hard ?? {} : save.levels;
+    const shown = hard ? Object.values(recs).reduce((m, l) => m + (l?.stars ?? 0), 0) : total;
     // abre no mundo da fase em destaque (se ele já estiver aberto)
     const curWorld = LEVELS.find((l) => l.id === save.current)?.world ?? 1;
     const wOpen = WORLDS.findIndex((w) => w.n === curWorld && w.open && WORLD_ART[w.n]);
@@ -758,9 +763,10 @@ export class Screens {
       'map',
       `<div class="topbar">
         ${RB('menu', 'back', 'Voltar ao menu', 'choc', 'ui_back')}
-        <span class="pill" title="Estrelas">${icon('star')}<b>${total}</b></span>
+        <span class="pill${hard ? ' hardp' : ''}" title="${hard ? 'Estrelas do Modo Difícil' : 'Estrelas'}">${icon('star')}<b>${shown}</b></span>
         <span class="pill" title="Moedas">${icon('coin')}<b>${fmt(save.coins)}</b></span>
         <span class="spacer"></span>
+        ${hardOpen && h.hard ? B('hard', hard ? 'Modo Normal' : 'Modo Difícil', { cls: `sm ${hard ? 'cream' : 'red'} lbl-b`, ic: hard ? 'cake' : 'crown', aria: hard ? 'Voltar ao Modo Normal' : 'Jogar no Modo Difícil' }) : ''}
         ${h.extras ? B('ext', 'Extras', { cls: 'sm pink lbl-b', ic: 'star', aria: 'Extras' }) : ''}
         ${B('alm', 'Álbum', { cls: 'sm cream lbl-b', ic: 'book', aria: 'Álbum' })}
         ${B('shop', 'Armazém', { cls: 'sm gold lbl-b', ic: 'shop', aria: 'Armazém da Dona Cocada' })}
@@ -769,12 +775,13 @@ export class Screens {
       <div class="pager">${RB('prev', 'back', 'Mundo anterior', 'cream', 'page')}<div class="info"><span class="wn"></span><div class="dots">${WORLDS.map((w, i) => `<button type="button" class="dot${w.open ? ' open' : ''}${w.secret ? ' secret' : ''}" data-a="dot" data-k="${i}" data-s="page" aria-label="${w.secret ? 'Mundo secreto' : `Mundo ${w.n}`}"></button>`).join('')}</div></div>${RB('next', 'next', 'Próximo mundo', 'cream', 'page')}</div>`,
       () => h.menu(),
     );
+    s.classList.toggle('hard', hard);
     const stage = s.querySelector('.stage') as HTMLElement;
     const wn = s.querySelector('.wn') as HTMLElement;
     const render = (notify: boolean) => {
       const w = WORLDS[wi];
       const art = w.open && secretOpen(save.levels, w.n, total) ? WORLD_ART[w.n] : undefined;
-      stage.innerHTML = art ? this.worldPath(save, w, art) : postcard(w, total, save);
+      stage.innerHTML = art ? this.worldPath(save, w, art, recs) : postcard(w, total, save);
       s.dataset.world = String(w.n);
       s.style.setProperty('--w1', w.color[0]);
       s.style.setProperty('--w2', w.color[1]);
@@ -795,6 +802,7 @@ export class Screens {
       menu: () => h.menu(),
       alm: () => h.almanac(),
       ext: () => h.extras?.(),
+      hard: () => h.hard?.(),
       shop: () => h.shop(),
       prev: () => go(wi - 1),
       next: () => go(wi + 1),
@@ -806,7 +814,7 @@ export class Screens {
           this.bump(t.querySelector('.disc'));
           const k = LEVELS.findIndex((l) => l.id === id);
           const prev = LEVELS[k - 1];
-          this.toast(prev && prev.world !== LEVELS[k].world ? `Vença a fase ${prev.id} para abrir este mundo.` : 'Vença a fase anterior para abrir esta.');
+          this.toast(hard ? `No Modo Difícil, vença a fase ${prev?.id ?? ''} primeiro.` : prev && prev.world !== LEVELS[k].world ? `Vença a fase ${prev.id} para abrir este mundo.` : 'Vença a fase anterior para abrir esta.');
           return;
         }
         this.sfx('ui_click');
@@ -832,41 +840,45 @@ export class Screens {
     });
   }
 
-  private worldPath(save: SaveData, w: WorldDef, art: WorldArt): string {
+  private worldPath(save: SaveData, w: WorldDef, art: WorldArt, recs = save.levels): string {
     const lv = LEVELS.filter((l) => l.world === w.n);
-    const won = (id: string) => (save.levels[id]?.stars ?? 0) > 0;
+    const won = (id: string) => (recs[id]?.stars ?? 0) > 0;
     // a ordem é a de LEVELS: a primeira fase de um mundo abre quando a última do anterior é vencida
     const open = (l: LevelDef) => {
       const k = LEVELS.indexOf(l);
       return k <= 0 || won(LEVELS[k - 1].id);
     };
     const nextIdx = lv.findIndex((l) => open(l) && !won(l.id));
-    const got = lv.reduce((m, l) => m + (save.levels[l.id]?.stars ?? 0), 0);
+    const got = lv.reduce((m, l) => m + (recs[l.id]?.stars ?? 0), 0);
+    const hardM = recs !== save.levels;
     const nodes = lv
       .map((l, i) => {
         const [lx, ly] = art.ls[i] ?? art.ls[art.ls.length - 1];
         const [px, py] = art.pt[i] ?? art.pt[art.pt.length - 1];
         const locked = !open(l);
         const boss = !!l.boss;
-        const n = save.levels[l.id]?.stars ?? 0;
+        const n = recs[l.id]?.stars ?? 0;
+        const prize = hardM && boss ? HARD_REWARDS[l.id] : undefined;
         const cls = ['node', locked ? 'locked' : '', won(l.id) ? 'won' : '', i === nextIdx ? 'next' : '', boss ? 'boss' : ''].join(' ');
         return `<button type="button" class="${cls}" style="--lx:${lx / 10}%;--ly:${ly / 5}%;--px:${(px / 6).toFixed(2)}%;--py:${py / 10}%;--i:${i}" data-a="lvl" data-id="${l.id}" data-s="" aria-label="Fase ${l.id}: ${esc(l.name)}${locked ? ' (trancada)' : ''}"${i === nextIdx ? ' data-focus' : ''}>
           ${i === nextIdx ? '<span class="here">Jogar!</span>' : ''}
           <span class="disc">${boss ? art.boss : ''}${locked ? icon('lock') : `<b>${l.index}</b>`}</span>
           ${locked ? '' : `<span class="stars">${stars3(n)}</span>`}
           <span class="nm">${l.id} · ${esc(l.name)}</span>
+          ${prize ? `<span class="gold-prize${won(l.id) ? ' got' : ''}" title="${esc(SWEETS[prize].name)}">${this.th(prize)}</span>` : ''}
         </button>`;
       })
       .join('');
     return `${art.sky}${art.path('ls', 1000, 500, art.ls, art.decorLs)}${art.path('pt', 600, 1000, art.pt, art.decorPt)}
-      <div class="wname"><span class="ribbon">${esc(w.name)}</span><span class="prog">${icon('star')}${got}/${lv.length * 3}</span></div>
+      <div class="wname"><span class="ribbon">${esc(w.name)}</span>${hardM ? '<span class="hardtag">Modo Difícil</span>' : ''}<span class="prog">${icon('star')}${got}/${lv.length * 3}</span></div>
       ${nodes}`;
   }
 
   // ───────────────────────────── a encomenda ─────────────────────────────
-  levelCard(level: LevelDef, save: SaveData, h: { start(loadout: SweetId[]): void; back(): void }): void {
+  levelCard(level: LevelDef, save: SaveData, h: { start(loadout: SweetId[]): void; back(): void }, hard = false): void {
     const MAX = traySlots(save);
-    const avail = CARD_ORDER.filter((c) => level.cards.includes(c) && save.unlocked.includes(c));
+    // os Doces de Ouro do Modo Difícil podem ir para qualquer fase (fora dos tutoriais)
+    const avail = CARD_ORDER.filter((c) => save.unlocked.includes(c) && (level.cards.includes(c) || (HARD_SWEETS.includes(c) && level.cards.length >= 4)));
     // padrão: o que o tutorial / desafio pede, depois a última bandeja, depois a ordem do forno
     const want: SweetId[] = [];
     const add = (id: SweetId) => {
@@ -881,7 +893,8 @@ export class Screens {
     const kinds: AntKind[] = [];
     for (const st of level.steps) for (const sp of st.spawns) if (!kinds.includes(sp.kind)) kinds.push(sp.kind);
     if (level.boss && !kinds.includes(level.boss)) kinds.push(level.boss);
-    const best = save.levels[level.id]?.stars ?? 0;
+    const best = (hard ? save.hard ?? {} : save.levels)[level.id]?.stars ?? 0;
+    const hardPrize = hard ? HARD_REWARDS[level.id] : undefined;
     const bug = (k: AntKind) => {
       const isNew = level.newAnts.includes(k) && !save.seenAnts.includes(k);
       return `<div class="bug${ANTS[k].boss ? ' boss' : ''}">${this.th(k)}<span>${esc(shortAnt(k))}</span>${isNew ? '<span class="tag pink">Novo!</span>' : ''}</div>`;
@@ -893,13 +906,14 @@ export class Screens {
     const perks = [
       pk && (pk === 'tamandua' ? hasTamandua(save) : pk === 'colher' ? !!save.colher : pk === 'lua' ? !!save.lua : pk === 'sol' ? !!save.sol : pk === 'chuva' ? !!save.chuva : pk === 'trem' ? !!save.trem : pk === 'arroz' ? !!save.arroz : save.power) ? `<span class="perk power">${icon(POWER_INFO[pk].ic)}<span>Poder: ${POWER_INFO[pk].name}</span></span>` : '',
       level.spatula ? `<span class="perk tool">${icon('spatula')}<span>Espátula liberada</span></span>` : '',
+      hardPrize && !save.unlocked.includes(hardPrize) ? `<span class="perk gold">${icon('crown')}<span>Prêmio: ${esc(SWEETS[hardPrize].name)}</span></span>` : '',
     ].join('');
     const pips = Array.from({ length: MAX }, () => '<i></i>').join('');
     const s = this.mount(
-      `lvl${many ? ' many' : ''}`,
+      `lvl${many ? ' many' : ''}${hard ? ' hard' : ''}`,
       `<div class="card cream-card" role="dialog" aria-label="Fase ${level.id}">
         <span class="x">${RB('back', 'close', 'Fechar', 'cream', 'ui_back')}</span>
-        <div class="head"><span class="eyebrow">A encomenda · Fase ${level.id}</span><h1>${esc(level.name)}</h1><div class="best" aria-label="${best} de 3 estrelas">${stars3(best)}</div>${perks ? `<div class="perks">${perks}</div>` : ''}</div>
+        <div class="head"><span class="eyebrow">${hard ? '<b class="hardtag">Modo Difícil</b> ' : ''}A encomenda · Fase ${level.id}</span><h1>${esc(level.name)}</h1><div class="best" aria-label="${best} de 3 estrelas">${stars3(best)}</div>${perks ? `<div class="perks">${perks}</div>` : ''}</div>
         <div class="left">
           <div class="sec"><h3>${icon('ant')}Quem vem aí</h3><div class="bugs" style="--nb:${kinds.length}">${kinds.map(bug).join('')}</div></div>
           <div class="obj">${icon('star')}<p><small>Desafio</small>${esc(level.objective.text)}</p></div>
@@ -1027,7 +1041,7 @@ export class Screens {
         const id = it.needs!;
         const sw = SWEETS[id];
         if (!save.unlocked.includes(id)) {
-          return `<div class="item cream-card locked" style="--k:${k}"><div class="ih">${this.th(id, '', true)}<div><h3>???</h3><span class="tag dim">${icon('lock')}Em breve</span></div></div><p class="desc">Ganhe esta receita nas fases para poder treinar.</p></div>`;
+          return `<div class="item cream-card locked" style="--k:${k}"><div class="ih">${this.th(id, '', true)}<div><h3>???</h3><span class="tag dim">${icon('lock')}Em breve</span></div></div><p class="desc">${HARD_SWEETS.includes(id) ? 'Um Doce de Ouro: só se ganha vencendo um chefão no Modo Difícil.' : 'Ganhe esta receita nas fases para poder treinar.'}</p></div>`;
         }
         const tiers = sw.tiers
           .map((t, j) => {
@@ -1283,7 +1297,7 @@ export class Screens {
         o.unlockPower ? `<div class="r prize">${icon(pw.ic)}<span><small>Novo poder</small>${pw.name}</span></div>` : '',
       ].join('');
       html = `<div class="card cream-card${prize ? ' prizes' : ''}">
-        <div class="ribbon">Encomenda entregue!</div>
+        <div class="ribbon${o.ribbon ? ' red' : ''}">${esc(o.ribbon ?? 'Encomenda entregue!')}</div>
         <div class="lname">${esc(o.levelName)}</div>
         <div class="stars">${st}</div>
         <div class="rows">

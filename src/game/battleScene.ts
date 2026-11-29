@@ -7,6 +7,7 @@ import { ANTS, SWEETS, type AntKind, type LevelDef, type SweetId, type Tier } fr
 import type { SaveData } from '../core/save';
 import type { Settings } from '../core/settings';
 import { audio } from '../audio';
+import { goldenCake } from '../view/modelsHard';
 import { BattleView } from '../view/battleView';
 import type { Stage } from '../view/stage';
 import { Hud } from './hud';
@@ -27,6 +28,7 @@ export interface BattleHooks {
   restart(cp?: Checkpoint): void;
   options(back: () => void): void;
   persist(): void;
+  hard?: boolean; // Modo Difícil
 }
 
 export class BattleScene {
@@ -57,11 +59,12 @@ export class BattleScene {
     const power = !hasPower ? 0 : save.shop.power2 ? 3 : save.shop.power1 ? 2 : 1;
     this.b = new Battle({
       level, loadout, tiers, auto: !!save.shop.auto, startBonus: (save.shop.sugar1 ? 25 : 0) + (save.shop.sugar2 ? 25 : 0), power: power as 0 | 1 | 2 | 3, powerKind,
-      seed: (Date.now() & 0xffff) + 1, checkpoint: cp, seenAnts: save.seenAnts,
+      seed: (Date.now() & 0xffff) + 1, checkpoint: cp, seenAnts: save.seenAnts, hard: !!h.hard,
     });
     this.view = new BattleView(stage, this.b, save.hats);
     this.view.cake.canela.root.visible = false;
     this.view.cake.cherry.visible = false;
+    if (save.flags['hard:all']) goldenCake(this.view.cake);
     this.hud = new Hud(root, this.b, thumb);
     // gera na hora as miniaturas que ainda não existem (as cartas se atualizam sozinhas)
     const missing = this.b.cards.map((c) => c.id).filter((id) => !thumb(id));
@@ -85,7 +88,8 @@ export class BattleScene {
     audio.music((level.world === 81 ? (level.boss ? 'boss81' : 'battle81') : level.world === 51 ? (level.boss ? 'boss51' : 'battle51') : level.world === 21 ? (level.boss ? 'boss21' : 'battle21') : level.world >= 8 ? (level.boss ? 'boss8' : 'battle8') : level.world >= 7 ? (level.boss ? 'boss7' : 'battle7') : level.world >= 6 ? (level.boss ? 'boss6' : 'battle6') : level.world >= 5 ? (level.boss ? 'boss5' : 'battle5') : level.world >= 4 ? (level.boss ? 'boss4' : 'battle4') : level.world >= 3 ? (level.boss ? 'boss3' : 'battle3') : level.world >= 2 ? (level.boss ? 'boss2' : 'battle2') : level.boss ? 'boss1' : 'battle1') as never);
     audio.intensity(0);
     if (cp) this.hud.banner('De volta!', `Voltando do passo ${level.steps[cp.step]?.name ?? ''}`);
-    else this.hud.banner(`${level.world}-${level.index}`, level.name);
+    else this.hud.banner(h.hard ? `${level.world}-${level.index} · Difícil` : `${level.world}-${level.index}`, level.name);
+    if (h.hard) root.querySelector('.hud')?.classList.add('hard');
     audio.stinger('level_start');
   }
 
