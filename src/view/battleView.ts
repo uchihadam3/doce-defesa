@@ -19,7 +19,7 @@ import { buildCookieWall, buildTrain } from './models7';
 import { buildRice } from './models8';
 import { buildRock } from './models51';
 import { buildLuaPower, buildWebWall } from './models4';
-import { STATS } from '../data/defs';
+import { ANTS, STATS } from '../data/defs';
 import { add, cached, clamp, damp, easeInOut, faceTick, glossy, lerp, MAT, outBack, R, SPH, sprite, TEX, V3 } from './kit';
 import { colX, rowZ, type Stage } from './stage';
 
@@ -1339,6 +1339,8 @@ export class BattleView {
         act.dispose(); this.ants.delete(id); continue;
       }
       if (simDt > 0 || flying) act.update(dt, ctx);
+      // à noite, longe da luz da vela (ou da lua), o bicho some no escuro: só aparece quando chega perto da luz
+      if (b.level.night && !ANTS[act.a.kind].boss) act.m.root.visible = act.darkV < 0.5;
     }
     // tiros
     const liveS = new Set(b.shots.map((s) => s.id));

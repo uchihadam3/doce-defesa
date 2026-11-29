@@ -597,7 +597,7 @@ export const ANTS: Record<AntKind, AntDef> = {
   garcom: { id: 'garcom', name: 'Formiga-Garçom', hp: 11, speed: 0.27, desc: 'De gravatinha e bandeja: vale por uma formiga e meia na hora de levantar e sai servindo, rapidinho.', counter: 'Doces pesados (Pavê, Rapadura) ela não consegue servir. Derrube antes que ela saia da mesa.' },
   mosca: { id: 'mosca', name: 'Mosca Varejeira', hp: 6, speed: 0.36, desc: 'Voa zunindo e pousa nos torrões de açúcar que ninguém pegou: come tudo!', counter: 'Pegue os torrões rápido. Só tiros que alcançam o alto pegam ela.' },
   barata: { id: 'barata', name: 'Barata Cozinheira', hp: 10, cap: 8, speed: 0.5, desc: 'De touca de cozinheiro e casca dura. Corre muito!', counter: 'A casca segura os primeiros tiros. Manjar e Chiclete seguram ela.' },
-  escaravelho: { id: 'escaravelho', name: 'Rei Escaravelho', hp: 360, speed: 0.085, boss: true, desc: 'O dono do Banquete Proibido: dourado, de coroa e capa, gira a mesa quando quer e chama os garçons.', counter: 'Espalhe defesas por todas as faixas: a mesa gira! Brigadeiro derruba o Rei.' },
+  escaravelho: { id: 'escaravelho', name: 'Rei Escaravelho', hp: 470, speed: 0.085, boss: true, desc: 'O dono do Banquete Proibido: dourado, de coroa e capa, gira a mesa quando quer e chama os garçons.', counter: 'Espalhe defesas por todas as faixas: a mesa gira! Brigadeiro derruba o Rei.' },
   rainha: { id: 'rainha', name: 'Rainha Formiga', hp: 320, speed: 0.11, boss: true, desc: 'A dona do formigueiro, de coroa e manto. Chama a guarda real, dá ordens que apressam as formigas e foge pelos túneis.', counter: 'Use tudo o que aprendeu! Brigadeiro derruba a Rainha; a Chuva de Arroz empurra a corte para trás.' },
   lagarta: { id: 'lagarta', name: 'Dona Lagarta', hp: 250, speed: 0.12, boss: true, desc: 'Gulosa e enfeitiçada: come os doces da faixa, vira casulo e sai como Borboleta-Rainha.', counter: 'Enquanto rasteja, segure-a com muralhas e Brigadeiros. Como borboleta, ela voa trocando de faixa: espalhe atiradores e Pipoqueiras.' },
 };
@@ -832,7 +832,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '3-4', world: 3, index: 4, name: 'Bombom Surpresa', rows: [0, 1, 2, 3, 4], liquid: [0, 4], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'], startSugar: 125, sky: true,
+    id: '3-4', world: 3, index: 4, name: 'Bombom Surpresa', rows: [0, 1, 2, 3, 4], liquid: [0, 4], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'], startSugar: 175, sky: true,
     tutorial: 'bombom', newAnts: [], spatula: true, power: 'colher', coins: 390,
     turns: [{ row: 2, col: 6, to: 1 }, { row: 2, col: 3, to: 3 }],
     objective: { id: 'bombom3', text: 'Exploda 3 Bombons Surpresa nas formigas' },
@@ -844,7 +844,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '3-5', world: 3, index: 5, name: 'Casamento no Lago', rows: [0, 1, 2, 3, 4], liquid: [0, 2, 4], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'], startSugar: 200, sky: true,
+    id: '3-5', world: 3, index: 5, name: 'Casamento no Lago', rows: [0, 1, 2, 3, 4], liquid: [0, 2, 4], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'], startSugar: 275, sky: true,
     tutorial: 'boias', newAnts: [], spatula: true, power: 'colher', coins: 410,
     objective: { id: 'colher2', text: 'Use a Colher de Pau 2 vezes' },
     steps: [
@@ -855,7 +855,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '3-6', world: 3, index: 6, name: 'O Capitão Besourão', rows: [0, 1, 2, 3, 4], liquid: [1, 2, 3], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'], startSugar: 200, sky: true,
+    id: '3-6', world: 3, index: 6, name: 'O Capitão Besourão', rows: [0, 1, 2, 3, 4], liquid: [1, 2, 3], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'], startSugar: 250, sky: true,
     newAnts: ['besourao'], boss: 'besourao', spatula: true, power: 'colher', coins: 560,
     objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou derrubado' },
     steps: [
@@ -987,7 +987,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '5-6', world: 5, index: 6, name: 'O Barão Gélido', rows: [0, 1, 2, 3, 4], ice: [1, 3], blizzard: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano'], startSugar: 225, sky: true,
+    id: '5-6', world: 5, index: 6, name: 'O Barão Gélido', rows: [0, 1, 2, 3, 4], ice: [1, 3], blizzard: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano'], startSugar: 300, sky: true,
     newAnts: ['barao'], boss: 'barao', spatula: true, power: 'sol', coins: 760,
     objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou derrubado' },
     steps: [
@@ -1019,7 +1019,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '6-3', world: 6, index: 3, name: 'Cupinzeiro', rows: [0, 1, 2, 3, 4], volcano: { every: 19, n: 4 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque'], startSugar: 175, sky: true,
+    id: '6-3', world: 6, index: 3, name: 'Cupinzeiro', rows: [0, 1, 2, 3, 4], volcano: { every: 19, n: 4 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque'], startSugar: 225, sky: true,
     tutorial: 'peDeMoleque', newAnts: ['cupim'], unlock: 'quindim', unlockChuva: true, spatula: true, power: 'sol', coins: 680,
     objective: { id: 'pricks15', text: 'Espete 15 formigas no Pé de Moleque' },
     steps: [
@@ -1127,7 +1127,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '8-1', world: 8, index: 1, name: 'Portão do Formigueiro', rows: [0, 1, 2, 3, 4], tunnels: [[1, 7, 3, 4], [3, 7, 1, 4]], grant: ['olhoSogra'], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'olhoSogra'], startSugar: 175, sky: true,
+    id: '8-1', world: 8, index: 1, name: 'Portão do Formigueiro', rows: [0, 1, 2, 3, 4], tunnels: [[1, 7, 3, 4], [3, 7, 1, 4]], grant: ['olhoSogra'], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'olhoSogra'], startSugar: 225, sky: true,
     tutorial: 'tunnels', newAnts: ['guarda'], unlock: 'camafeu', spatula: true, power: 'trem', coins: 760, cine: 'world8',
     objective: { id: 'glares8', text: 'Paralise 8 formigas com o Olho de Sogra' },
     steps: [
@@ -1138,7 +1138,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '8-2', world: 8, index: 2, name: 'Galerias Escuras', rows: [0, 1, 2, 3, 4], tunnels: [[0, 7, 2, 4], [4, 7, 2, 5], [2, 8, 0, 3]], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'olhoSogra', 'camafeu'], startSugar: 175, sky: true,
+    id: '8-2', world: 8, index: 2, name: 'Galerias Escuras', rows: [0, 1, 2, 3, 4], tunnels: [[0, 7, 2, 4], [4, 7, 2, 5], [2, 8, 0, 3]], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'olhoSogra', 'camafeu'], startSugar: 225, sky: true,
     tutorial: 'camafeu', newAnts: ['cavadora'], unlock: 'cajuzinho', spatula: true, power: 'trem', coins: 780,
     objective: { id: 'splits20', text: 'Acerte 20 formigas com os espirros do Camafeu' },
     steps: [
@@ -1259,7 +1259,7 @@ export const LEVELS: LevelDef[] = [
   },
   // ═══════════════ Mundo Secreto II · Caverna de Rapadura (desmoronamentos) ═══════════════
   {
-    id: '51-1', world: 51, index: 1, name: 'Boca da Caverna', rows: [0, 1, 2, 3, 4], cave: { every: 14, n: 2 }, cards: [...C21, 'balaDeCoco'], startSugar: 250, sky: true,
+    id: '51-1', world: 51, index: 1, name: 'Boca da Caverna', rows: [0, 1, 2, 3, 4], cave: { every: 14, n: 2 }, cards: [...C21, 'balaDeCoco'], startSugar: 325, sky: true,
     tutorial: 'cave', newAnts: ['minhoca'], grant: ['balaDeCoco'], unlock: 'rapadura', spatula: true, power: 'arroz', coins: 1350, cine: 'world51',
     objective: { id: 'noTheft', text: 'Não deixe nenhuma formiga chegar no bolo' },
     steps: [
@@ -1336,7 +1336,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '81-2', world: 81, index: 2, name: 'Moscas no Doce', rows: [0, 1, 2, 3, 4], spin: { every: 20 }, cards: [...C51, 'trufa', 'manjar'], startSugar: 275, sky: true,
+    id: '81-2', world: 81, index: 2, name: 'Moscas no Doce', rows: [0, 1, 2, 3, 4], spin: { every: 20 }, cards: [...C51, 'trufa', 'manjar'], startSugar: 325, sky: true,
     tutorial: 'manjar', newAnts: ['mosca'], unlock: 'sonho', spatula: true, power: 'arroz', coins: 1620,
     objective: { id: 'manjar12', text: 'Deixe 12 formigas lentas com as ondas do Manjar' },
     steps: [
@@ -1380,7 +1380,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '81-6', world: 81, index: 6, name: 'O Rei Escaravelho', rows: [0, 1, 2, 3, 4], spin: { every: 18 }, cards: [...C51, 'trufa', 'manjar', 'sonho', 'pave'], startSugar: 300, sky: true,
+    id: '81-6', world: 81, index: 6, name: 'O Rei Escaravelho', rows: [0, 1, 2, 3, 4], spin: { every: 18 }, cards: [...C51, 'trufa', 'manjar', 'sonho', 'pave'], startSugar: 350, sky: true,
     newAnts: ['escaravelho'], boss: 'escaravelho', spatula: true, power: 'arroz', coins: 2000,
     objective: { id: 'noTheft', text: 'Não deixe nenhuma formiga chegar no bolo' },
     steps: [

@@ -503,7 +503,14 @@ export class Battle {
   /** força de quem está puxando (a soldado vale por duas) */
   private pull(s: SweetE) { return s.grabbers.reduce((m, g) => m + (g.kind === 'empilhadeira' ? 4 : g.kind === 'garcom' ? 1.5 : g.kind === 'rinoceronte' && g.cap <= 0 ? 2 : g.kind === 'ieti' ? 3 : g.kind === 'soldado' || (g.kind === 'besouro' && g.cap <= 0) ? 2 : g.kind === 'correicao' ? 0.5 : 1), 0); }
   /** a cada mundo os bichos ficam 10% mais resistentes (os chefes já são ajustados à mão) */
+  /** pedido da usuária: todos os bichos com um pouco mais de vida (chefões ainda mais) */
   private toughness(boss?: boolean) {
+    // quem chega longe já comprou os upgrades da loja: os bichos acompanham
+    const r = this.level.endless ? 3 : worldRank(this.level.world);
+    const k = r >= 7 ? (boss ? 1.9 : 2.3) : r >= 5 ? (boss ? 1.5 : 1.6) : r >= 3 ? (boss ? 1.15 : 1.35) : (boss ? 1.1 : 1.15);
+    return this.toughness1(boss) * k;
+  }
+  private toughness1(boss?: boolean) {
     const m = this.level.mods?.hp ?? 1;
     if (this.level.endless) return boss ? 0.6 + 0.04 * Math.max(0, this.stepIndex) : (0.9 + 0.06 * Math.max(0, this.stepIndex)) * m;
     return this.toughness0(boss) * (boss ? 1 : m);

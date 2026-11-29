@@ -107,7 +107,7 @@ export function darkness(act: AntActor, dt: number, dark: number) {
     act.eyeSprites = [];
     for (const e of m.face.eyes.children) { const sp = sprite(EYE_TEX(), new THREE.Color(1.6, 1.5, 0.6), 0.16, 0); sp.position.z = 0.02; e.add(sp); act.eyeSprites.push(sp); }
   }
-  for (const sp of act.eyeSprites ?? []) sp.material.opacity = d * 0.9;
+  for (const sp of act.eyeSprites ?? []) sp.material.opacity = 0; // no escuro não aparece nem o brilho dos olhos
 }
 const NIGHT = new THREE.Color(0x14122a);
 let eyeTex: THREE.Texture | null = null;
