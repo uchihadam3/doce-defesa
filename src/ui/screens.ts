@@ -8,8 +8,8 @@ import studioLogo from '../assets/uchihadam-production.webp';
 import type { SaveData } from '../core/save';
 import { listSlots, shopLevel, totalStars } from '../core/save';
 import type { Settings } from '../core/settings';
-import type { AntKind, LevelDef, PowerKind, ShopId, ShopItem, SweetId, WorldDef } from '../data/defs';
-import { ANTS, CARD_ORDER, HARD_REWARDS, HARD_SWEETS, LEVELS, SECRET, secretOpen, SHOP, SWEETS, TIER_PRICES, WEDDINGS, WORLDS } from '../data/defs';
+import type { AntKind, LevelDef, PowerKind, ShopId, ShopItem, SweetId, Via, WorldDef } from '../data/defs';
+import { ANTS, CARD_ORDER, HARD_REWARDS, HARD_SWEETS, LEVELS, VIA_NAME, SECRET, secretOpen, SHOP, SWEETS, TIER_PRICES, WEDDINGS, WORLDS } from '../data/defs';
 import { icon, medal, type IconName } from './icons';
 import { logoHTML } from './logo';
 
@@ -52,6 +52,13 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 interface BOpts { cls?: string; ic?: IconName; s?: string; attrs?: string; aria?: string }
 /** botão de bala: data-a = ação; data-s = som do clique ('' = nenhum, padrão ui_click) */
+/** a linha "resiste a / ponto fraco" de um bicho (álbum e aviso de bicho novo) */
+function resistLine(a: { resist?: Partial<Record<Via, number>> }): string {
+  const r = a.resist; if (!r) return '';
+  const res = (Object.keys(r) as Via[]).filter((v) => r[v]! < 1).map((v) => VIA_NAME[v]);
+  const weak = (Object.keys(r) as Via[]).filter((v) => r[v]! > 1).map((v) => VIA_NAME[v]);
+  return `<div class="resist">${res.length ? `<span class="rs">${icon('shield')}Resiste a ${res.join(' e ')}</span>` : ''}${weak.length ? `<span class="wk">${icon('sparkle')}Ponto fraco: ${weak.join(' e ')}</span>` : ''}</div>`;
+}
 function B(a: string, label: string, o: BOpts = {}): string {
   return `<button type="button" class="b ${o.cls ?? ''}" data-a="${a}"${o.s !== undefined ? ` data-s="${o.s}"` : ''}${o.aria ? ` aria-label="${esc(o.aria)}"` : ''}${o.attrs ? ' ' + o.attrs : ''}>${o.ic ? icon(o.ic) : ''}${label ? `<span class="t">${label}</span>` : ''}</button>`;
 }
@@ -897,7 +904,8 @@ export class Screens {
     const hardPrize = hard ? HARD_REWARDS[level.id] : undefined;
     const bug = (k: AntKind) => {
       const isNew = level.newAnts.includes(k) && !save.seenAnts.includes(k);
-      return `<div class="bug${ANTS[k].boss ? ' boss' : ''}">${this.th(k)}<span>${esc(shortAnt(k))}</span>${isNew ? '<span class="tag pink">Novo!</span>' : ''}</div>`;
+      const rs = ANTS[k].resist, res = rs ? (Object.keys(rs) as Via[]).filter((v) => rs[v]! < 1) : [];
+      return `<div class="bug${ANTS[k].boss ? ' boss' : ''}"${res.length ? ` title="Resiste a ${res.map((v) => VIA_NAME[v]).join(' e ')}"` : ''}>${this.th(k)}<span>${esc(shortAnt(k))}</span>${isNew ? '<span class="tag pink">Novo!</span>' : ''}${res.length ? `<span class="rsb">${icon('shield')}</span>` : ''}</div>`;
     };
     const rcp = (id: SweetId) =>
       `<button type="button" class="rcp${sel.has(id) ? ' on' : ''}" data-a="rcp" data-id="${id}" data-s="" aria-pressed="${sel.has(id)}" aria-label="${esc(SWEETS[id].name)}, ${SWEETS[id].cost} de açúcar" title="${esc(SWEETS[id].name)}">${this.th(id)}<span class="nm">${esc(many ? shortSweet(id) : SWEETS[id].name)}</span><span class="cost">${icon('sugar')}${SWEETS[id].cost}</span><span class="chk">${icon('check')}</span></button>`;
@@ -1221,7 +1229,7 @@ export class Screens {
         det.innerHTML = `<div class="big">${this.th(k)}</div><h2>${esc(a.name)}</h2>
           <div class="tags">${a.boss ? '<span class="tag gold">Chefão</span>' : '<span class="tag dim">Formiga</span>'}</div>
           <div class="stats">${stat('heart', `Vida ${a.hp}`)}${a.cap ? stat('shield', `Tampinha ${a.cap}`) : ''}${stat('clock', speed(a.speed))}</div>
-          <div class="txt"><p>${esc(a.desc)}</p><div class="tip">${icon('bulb')}<p><b>Como vencer</b>${esc(a.counter)}</p></div></div>`;
+          <div class="txt"><p>${esc(a.desc)}</p><div class="tip">${icon('bulb')}<p><b>Como vencer</b>${esc(a.counter)}</p></div>${resistLine(a)}</div>`;
       } else {
         const w = WEDS[sel];
         if (!w || !knowWed(w)) return unknown('Casamento secreto', 'Alguns doces nasceram um para o outro. Experimente juntar receitas diferentes no tabuleiro!', `<span class="th fb sil" style="width:100%;height:100%"><b>?</b></span>`);
@@ -1400,7 +1408,7 @@ export class Screens {
       <div class="hero">${this.th(kind)}</div>
       <h2>${esc(a.name)}</h2>${stats}
       <p class="desc">${esc(a.desc)}</p>
-      <div class="tip">${icon('bulb')}<p><b>Como vencer</b>${esc(a.counter)}</p></div>
+      <div class="tip">${icon('bulb')}<p><b>Como vencer</b>${esc(a.counter)}</p></div>${resistLine(a)}
       ${B('ok', 'Entendi!', { cls: 'pink', attrs: 'data-focus' })}`,
       { sfx: 'ui_open' },
     );

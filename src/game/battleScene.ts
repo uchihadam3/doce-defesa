@@ -3,7 +3,7 @@
  */
 import * as THREE from 'three';
 import { Battle, type BattleEvent, type Checkpoint } from '../sim/battle';
-import { ANTS, SWEETS, type AntKind, type LevelDef, type SweetId, type Tier } from '../data/defs';
+import { ANTS, SWEETS, VIA_NAME, type AntKind, type LevelDef, type SweetId, type Tier, type Via } from '../data/defs';
 import type { SaveData } from '../core/save';
 import type { Settings } from '../core/settings';
 import { audio } from '../audio';
@@ -70,6 +70,14 @@ export class BattleScene {
     const missing = this.b.cards.map((c) => c.id).filter((id) => !thumb(id));
     if (missing.length) void renderThumbs(missing).catch(() => {});
     this.view.sugarTarget = () => this.hud.sugarPoint();
+    // a primeira vez que um bicho resiste a um tipo de ataque, uma dica explica (uma vez por jornada)
+    this.view.onResist = (kind, via, weak) => {
+      const key = `resist:${kind}:${via}`;
+      if (save.flags[key] || !h.settings.hints) return;
+      save.flags[key] = true; h.persist();
+      const nm = ANTS[kind as AntKind].name, vn = VIA_NAME[via as Via];
+      this.hud.toast(weak ? `Ponto fraco de <b>${nm}</b>: ${vn}!` : `<b>${nm}</b> resiste a ${vn}. Experimente outros doces!`, weak ? '#ffb45a' : '#c8d0e0', 4.5);
+    };
     this.hud.onPause = () => this.openPause();
     this.hud.onSpeed = () => { this.fast = !this.fast; this.hud.setSpeed(this.fast); audio.sfx('ui_toggle'); };
     this.hud.onPower = () => {

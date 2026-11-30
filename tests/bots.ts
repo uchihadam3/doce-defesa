@@ -1,6 +1,6 @@
 /** Robôs que jogam a batalha sem tela, para medir a dificuldade. */
 import { Battle, worldRank } from '../src/sim/battle';
-import { LEVELS, SWEETS, type LevelDef, type SweetId } from '../src/data/defs';
+import { ANTS, LEVELS, SWEETS, type LevelDef, type SweetId } from '../src/data/defs';
 
 export type Skill = 'otimo' | 'bom' | 'medio' | 'ruim';
 const PROFILE: Record<Skill, { collect: number; react: number; think: number; walls: boolean; smart: boolean }> = {
@@ -207,8 +207,13 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
     if (has('casquinha')) for (const row of order) if (count('casquinha', row) === 0 && threat(row) >= 2) for (const col of [6, 5]) if (can('casquinha', row, col) === 'ok') { b.place('casquinha', row, col); return; }
   }
   // 5) mais atiradores
+  // como uma pessoa que pensa: olha quem vem na faixa e escolhe o atirador que eles menos resistem
   const want = rows.length === 1 ? 4 : 3;
-  for (const row of order) if (count('cupcake', row) < want) for (const col of [1, 2, 3, 4]) if (can('cupcake', row, col) === 'ok') { b.place('cupcake', row, col); return; }
+  const fit = (row: number, via: 'reto' | 'arco') => b.ants.filter((a) => a.row === row && a.state !== 'dead' && a.state !== 'gone').reduce((m, a) => m + (ANTS[a.kind].resist?.[via] ?? 1) + (via === 'arco' && a.cap > 0 ? 0.6 : 0), 0);
+  for (const row of order) if (count('cupcake', row) + count('pipoqueira', row) < want) {
+    const id: SweetId = P.smart && has('pipoqueira') && threat(row) && fit(row, 'arco') > fit(row, 'reto') + 0.5 ? 'pipoqueira' : 'cupcake';
+    for (const col of [1, 2, 3, 4]) { const c = can(id, row, col); if (c === 'ok') { b.place(id, row, col); return; } if (c === 'sugar' && id === 'pipoqueira') return; }
+  }
   if (has('beijinho')) for (const row of order) if (count('beijinho', row) === 0 && threat(row)) for (const col of [3, 4, 2]) if (can('beijinho', row, col) === 'ok') { b.place('beijinho', row, col); return; }
   void r; void SWEETS;
 }

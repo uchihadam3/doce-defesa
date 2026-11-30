@@ -2,7 +2,7 @@
  * A batalha: regras puras, sem desenho. A camada visual lê as entidades e consome `events`.
  * Coordenadas: x em casas (coluna 0..8; o bolo fica em x < 0; as formigas nascem em x ≈ 9.5).
  */
-import { ANTS, HARD_SWEETS, LEVEL_BY_ID, STATS, SWEETS, WEDDINGS, type AntKind, type LevelDef, type PowerKind, type SweetId, type Tier } from '../data/defs';
+import { ANTS, HARD_SWEETS, LEVEL_BY_ID, STATS, SWEETS, WEDDINGS, type AntKind, type LevelDef, type PowerKind, type SweetId, type Tier, type Via } from '../data/defs';
 import { Rng } from '../core/rng';
 
 /** a ordem de dificuldade dos mundos (os secretos vêm depois do 8) */
@@ -99,7 +99,7 @@ export type BattleEvent =
   | { e: 'mmBoing'; s: SweetE; n: number } | { e: 'pudimLand'; x: number; row: number; n: number } | { e: 'windUp'; a: AntE } | { e: 'forkLift'; a: AntE; s: SweetE } | { e: 'gafHop'; a: AntE; from: number; fromX: number } | { e: 'gafLever'; a: AntE }
   | { e: 'caveWarn'; cells: { x: number; row: number }[] } | { e: 'caveIn'; x: number; row: number; kind: 'sweet' | 'shield' | 'sugar' | 'none' } | { e: 'unrock'; s: SweetE }
   | { e: 'screech'; a: AntE; n: number } | { e: 'horn'; a: AntE; s: SweetE } | { e: 'hornBreak'; a: AntE } | { e: 'wormUp'; a: AntE } | { e: 'jaw'; s: SweetE; a: AntE } | { e: 'toupDig'; a: AntE } | { e: 'toupUp'; a: AntE; from: number; fromX: number }
-  | { e: 'spinWarn'; dir: number } | { e: 'spin'; moves: { s: SweetE; fromRow: number }[]; dir: number } | { e: 'manjarWave'; s: SweetE; n: number } | { e: 'flyEat'; a: AntE; c: CubeE } | { e: 'serve'; a: AntE; s: SweetE } | { e: 'kingSpin'; a: AntE } | { e: 'starfall'; s: SweetE; x: number; row: number }
+  | { e: 'spinWarn'; dir: number } | { e: 'spin'; moves: { s: SweetE; fromRow: number }[]; dir: number } | { e: 'manjarWave'; s: SweetE; n: number } | { e: 'flyEat'; a: AntE; c: CubeE } | { e: 'serve'; a: AntE; s: SweetE } | { e: 'kingSpin'; a: AntE } | { e: 'starfall'; s: SweetE; x: number; row: number } | { e: 'resist'; a: AntE; via: Via; weak: boolean }
   | { e: 'sting'; a: AntE; s: SweetE } | { e: 'scuttle'; a: AntE; from: number } | { e: 'chuva' } | { e: 'rumble' }
   | { e: 'munch'; a: AntE; s: SweetE } | { e: 'munchStart'; a: AntE; s: SweetE } | { e: 'cocoon'; a: AntE } | { e: 'hatch'; a: AntE } | { e: 'pollen'; a: AntE; row: number } | { e: 'flyTurn'; a: AntE; from: number }
   | { e: 'won' } | { e: 'lost' };
@@ -558,8 +558,16 @@ export class Battle {
 
   private targetable(a: AntE) { return !(a.kind === 'toupeira' && (a.tunT ?? 0) > 0) && a.state !== 'dead' && a.state !== 'gone' && a.state !== 'dig' && a.state !== 'launched' && a.state !== 'tunnel' && !((a.kind === 'aranhinha' || a.kind === 'aranha') && a.y > 1.3); }
 
-  damage(a: AntE, dmg: number, area = false) {
+  /** última vez que cada bicho mostrou que resistiu (para não encher a tela de avisos) */
+  private resistT = new Map<number, number>();
+  damage(a: AntE, dmg: number, area = false, via?: Via) {
     if (!this.targetable(a) && a.state !== 'launched') return;
+    // cada bicho resiste (ou é fraco) a um tipo de ataque: tiro reto, pipoca/por cima ou explosão
+    const rk = via ? ANTS[a.kind].resist?.[via] : undefined;
+    if (rk != null && rk !== 1) {
+      dmg *= rk;
+      if (this.time - (this.resistT.get(a.id) ?? -9) > 0.7) { this.resistT.set(a.id, this.time); this.events.push({ e: 'resist', a, via: via!, weak: rk > 1 }); }
+    }
     if (a.kind === 'sargento' && a.shield && !area) dmg *= 0.35;
     if (a.kind === 'lagarta' && a.lagPhase === 'cocoon') return;
     if (a.kind === 'lagarta' && a.lagPhase === 'fly') dmg *= 2.1; // asas delicadas
@@ -1138,62 +1146,62 @@ export class Battle {
             if (a.kind === 'sauva' && a.cap > 0) { a.cap = 0; this.stats.leaves++; this.events.push({ e: 'leafDrop', a }); }
             if (a.kind === 'rainha' || a.kind === 'gafanhoto' || a.kind === 'toupeira' || a.kind === 'escaravelho') {
               this.stats.brigBoss++;
-              this.damage(a, B.bossDmg, true);
+              this.damage(a, B.bossDmg, true, 'explosao');
               if (a.state !== 'dead') { a.stun = 2.2; a.grab = null; this.events.push({ e: 'bossStun', a }); }
               s.hits = 99;
               break;
             }
             if (a.kind === 'centopeia') {
               this.stats.brigBoss++;
-              this.damage(a, B.bossDmg, true);
+              this.damage(a, B.bossDmg, true, 'explosao');
               if (a.state !== 'dead') { a.stun = 2.4; a.grab = null; this.events.push({ e: 'bossStun', a }); }
               s.hits = 99;
               break;
             }
             if (a.kind === 'escorpiao') {
               this.stats.brigBoss++;
-              this.damage(a, B.bossDmg, true);
+              this.damage(a, B.bossDmg, true, 'explosao');
               if (a.state !== 'dead') { a.stun = 2.4; a.grab = null; this.events.push({ e: 'bossStun', a }); }
               s.hits = 99;
               break;
             }
             if (a.kind === 'barao') {
               this.stats.brigBoss++;
-              this.damage(a, B.bossDmg, true);
+              this.damage(a, B.bossDmg, true, 'explosao');
               if (a.state !== 'dead') { a.stun = 2.4; a.grab = null; this.events.push({ e: 'bossStun', a }); }
               s.hits = 99;
               break;
             }
             if (a.kind === 'aranha') {
               this.stats.brigBoss++;
-              this.damage(a, B.bossDmg, true);
+              this.damage(a, B.bossDmg, true, 'explosao');
               if (a.state !== 'dead' && a.arPhase === 'walk') { a.stun = 2.4; a.grab = null; this.events.push({ e: 'bossStun', a }); }
               s.hits = 99;
               break;
             }
             if (a.kind === 'besourao') {
               this.stats.brigBoss++;
-              this.damage(a, B.bossDmg, true);
+              this.damage(a, B.bossDmg, true, 'explosao');
               if (a.state !== 'dead' && a.capPhase !== 'sink') { a.stun = 2.4; this.events.push({ e: 'bossStun', a }); }
               s.hits = 99;
               break;
             }
             if (a.kind === 'lagarta') {
               this.stats.brigBoss++;
-              this.damage(a, B.bossDmg, true);
+              this.damage(a, B.bossDmg, true, 'explosao');
               if (a.state !== 'dead' && a.lagPhase !== 'cocoon') { a.stun = 2.6; if (a.lagPhase === 'munch') { a.lagPhase = 'crawl'; a.grab = null; } this.events.push({ e: 'bossStun', a }); }
               s.hits = 99;
               break;
             }
             if (a.kind === 'sargento') {
               this.stats.brigBoss++;
-              this.damage(a, B.bossDmg, true);
+              this.damage(a, B.bossDmg, true, 'explosao');
               if (a.state !== 'dead') { a.bossPhase = 'stunned'; a.bossT = 0; a.shield = false; this.events.push({ e: 'bossStun', a }); }
               s.hits = 99;
               break;
             }
             this.release(a);
-            this.damage(a, B.hitDmg, true);
+            this.damage(a, B.hitDmg, true, 'explosao');
             if (a.state !== 'dead') { a.state = 'launched'; a.vy = 2.6; a.vx = 1.4; a.spin = 10; }
             else { a.vy = 3; a.vx = 1.6; }
           }
@@ -1592,7 +1600,7 @@ export class Battle {
     const B = STATS.brigadeiro;
     const r = B.boomR * (this.tier('brigadeiro') >= 3 ? 1.3 : 1);
     this.events.push({ e: 'boom', x: s.x, row: s.row, s });
-    for (const a of this.ants) if (this.targetable(a) && a.row === s.row && Math.abs(a.x - s.x) < r) this.damage(a, a.kind === 'sargento' ? 10 : B.boomDmg, true);
+    for (const a of this.ants) if (this.targetable(a) && a.row === s.row && Math.abs(a.x - s.x) < r) this.damage(a, a.kind === 'sargento' ? 10 : B.boomDmg, true, 'explosao');
     if (this.tier('brigadeiro') >= 3) for (const a of this.ants) if (a.row === s.row && Math.abs(a.x - s.x) < 2) a.slow = Math.max(a.slow, 4);
     this.removeSweet(s);
   }
@@ -2019,7 +2027,7 @@ export class Battle {
     for (const a of this.ants) {
       if (!this.targetable(a)) continue;
       const dr = Math.abs(a.row - s.row);
-      if (dr <= 1 && Math.abs(a.x - s.x) < r) { this.damage(a, dmg * (dr ? 0.5 : 1), true); if (T >= 3) a.slow = Math.max(a.slow, 3); }
+      if (dr <= 1 && Math.abs(a.x - s.x) < r) { this.damage(a, dmg * (dr ? 0.5 : 1), true, 'explosao'); if (T >= 3) a.slow = Math.max(a.slow, 3); }
     }
     this.removeSweet(s);
   }
@@ -2563,7 +2571,7 @@ export class Battle {
           // a estrela cai, acerta quem estiver ali (até no escuro e no ar) e acende uma luzinha
           const E = STATS.estrela;
           this.events.push({ e: 'starLand', x: sh.tx!, row: sh.row });
-          for (const a of this.ants) if (this.targetable(a) && a.row === sh.row && Math.abs(a.x - sh.tx!) < E.splash) this.damage(a, sh.dmg, true);
+          for (const a of this.ants) if (this.targetable(a) && a.row === sh.row && Math.abs(a.x - sh.tx!) < E.splash) this.damage(a, sh.dmg, true, 'arco');
           if (this.level.night) this.lights.push({ x: sh.tx!, row: sh.row, r: 1.1, until: this.time + E.light * (this.tier('estrela') >= 3 ? 2 : 1) });
           this.shots.splice(i, 1);
           continue;
@@ -2573,7 +2581,7 @@ export class Battle {
           const P = STATS.pudim;
           const r = P.splash * (this.tier('pudim') >= 3 ? 1.5 : 1);
           let n = 0;
-          for (const a of this.ants) if (this.targetable(a) && a.row === sh.row && Math.abs(a.x - sh.tx!) < r) { this.damage(a, sh.dmg, true); a.slow = Math.max(a.slow, P.slow); n++; }
+          for (const a of this.ants) if (this.targetable(a) && a.row === sh.row && Math.abs(a.x - sh.tx!) < r) { this.damage(a, sh.dmg, true, 'arco'); a.slow = Math.max(a.slow, P.slow); n++; }
           this.stats.pudins += n;
           this.events.push({ e: 'pudimLand', x: sh.tx!, row: sh.row, n });
           this.shots.splice(i, 1);
@@ -2585,7 +2593,7 @@ export class Battle {
           for (const a of this.ants) {
             if (!this.targetable(a)) continue;
             const dr = Math.abs(a.row - sh.row);
-            if (dr <= 1 && Math.abs(a.x - sh.tx!) < 0.6) { this.damage(a, sh.dmg * (dr ? P.splash / 2.6 : 1), true); if (sh.slow) a.slow = Math.max(a.slow, 2); if (sh.pierce === 2 && a.state !== 'dead' && !ANTS[a.kind].boss) a.stun = Math.max(a.stun, 0.7); }
+            if (dr <= 1 && Math.abs(a.x - sh.tx!) < 0.6) { this.damage(a, sh.dmg * (dr ? P.splash : 1), true, 'arco'); if (sh.slow) a.slow = Math.max(a.slow, 2); if (sh.pierce === 2 && a.state !== 'dead' && !ANTS[a.kind].boss) a.stun = Math.max(a.stun, 0.7); }
           }
           this.shots.splice(i, 1);
         }
@@ -2620,7 +2628,7 @@ export class Battle {
         const lx = (sh as ShotE & { lastX?: number; boom?: boolean }).lastX;
         if ((sh as ShotE & { boom?: boolean }).boom && lx != null) {
           this.events.push({ e: 'churroBoom', x: lx, row: sh.row });
-          for (const a of this.ants) if (this.targetable(a) && Math.abs(a.row - sh.row) <= 0 && Math.abs(a.x - lx) < 1.1) this.damage(a, 8, true);
+          for (const a of this.ants) if (this.targetable(a) && Math.abs(a.row - sh.row) <= 0 && Math.abs(a.x - lx) < 1.1) this.damage(a, 8, true, 'explosao');
         }
       }
       for (const a of this.ants) {
@@ -2634,7 +2642,7 @@ export class Battle {
         this.events.push({ e: 'shotHit', shot: sh, a });
         // o churros fura a casca do barco melhor que os tiros comuns
         if (sh.kind === 'truffle') this.stats.trufas++;
-        this.damage(a, sh.kind === 'churro' && a.kind === 'besourao' && a.capPhase === 'sail' ? sh.dmg * 1.6 : sh.kind === 'truffle' && ANTS[a.kind].boss && this.tier('trufa') >= 3 ? sh.dmg * 2 : sh.dmg);
+        this.damage(a, sh.kind === 'churro' && a.kind === 'besourao' && a.capPhase === 'sail' ? sh.dmg * 1.6 : sh.kind === 'truffle' && ANTS[a.kind].boss && this.tier('trufa') >= 3 ? sh.dmg * 2 : sh.dmg, false, 'reto');
         if (sh.slow) a.slow = Math.max(a.slow, sh.kind === 'ice' ? STATS.picole.slowTime : STATS.beijinho.slowTime);
         if (sh.kind === 'nut') {
           // a noz espirra pedacinhos nas faixas do lado

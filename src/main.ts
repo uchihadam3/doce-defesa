@@ -41,7 +41,7 @@ async function boot() {
   // atalhos de desenvolvimento: ?play=1-3 (direto numa fase), ?map, ?skip, ?cine=intro
   if (p.has('play') || p.has('map')) {
     const { newSave } = await import('./core/save');
-    const { LEVELS, LEVEL_BY_ID, CARD_ORDER } = await import('./data/defs');
+    const { LEVELS, LEVEL_BY_ID, CARD_ORDER, ANTS } = await import('./data/defs');
     await import('./data/extras');
     const s = newSave(2);
     s.flags.intro = true;
@@ -57,7 +57,7 @@ async function boot() {
     s.coins = Number(p.get('coins') ?? 0);
     const all = p.get('done') === 'all';
     for (const l of LEVELS) if (all || p.get('done')?.split(',').includes(l.id)) s.levels[l.id] = { stars: 3, best: 3, obj: true, whole: true };
-    if (all) { s.unlocked = [...CARD_ORDER]; for (const c of ['world2', 'world3', 'world4', 'world5', 'world6', 'world7', 'world8', 'final', 'world21']) s.flags['cine:' + c] = true; s.best = { inf: 17 }; s.dailyWins = 3; }
+    if (all) { s.seenAnts = Object.keys(ANTS); s.seenSweets = [...CARD_ORDER]; s.unlocked = [...CARD_ORDER]; for (const c of ['world2', 'world3', 'world4', 'world5', 'world6', 'world7', 'world8', 'final', 'world21']) s.flags['cine:' + c] = true; s.best = { inf: 17 }; s.dailyWins = 3; }
     // Modo Difícil: ?hard (liga o modo), ?hdone=all|1-1,1-2 (fases vencidas no difícil), ?gold (Bolo de Ouro)
     if (p.has('hard')) s.hardOn = true;
     if (p.has('hdone')) { const hd = p.get('hdone')!; s.hard = {}; for (const l of LEVELS) if (hd === 'all' || hd.split(',').includes(l.id)) s.hard[l.id] = { stars: 2, best: 2, obj: false, whole: false }; }

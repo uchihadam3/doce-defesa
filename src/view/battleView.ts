@@ -45,6 +45,8 @@ export class BattleView {
   time = 0;
   /** ponto na tela para onde os torrões voam (o pote de açúcar da HUD) */
   sugarTarget: () => { x: number; y: number } = () => ({ x: 40, y: 40 });
+  /** avisa a tela quando um bicho resiste (ou é fraco) a um tipo de ataque */
+  onResist: (kind: string, via: string, weak: boolean) => void = () => {};
   // ── Mundo 2 ──
   private turnMarks: { g: THREE.Group; dots: THREE.InstancedMesh; pts: THREE.Vector3[]; base: number[] }[] = [];
   private scent: THREE.Mesh[] = [];
@@ -459,6 +461,14 @@ export class BattleView {
         case 'chomp': { this.sweets.get(ev.s.id)?.onAttack(); fx.crumbs(this.wpos(ev.a.x, ev.a.z, 0.4), 6, 1); this.sfx('chomp', ev.s.x, 0.8, R(0.9, 1.1)); break; }
         case 'ladyHop': { this.ants.get(ev.a.id)?.onLadyHop(ev.from); this.sfx('lady_flutter', ev.a.x, 0.6); break; }
         case 'shell': this.sfx('shell_hide', ev.a.x, 0.5); break;
+        case 'resist': {
+          // resistiu: faísca cinza e um "tim" (o ataque quicou); fraco: estouro laranja
+          const p = this.wpos(ev.a.x, ev.a.z, 0.75);
+          if (ev.weak) { fx.sparkle(p, new THREE.Color(3, 1.6, 0.5), 5, 0.3); this.sfx('ant_hit', ev.a.x, 0.6, 0.8); }
+          else { fx.sparkle(p, new THREE.Color(1.4, 1.4, 1.5), 4, 0.22); this.sfx('hole_clang', ev.a.x, 0.22, 1.8); }
+          this.onResist(ev.a.kind, ev.via, ev.weak);
+          break;
+        }
         case 'stomp': { const act = this.ants.get(ev.a.id); if (act) act.cannonT = 0; const p = this.wpos(ev.a.x - 0.5, ev.a.z, 0.05); fx.ring(p, 0xe8c890, 2.6, 0.6, 0.7); fx.puff(p, 0xe8c890, 10, 0.8); this.sfx('stomp', ev.a.x); this.stage.kick(0.5); break; }
         case 'centLane': { this.sfx('scuttle', ev.a.x); fx.puff(this.wpos(ev.a.x, ev.from, 0.05), 0xe8c890, 6, 0.5); break; }
         case 'trem': this.trainPower(ev.row); break;
