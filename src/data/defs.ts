@@ -424,7 +424,7 @@ export const SWEETS: Record<SweetId, SweetDef> = {
   // ── Doces de Ouro: só se ganham vencendo os chefões no Modo Difícil ──
   cupcakeOuro: {
     id: 'cupcakeOuro', name: 'Cupcake de Ouro', role: 'ataque', cost: 175, bake: 7, weight: 2, card: true,
-    desc: 'Um cupcake de festa com cobertura dourada: o granulado de ouro atravessa a faixa inteira, acertando todo mundo.',
+    desc: 'Um cupcake de festa com cobertura dourada: o granulado de ouro atravessa e acerta dois bichos de uma vez.',
     how: 'Prêmio do Modo Difícil (Dona Lagarta). Atirador que atravessa tudo.',
     tiers: ['+25% de força', 'Atira 20% mais rápido', 'Ouro: o granulado deixa as formigas lentas'],
   },
@@ -496,7 +496,7 @@ export const STATS = {
   pacoca: { dmg: 5, stun: 2.2, rebuild: 11 },
   brigPacoca: { trail: 5, stun: 1.6 },
   spatula: 16,
-  churros: { rate: 2.6, dmg: 3, speed: 4.2 },
+  churros: { rate: 3.5, dmg: 3, speed: 4.2 },
   doceDeLeite: { len: 2, slow: 0.62, tick: 0.9 },
   bombom: { dmg: 16, r: 1.3 },
   colher: { kills: 26, stun: 3, dmg: 8 },
@@ -527,7 +527,7 @@ export const STATS = {
   chuva: { kills: 26, time: 9, dmg: 9, slow: 3 },
   // Mundo 7 (vila)
   holes: { chance: 0.35, emerge: 0.9 },
-  gengibre: { rate: 2.6, dmg: 1.5, reach: 4, speed: 4.2 },
+  gengibre: { rate: 2.6, dmg: 1.3, reach: 4, speed: 4.2 },
   biscoitoSorte: { first: 6, every: 12, value: 25, dmg: 7, rush: 1.6 },
   macaron: { cd: 2.8, dmg: 9, reach: 1.0 },
   joaninha: { cd: 4, jump: 1.4 },
@@ -573,7 +573,7 @@ export const STATS = {
   // Modo Difícil
   normal: { hp: 1.25, boss: 1.2, mid: 1.1, late: 1.25, secret: 1.12, w21: 1.12 }, // Mundo 2 em diante, só no modo normal (mid: mundos 5-6, late: 7-8, secret: secretos)
   hard: { ease: { '51-1': 0.65, '81-1': 0.7, '5-6': 0.9, '4-6': 0.8, '7-1': 0.8, '8-1': 0.7, '8-2': 0.72, '8-4': 0.72, '8-5': 0.85, '6-5': 0.88 } as Record<string, number>, hp: 1.6, boss: 1.25, speed: 1.12, more: 1.35, sugar: 0.85, coins: 1.5 },
-  cupcakeOuro: { rate: 1.1, dmg: 1.6 },
+  cupcakeOuro: { rate: 1.3, dmg: 1.3, pierce: 2 },
   algodaoArcoIris: { first: 5, every: 9, value: 50 },
   boloDeRolo: { lift: 2.2, wrap: 1.5 },
   estrelaCadente: { every: 9, dmg: 18, splash: 0.8 },

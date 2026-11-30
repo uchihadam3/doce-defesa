@@ -904,8 +904,7 @@ export class Screens {
     const hardPrize = hard ? HARD_REWARDS[level.id] : undefined;
     const bug = (k: AntKind) => {
       const isNew = level.newAnts.includes(k) && !save.seenAnts.includes(k);
-      const rs = ANTS[k].resist, res = rs ? (Object.keys(rs) as Via[]).filter((v) => rs[v]! < 1) : [];
-      return `<div class="bug${ANTS[k].boss ? ' boss' : ''}"${res.length ? ` title="Resiste a ${res.map((v) => VIA_NAME[v]).join(' e ')}"` : ''}>${this.th(k)}<span>${esc(shortAnt(k))}</span>${isNew ? '<span class="tag pink">Novo!</span>' : ''}${res.length ? `<span class="rsb">${icon('shield')}</span>` : ''}</div>`;
+      return `<div class="bug${ANTS[k].boss ? ' boss' : ''}">${this.th(k)}<span>${esc(shortAnt(k))}</span>${isNew ? '<span class="tag pink">Novo!</span>' : ''}</div>`;
     };
     const rcp = (id: SweetId) =>
       `<button type="button" class="rcp${sel.has(id) ? ' on' : ''}" data-a="rcp" data-id="${id}" data-s="" aria-pressed="${sel.has(id)}" aria-label="${esc(SWEETS[id].name)}, ${SWEETS[id].cost} de açúcar" title="${esc(SWEETS[id].name)}">${this.th(id)}<span class="nm">${esc(many ? shortSweet(id) : SWEETS[id].name)}</span><span class="cost">${icon('sugar')}${SWEETS[id].cost}</span><span class="chk">${icon('check')}</span></button>`;
@@ -1468,6 +1467,7 @@ export class Screens {
       <div class="eq">${this.th(a)}${icon('plus')}${this.th(b)}${icon('equals')}<span class="res-wrap">${this.th(rid, 'res')}</span></div>
       <h2>${esc(SWEETS[a].name)} + ${esc(SWEETS[b].name)} = ${esc(r.name)}</h2>
       <p class="desc">${esc(r.desc)}</p>
+      <p class="wedrule">${icon('heart')}<span>Doce casado é especial: <b>nenhum bicho resiste a ele</b>.</span></p>
       ${B('ok', 'Que lindo!', { cls: 'pink', ic: 'heart', attrs: 'data-focus' })}`,
       { sfx: 'unlock', party: true, hearts: true },
     );

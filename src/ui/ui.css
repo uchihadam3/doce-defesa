@@ -1042,3 +1042,5 @@
 .lvl .bug { position: relative; }
 .lvl .bug .rsb { position: absolute; right: -.1em; top: -.1em; width: 1.25em; height: 1.25em; border-radius: 50%; background: #e6e9f2; box-shadow: 0 .08em 0 #8a92aa; display: grid; place-items: center; }
 .lvl .bug .rsb .ic { width: .95em; height: .95em; }
+.wedrule { display: flex; align-items: center; justify-content: flex-start; text-align: left; gap: .35em; font-weight: 800; color: #b8325a; margin: .2em 0 .6em; }
+.wedrule .ic { width: 1.3em; height: 1.3em; }
