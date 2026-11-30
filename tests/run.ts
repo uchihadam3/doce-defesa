@@ -28,6 +28,7 @@ for (const lv of LEVELS.filter((l) => !only || String(l.world) === only)) {
   } else {
     ok(res.otimo.win >= (lv.boss ? 1 : 2), `${lv.id}: tem que ser possível (o robô ótimo vence ${lv.boss ? 'pelo menos uma vez' : 'de vez em quando'})`);
     if (lv.index >= 2) ok(res.medio.win <= N - 2, `${lv.id}: não pode ser fácil demais (o jogador médio não pode vencer quase sempre)`);
+    if (lv.index >= 2) ok(res.bom.win < N - 1 || res.bom.slices / N < 5.5, `${lv.id}: não pode ser fácil demais (o jogador bom não pode sair sempre com o bolo inteiro)`);
   }
   if (lv.index >= 4 || lv.world >= 2) ok(res.ruim.win <= N - 2, `${lv.id}: quem joga mal tem que conseguir perder`);
   if (lv.world >= 2 && lv.boss) ok(res.medio.win <= N - 2, `${lv.id}: o chefe do mundo ${lv.world} tem que exigir jogar bem`);

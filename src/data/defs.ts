@@ -571,7 +571,7 @@ export const STATS = {
   garcom: { carry: 1.25 },
   escaravelho: { spin: 18, summon: 16 },
   // Modo Difícil
-  normal: { hp: 1.25, boss: 1.2, mid: 1.1, late: 1.25, secret: 1.12, w21: 1.12 }, // Mundo 2 em diante, só no modo normal (mid: mundos 5-6, late: 7-8, secret: secretos)
+  normal: { hp: 1.35, boss: 1.25, mid: 1.12, late: 1.25, secret: 1.15, w21: 1.12, per: { '2-3': 1.25, '7-2': 1.2, '2-6': 0.85, '51-6': 0.88 } as Record<string, number> }, // Mundo 2 em diante, só no modo normal (mid: mundos 5-6, late: 7-8, secret: secretos)
   hard: { ease: { '51-1': 0.65, '81-1': 0.7, '5-6': 0.9, '4-6': 0.8, '7-1': 0.8, '8-1': 0.7, '8-2': 0.72, '8-4': 0.72, '8-5': 0.85, '6-5': 0.88 } as Record<string, number>, hp: 1.6, boss: 1.25, speed: 1.12, more: 1.35, sugar: 0.85, coins: 1.5 },
   cupcakeOuro: { rate: 1.3, dmg: 1.3, pierce: 2 },
   algodaoArcoIris: { first: 5, every: 9, value: 50 },
