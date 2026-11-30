@@ -517,7 +517,10 @@ export class Battle {
     const k = r >= 7 ? (boss ? 1.9 : 2.3) : r >= 5 ? (boss ? 1.5 : 1.6) : r >= 3 ? (boss ? 1.15 : 1.35) : (boss ? 1.1 : 1.15);
     // Modo Difícil: quem joga já tem tudo no máximo, então os primeiros mundos ganham bem mais força
     const hk = !this.hard ? 1 : r <= 1 ? 2.2 : r <= 2 ? 3.0 : r <= 4 ? 2.5 : r <= 6 ? 1.9 : r <= 8 ? 1.35 : 1.3;
-    return this.toughness1(boss) * k * (this.hard ? hk * (STATS.hard.ease[this.level.id] ?? 1) * (boss ? STATS.hard.boss / STATS.hard.hp : 1) : 1);
+    // modo normal mais duro do Mundo 2 em diante (uma pessoa joga melhor que os robôs de teste)
+    const N = STATS.normal, nr = (r >= 9 ? N.secret : r >= 7 ? N.late : r >= 5 ? N.mid : 1) * (r === 9 ? N.w21 : 1);
+    const nd = !this.hard && r >= 2 && !this.level.endless ? (boss ? N.boss : N.hp) * nr : 1;
+    return nd * this.toughness1(boss) * k * (this.hard ? hk * (STATS.hard.ease[this.level.id] ?? 1) * (boss ? STATS.hard.boss / STATS.hard.hp : 1) : 1);
   }
   private toughness1(boss?: boolean) {
     const m = this.level.mods?.hp ?? 1;

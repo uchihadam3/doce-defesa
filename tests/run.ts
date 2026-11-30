@@ -20,11 +20,15 @@ for (const lv of LEVELS.filter((l) => !only || String(l.world) === only)) {
   }
   const line = (['otimo', 'bom', 'medio', 'ruim'] as Skill[]).map((k) => `${k} ${res[k].win}/${N} (fatias ${(res[k].slices / N).toFixed(1)})`).join(' · ');
   console.log(`${lv.id} ${lv.name}: ${line}`);
-  const hard = lv.boss && lv.world >= 2; // chefes a partir do mundo 2 podem pedir uma segunda tentativa
-  // a partir do mundo 3 uma rodada azarada pode acontecer até para quem joga bem
-  const late = lv.world >= 3;
-  ok(res.otimo.win >= (hard || late ? N - 1 : N), `${lv.id}: o jogador ótimo tem que vencer ${hard || late ? 'quase ' : ''}sempre`);
-  ok(res.bom.win >= (hard && late ? N - 3 : hard || late ? N - 2 : N - 1), `${lv.id}: o jogador bom tem que vencer ${hard && late ? 'metade' : 'na maioria'} das vezes`);
+  // Os robôs jogam pior que uma pessoa: do Mundo 2 em diante a fase só precisa ser POSSÍVEL para o robô
+  // (o ótimo vence de vez em quando); uma pessoa que pensa vence mais. E ela não pode ser fácil demais.
+  if (lv.world === 1) {
+    ok(res.otimo.win >= N - 1, `${lv.id}: o jogador ótimo tem que vencer quase sempre`);
+    ok(res.bom.win >= N - 2, `${lv.id}: o jogador bom tem que vencer na maioria das vezes`);
+  } else {
+    ok(res.otimo.win >= (lv.boss ? 1 : 2), `${lv.id}: tem que ser possível (o robô ótimo vence ${lv.boss ? 'pelo menos uma vez' : 'de vez em quando'})`);
+    if (lv.index >= 2) ok(res.medio.win <= N - 2, `${lv.id}: não pode ser fácil demais (o jogador médio não pode vencer quase sempre)`);
+  }
   if (lv.index >= 4 || lv.world >= 2) ok(res.ruim.win <= N - 2, `${lv.id}: quem joga mal tem que conseguir perder`);
   if (lv.world >= 2 && lv.boss) ok(res.medio.win <= N - 2, `${lv.id}: o chefe do mundo ${lv.world} tem que exigir jogar bem`);
   else if (lv.index >= 2) ok(res.ruim.slices / N < 6, `${lv.id}: quem joga mal tem que perder fatias`);
