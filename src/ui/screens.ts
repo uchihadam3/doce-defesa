@@ -9,7 +9,7 @@ import type { SaveData } from '../core/save';
 import { listSlots, shopLevel, totalStars } from '../core/save';
 import type { Settings } from '../core/settings';
 import type { AntKind, LevelDef, PowerKind, ShopId, ShopItem, SweetId, Via, WorldDef } from '../data/defs';
-import { ANTS, CARD_ORDER, HARD_REWARDS, HARD_SWEETS, LEVELS, VIA_NAME, SECRET, secretOpen, SHOP, SWEETS, TIER_PRICES, WEDDINGS, WORLDS } from '../data/defs';
+import { ANTS, CARD_ORDER, HARD_REWARDS, HARD_SWEETS, LEVELS, VIA_SWEETS, SECRET, secretOpen, SHOP, SWEETS, TIER_PRICES, WEDDINGS, WORLDS } from '../data/defs';
 import { icon, medal, type IconName } from './icons';
 import { logoHTML } from './logo';
 
@@ -55,9 +55,13 @@ interface BOpts { cls?: string; ic?: IconName; s?: string; attrs?: string; aria?
 /** a linha "resiste a / ponto fraco" de um bicho (álbum e aviso de bicho novo) */
 function resistLine(a: { resist?: Partial<Record<Via, number>> }): string {
   const r = a.resist; if (!r) return '';
-  const res = (Object.keys(r) as Via[]).filter((v) => r[v]! < 1).map((v) => VIA_NAME[v]);
-  const weak = (Object.keys(r) as Via[]).filter((v) => r[v]! > 1).map((v) => VIA_NAME[v]);
-  return `<div class="resist">${res.length ? `<span class="rs">${icon('shield')}Resiste a ${res.join(' e ')}</span>` : ''}${weak.length ? `<span class="wk">${icon('sparkle')}Ponto fraco: ${weak.join(' e ')}</span>` : ''}</div>`;
+  const names = (vs: Via[]) => {
+    const n = vs.flatMap((v) => VIA_SWEETS[v]).map((id) => SWEETS[id].name);
+    return n.length > 1 ? `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}` : n.join('');
+  };
+  const res = (Object.keys(r) as Via[]).filter((v) => r[v]! < 1);
+  const weak = (Object.keys(r) as Via[]).filter((v) => r[v]! > 1);
+  return `<div class="resist">${res.length ? `<span class="rs">${icon('shield')}<span><b>Resiste a:</b> ${esc(names(res))}</span></span>` : ''}${weak.length ? `<span class="wk">${icon('sparkle')}<span><b>Ponto fraco:</b> ${esc(names(weak))}</span></span>` : ''}</div>`;
 }
 function B(a: string, label: string, o: BOpts = {}): string {
   return `<button type="button" class="b ${o.cls ?? ''}" data-a="${a}"${o.s !== undefined ? ` data-s="${o.s}"` : ''}${o.aria ? ` aria-label="${esc(o.aria)}"` : ''}${o.attrs ? ' ' + o.attrs : ''}>${o.ic ? icon(o.ic) : ''}${label ? `<span class="t">${label}</span>` : ''}</button>`;
@@ -1251,11 +1255,13 @@ export class Screens {
         s.querySelectorAll('.tab').forEach((b) => b.classList.toggle('on', b === t));
         renderGrid();
         renderDetail();
+        grid.scrollTop = 0; det.scrollTop = 0;
       },
       ent: (t) => {
         sel = Number(t.dataset.k);
         grid.querySelectorAll('.ent').forEach((b) => b.classList.toggle('on', b === t));
         renderDetail();
+        det.scrollTop = 0;
       },
     });
   }

@@ -594,6 +594,12 @@ export interface AntDef {
 /** os tipos de ataque: tiro reto (Cupcake, Churros, Beijinho…), por cima em arco (Pipoca, Estrela, Pudim) e explosão (Brigadeiro…) */
 export type Via = 'reto' | 'arco' | 'explosao';
 export const VIA_NAME: Record<Via, string> = { reto: 'tiros retos', arco: 'pipoca e ataques por cima', explosao: 'explosões' };
+/** os doces de cada tipo de ataque (para escrever nos bichos a que doces eles resistem) */
+export const VIA_SWEETS: Record<Via, SweetId[]> = {
+  reto: ['cupcake', 'beijinho', 'churros', 'picole', 'balaPicante', 'gengibre', 'camafeu', 'confete', 'chiclete', 'balaDeCoco', 'trufa', 'cupcakeOuro'],
+  arco: ['pipoqueira', 'estrela', 'pudim'],
+  explosao: ['brigadeiro', 'bombom', 'casadinho'],
+};
 export const ANTS: Record<AntKind, AntDef> = {
   operaria: { id: 'operaria', name: 'Formiga Operária', hp: 7, speed: 0.3, desc: 'Anda, junta com as amigas e leva embora o que achar pela frente.', counter: 'Derrube as carregadoras e o doce cai e volta para casa.' },
   tampinha: { id: 'tampinha', name: 'Formiga Tampinha', hp: 7, cap: 12, speed: 0.28, desc: 'Usa uma tampinha de garrafa de capacete. Aguenta bem mais.', counter: 'Quando a tampinha voa, ela fica igual a uma operária. O Brigadeiro tira a tampinha de uma vez.' },
@@ -613,7 +619,7 @@ export const ANTS: Record<AntKind, AntDef> = {
   aranha: { id: 'aranha', name: 'Dona Aranha', hp: 200, speed: 0.12, boss: true, desc: 'A tecelã do bosque. Tece teias que seguram os tiros, solta aranhinhas e, ferida, sobe pelo fio e apaga a lua.', counter: 'A Bala Estrela passa por cima das teias. Mantenha velas acesas: quando a lua some, só elas iluminam.' },
   patinadora: { id: 'patinadora', name: 'Formiga-Patinadora', hp: 8, speed: 0.48, desc: 'De patins e cachecol: desliza trocando de faixa a cada pouco, fugindo dos tiros.', counter: 'Desliza antes da pipoca cair: tenha atiradores retos em várias faixas. A Casquinha e o Suspiro a seguram.', resist: { arco: 0.15 } },
   pulga: { id: 'pulga', name: 'Pulga-da-Neve', hp: 4, speed: 0.22, desc: 'Pequenininha e saltitante: de tempos em tempos dá um pulo enorme para a frente.', counter: 'Pula antes da pipoca cair. Atiradores retos bem perto do bolo pegam a pulga.', resist: { arco: 0.15 } },
-  ieti: { id: 'ieti', name: 'Formiga-Iéti', hp: 34, speed: 0.19, desc: 'Peluda, enorme e fortíssima: carrega sozinha qualquer doce que não seja muito pesado.', counter: 'O pelo grosso amortece o granulado. O Picolé a congela, a Casquinha derruba bolas na cabeça e explosões ajudam.', resist: { reto: 0.3, explosao: 1.4 } },
+  ieti: { id: 'ieti', name: 'Formiga-Iéti', hp: 34, speed: 0.19, desc: 'Peluda, enorme e fortíssima: carrega sozinha qualquer doce que não seja muito pesado.', counter: 'O pelo grosso amortece os tiros retos (o Picolé machuca pouco, mas ainda congela ela). A Casquinha derruba bolas na cabeça dela e as explosões acabam com ela.', resist: { reto: 0.3, explosao: 1.4 } },
   barao: { id: 'barao', name: 'Barão Gélido', hp: 180, speed: 0.15, boss: true, desc: 'Um louva-a-deus elegante de cartola e patins, com lâminas de gelo. Patina trocando de faixa e congela os doces com um sopro.', counter: 'Chocolate Quente protege do sopro gelado. Brigadeiro derruba o Barão; o Sol de Verão derrete a pose dele.' },
   brasinha: { id: 'brasinha', name: 'Formiga-Brasa', hp: 9, speed: 0.36, desc: 'Brilha como carvão em brasa. Quando cai, solta faíscas que grudam caramelo nos doces em volta.', counter: 'Derrube-a longe dos seus doces, ou proteja-os com o Guarda-Chuva.' },
   tatu: { id: 'tatu', name: 'Tatu-Bola', hp: 18, speed: 0.25, desc: 'Vem rolando enrolado como uma bolinha dura: os tiros quase não machucam. Bate no primeiro doce, deixa ele tonto e se desenrola.', counter: 'Enrolado, nem tiro nem pipoca machucam. Doces baratos na frente fazem ele se desenrolar; Brigadeiro e explosões acabam com ele.', resist: { arco: 0.15, explosao: 1.6 } },

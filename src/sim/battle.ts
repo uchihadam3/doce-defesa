@@ -2629,7 +2629,7 @@ export class Battle {
           sh.hit.add(a.id);
           this.stats.discs++;
           this.events.push({ e: 'shotHit', shot: sh, a });
-          this.damage(a, sh.dmg);
+          this.damage(a, sh.dmg, false, 'reto', this.wedShot(sh));
           if (sh.slow) a.slow = Math.max(a.slow, 2.5);
         }
         continue;

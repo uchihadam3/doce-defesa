@@ -68,7 +68,7 @@ async function boot() {
     const { audio } = await import('./audio');
     await audio.unlock();
     const { renderThumbs } = await import('./view/thumbs');
-    await renderThumbs(['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'casadinho', 'brigPacoca', 'operaria', 'tampinha', 'mineira', 'sargento', 'batedora', 'sauva', 'soldado', 'grilo', 'lagarta', 'rosquinha', 'churros', 'doceDeLeite', 'bombom', 'vespa', 'correicao', 'besouro', 'besourao', 'vela', 'estrela', 'pirulito', 'suspiro', 'sombra', 'mariposa', 'aranhinha', 'aranha', 'cupcakeOuro', 'algodaoArcoIris', 'boloDeRolo', 'estrelaCadente']);
+    await renderThumbs([...new Set([...CARD_ORDER, ...Object.keys(ANTS)])] as never[]);
     if (p.has('play')) { const id = p.get('play') || '1-1'; const ld = p.get('load')?.split(',') as never[] | undefined; app.play(id, ld ?? LEVEL_BY_ID.get(id)!.cards.filter((c) => s.unlocked.includes(c)).slice(0, 8)); }
     else if (p.has('card')) { app.map(); void app.levelCard(p.get('card')!); }
     else if (p.has('extras')) { app.map(); app.extras(p.get('extras') || undefined); }

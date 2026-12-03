@@ -74,7 +74,8 @@ export class App {
   async boot(skipIntro = false) {
     await this.screens.gate();
     await audio.unlock();
-    renderThumbs([...CARD_ORDER, 'casadinho', 'brigPacoca', 'operaria', 'tampinha', 'mineira', 'sargento', 'batedora', 'sauva', 'soldado', 'grilo', 'lagarta', 'churrosChoc', 'pipocaCaramelada', 'bemCasado', 'vespa', 'correicao', 'besouro', 'besourao', 'vela', 'estrela', 'pirulito', 'suspiro', 'cupcakeVela', 'tortaLimao', 'algodaoEstrela', 'sombra', 'mariposa', 'aranhinha', 'aranha', 'cupcakeOuro', 'algodaoArcoIris', 'boloDeRolo', 'estrelaCadente']).catch(() => {});
+    // as miniaturas de TODOS os doces e bichos (primeiro as receitas, depois o resto, sem travar a abertura)
+    renderThumbs([...new Set([...CARD_ORDER, ...(Object.keys(SWEETS) as SweetId[]), ...(Object.keys(ANTS) as never[])])]).catch(() => {});
     if (!skipIntro) {
       await this.screens.studio();
       this.showBackdrop();
