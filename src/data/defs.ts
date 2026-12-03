@@ -482,7 +482,7 @@ export const STATS = {
   paoDeMel: { lift: 1.0 },
   brigadeiro: { trigger: 1.5, speed: 3.6, hitDmg: 14, hits: 4, boomDmg: 12, boomR: 1.25, bossDmg: 45 },
   beijinho: { dmg: 0.6, rate: 1.9, slow: 0.45, slowTime: 2.6, shotSpeed: 4.4 },
-  casadinho: { rate: 3.6, range: 2.7, dmg: 5, slowTime: 3.5 },
+  casadinho: { rate: 3, range: 4, dmg: 9, slowTime: 3.5 },
   liftTime: 1.0,
   carrySpeed: 0.3,
   skyEvery: 8.5,
@@ -494,7 +494,7 @@ export const STATS = {
   pipoqueira: { rate: 3.2, dmg: 2.2, splash: 0.35, flight: 0.75 }, // splash: fração do dano que respinga nas faixas do lado
   jujuba: { cd: 3.2, push: 2.2 },
   pacoca: { dmg: 5, stun: 2.2, rebuild: 11 },
-  brigPacoca: { trail: 5, stun: 1.6 },
+  brigPacoca: { trail: 10, stun: 2.4 },
   spatula: 16,
   churros: { rate: 3.5, dmg: 3, speed: 4.2 },
   doceDeLeite: { len: 2, slow: 0.62, tick: 0.9 },

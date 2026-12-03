@@ -227,10 +227,23 @@ export class BattleView {
         case 'casBlast': {
           this.sweets.get(ev.s.id)?.onAttack();
           const p = this.wpos(ev.s.x, ev.s.z, 0.1);
-          fx.ring(p, 0x6a3a1e, 3.0, 0.6, 0.7); fx.choc(p.clone().add(new V3(0, 0.35, 0)), 14); this.sfx('casadinho_blast', ev.s.x); this.stage.kick(0.3);
+          // explosão de chocolate bem visível: pega a faixa dele e as duas do lado, até 4 casas para a frente
+          fx.ring(p, 0x6a3a1e, 4.2, 0.7, 0.85); fx.ring(p.clone().setY(0.15), 0xffc070, 2.2, 0.35, 0.7);
+          fx.choc(p.clone().add(new V3(0, 0.4, 0)), 40);
+          for (let k = 1; k <= 4; k++) { const q = this.wpos(ev.s.x + k, ev.s.z, 0.3); fx.choc(q, 8); fx.puff(q, 0x6a3a1e, 2, 0.45); for (const dz of [-1, 1]) fx.choc(this.wpos(ev.s.x + k, ev.s.z + dz, 0.3), 4); }
+          fx.puff(p.clone().add(new V3(0, 0.4, 0)), 0x8a5a3a, 6, 0.8);
+          fx.sparkle(p.clone().add(new V3(0, 0.8, 0)), new THREE.Color(3, 2, 1.2), 10, 0.6);
+          this.sfx('casadinho_blast', ev.s.x); this.stage.kick(0.55);
           break;
         }
-        case 'casSnow': { const p = this.wpos(ev.s.x, ev.s.z, 0.1); fx.ring(p, 0xffffff, 3.4, 0.8, 0.5); fx.coco(p.clone().add(new V3(0, 0.5, 0)), 26); break; }
+        case 'casSnow': {
+          // depois do chocolate, neva coco: quem estiver perto fica lento
+          const p = this.wpos(ev.s.x, ev.s.z, 0.1);
+          fx.ring(p, 0xffffff, 4.4, 0.9, 0.7);
+          for (let k = 0; k <= 4; k++) for (const dz of [-1, 0, 1]) fx.coco(this.wpos(ev.s.x + k, ev.s.z + dz, 1.4), dz ? 6 : 12);
+          fx.puff(p.clone().add(new V3(0.8, 0.6, 0)), 0xffffff, 8, 0.7);
+          break;
+        }
         case 'dig': this.sfx('miner_dig', ev.a.x, 0.6); break;
         case 'emerge': { const p = this.wpos(ev.a.x, ev.a.z, 0.1); fx.dirt(p, 14); fx.puff(p, 0xc89a7a, 8, 0.55); this.sfx('miner_emerge', ev.a.x); break; }
         case 'power': this.powerRain(ev.row, ev.col, ev.r); break;
