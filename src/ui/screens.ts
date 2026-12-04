@@ -52,6 +52,14 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 interface BOpts { cls?: string; ic?: IconName; s?: string; attrs?: string; aria?: string }
 /** botão de bala: data-a = ação; data-s = som do clique ('' = nenhum, padrão ui_click) */
+/** preço para destrancar as dicas de um bicho no Álbum: mais caro para os bichos dos mundos finais e para os chefões */
+export function hintPrice(kind: AntKind, what: 'tip' | 'res'): number {
+  const lv = LEVELS.find((l) => l.boss === kind || l.steps.some((st) => st.spawns.some((sp) => sp.kind === kind)));
+  const w = lv?.world ?? 1;
+  const rank = w <= 8 ? w : w === 21 ? 9 : w === 51 ? 10 : 11;
+  const base = what === 'tip' ? 30 + 15 * rank : 20 + 10 * rank;
+  return Math.round((base * (ANTS[kind].boss ? 1.5 : 1)) / 5) * 5;
+}
 /** a linha "resiste a / ponto fraco" de um bicho (álbum e aviso de bicho novo) */
 function resistLine(a: { resist?: Partial<Record<Via, number>> }): string {
   const r = a.resist; if (!r) return '';
@@ -1165,7 +1173,7 @@ export class Screens {
   }
 
   // ───────────────────────────── álbum ─────────────────────────────
-  almanac(save: SaveData, h: { back(): void }): void {
+  almanac(save: SaveData, h: { back(): void; buy?(key: string, price: number): boolean }): void {
     type Tab = 'doces' | 'bichos' | 'casamentos';
     let tab: Tab = 'doces';
     let sel = 0;
@@ -1178,7 +1186,7 @@ export class Screens {
     const TABS: [Tab, string, IconName][] = [['doces', 'Doces', 'cake'], ['bichos', 'Bichos', 'ant'], ['casamentos', 'Casamentos', 'wedding']];
     const s = this.mount(
       'alm',
-      `<div class="topbar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<div class="ttl"><span class="eyebrow">Caderno da Vovó</span><h1>Álbum</h1></div></div>
+      `<div class="topbar">${RB('back', 'back', 'Voltar', 'choc', 'ui_back')}<div class="ttl"><span class="eyebrow">Caderno da Vovó</span><h1>Álbum</h1></div><span class="spacer"></span><span class="pill coins" title="Moedas">${icon('coin')}<b>${fmt(save.coins)}</b></span></div>
       <div class="tabs" role="tablist">${TABS.map(([k, l, ic]) => `<button type="button" role="tab" class="tab${k === tab ? ' on' : ''}" data-a="tab" data-k="${k}" data-s="ui_tab">${icon(ic)}<span>${l}</span></button>`).join('')}</div>
       <div class="body"><div class="grid panel"></div><div class="detail cream-card"></div></div>
       <p class="count"></p>`,
@@ -1189,6 +1197,16 @@ export class Screens {
     const count = s.querySelector('.count') as HTMLElement;
     const stat = (ic: IconName, t: string) => `<span class="stat">${icon(ic)}${t}</span>`;
     const speed = (v: number) => (v < 0.2 ? 'Bem lenta' : v < 0.5 ? 'Passo normal' : 'Muito rápida');
+    // as dicas de cada bicho ficam trancadas: quem quiser saber paga algumas moedas (cada parte separada)
+    const lockBox = (k: AntKind, what: 'tip' | 'res') => {
+      const a = ANTS[k];
+      if (what === 'res' && !a.resist) return `<div class="resist"><span class="rs">${icon('shield')}<span>Não resiste a nenhum doce em especial.</span></span></div>`;
+      const open = !!save.flags[`ver:${what}:${k}`];
+      if (open) return what === 'tip' ? `<div class="tip">${icon('bulb')}<p><b>Como vencer</b>${esc(a.counter)}</p></div>` : resistLine(a);
+      const price = hintPrice(k, what);
+      const title = what === 'tip' ? 'Como vencer' : 'Resistências e ponto fraco';
+      return `<div class="lockbox ${what}"><span class="lk">${icon('lock')}</span><p><b>${title}</b><span class="blur">${what === 'tip' ? 'Um segredo da Vovó para vencer este bicho.' : 'A que doces ele resiste e o que mais o machuca.'}</span></p>${B(what === 'tip' ? 'buyTip' : 'buyRes', `${price}`, { cls: 'sm gold', ic: 'coin', aria: `Liberar ${title} por ${price} moedas`, attrs: `data-k="${k}" data-p="${price}"` })}</div>`;
+    };
     const renderGrid = () => {
       if (tab === 'doces') {
         grid.innerHTML = CARD_ORDER.map((id, k) => `<button type="button" class="ent${knowSweet(id) ? '' : ' unk'}${k === sel ? ' on' : ''}" data-a="ent" data-k="${k}" data-s="ui_tab" style="--k:${k}">${this.th(id, '', !knowSweet(id))}<span class="nm">${knowSweet(id) ? esc(SWEETS[id].name) : '???'}</span></button>`).join('');
@@ -1232,7 +1250,7 @@ export class Screens {
         det.innerHTML = `<div class="big">${this.th(k)}</div><h2>${esc(a.name)}</h2>
           <div class="tags">${a.boss ? '<span class="tag gold">Chefão</span>' : '<span class="tag dim">Formiga</span>'}</div>
           <div class="stats">${stat('heart', `Vida ${a.hp}`)}${a.cap ? stat('shield', `Tampinha ${a.cap}`) : ''}${stat('clock', speed(a.speed))}</div>
-          <div class="txt"><p>${esc(a.desc)}</p><div class="tip">${icon('bulb')}<p><b>Como vencer</b>${esc(a.counter)}</p></div>${resistLine(a)}</div>`;
+          <div class="txt"><p>${esc(a.desc)}</p>${lockBox(k, 'tip')}${lockBox(k, 'res')}</div>`;
       } else {
         const w = WEDS[sel];
         if (!w || !knowWed(w)) return unknown('Casamento secreto', 'Alguns doces nasceram um para o outro. Experimente juntar receitas diferentes no tabuleiro!', `<span class="th fb sil" style="width:100%;height:100%"><b>?</b></span>`);
@@ -1245,8 +1263,18 @@ export class Screens {
     };
     renderGrid();
     renderDetail();
+    const buyHint = (t: HTMLElement, what: 'tip' | 'res') => {
+      const k = t.dataset.k as AntKind, price = Number(t.dataset.p);
+      if (!h.buy || save.coins < price) { this.sfx('ui_deny'); this.bump(t); this.toast(`Faltam ${fmt(price - save.coins)} moedas. Vença fases para juntar mais!`); return; }
+      if (!h.buy(`ver:${what}:${k}`, price)) { this.sfx('ui_deny'); return; }
+      this.sfx('ui_buy');
+      (s.querySelector('.pill.coins b') as HTMLElement).textContent = fmt(save.coins);
+      renderDetail();
+    };
     this.wire(s, {
       back: () => h.back(),
+      buyTip: (t) => buyHint(t, 'tip'),
+      buyRes: (t) => buyHint(t, 'res'),
       tab: (t) => {
         const k = t.dataset.k as Tab;
         if (k === tab) return;
@@ -1413,7 +1441,7 @@ export class Screens {
       <div class="hero">${this.th(kind)}</div>
       <h2>${esc(a.name)}</h2>${stats}
       <p class="desc">${esc(a.desc)}</p>
-      <div class="tip">${icon('bulb')}<p><b>Como vencer</b>${esc(a.counter)}</p></div>${resistLine(a)}
+      <p class="albhint">${icon('book')}<span>Quer saber como vencer? Veja no <b>Álbum</b>.</span></p>
       ${B('ok', 'Entendi!', { cls: 'pink', attrs: 'data-focus' })}`,
       { sfx: 'ui_open' },
     );

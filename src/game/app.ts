@@ -344,7 +344,11 @@ export class App {
     this.screens.map(s, {
       play: (id) => this.levelCard(id),
       shop: () => this.shop(),
-      almanac: () => this.screens.almanac(s, { back: () => this.map() }),
+      almanac: () => this.screens.almanac(s, {
+        back: () => this.map(),
+        // destrancar uma dica de bicho no Álbum
+        buy: (key, price) => { if (s.flags[key] || s.coins < price) return false; s.coins -= price; s.flags[key] = true; this.persist(); return true; },
+      }),
       extras: () => this.extras(),
       hard: () => {
         s.hardOn = !s.hardOn; this.persist();
