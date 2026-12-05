@@ -37,7 +37,7 @@ export const SWEETS: Record<SweetId, SweetDef> = {
   },
   paoDeMel: {
     id: 'paoDeMel', name: 'Pão de Mel', role: 'defesa', cost: 50, bake: 20, weight: 3, card: true,
-    desc: 'Pesado e teimoso. Precisa de 3 formigas para ser levantado.',
+    desc: 'Pesado e teimoso: precisa de 3 formigas e elas demoram muito para conseguir levantar.',
     how: 'Coloque na frente: as formigas param nele.',
     tiers: ['As formigas demoram o dobro para levantá-lo', 'Precisa de 4 formigas', 'Ouro: quem carrega fica grudado e anda devagar'],
   },
@@ -484,6 +484,9 @@ export const STATS = {
   beijinho: { dmg: 0.6, rate: 1.9, slow: 0.45, slowTime: 2.6, shotSpeed: 4.4 },
   casadinho: { rate: 3, range: 4, dmg: 9, slowTime: 3.5 },
   liftTime: 1.0,
+  /** quanto cada doce demora a mais para ser levantado (1 = normal): as muralhas seguram de verdade */
+  lift: { paoDeMel: 10, wafer: 5, peDeMoleque: 6, mariaMole: 4, paoDeLo: 12, rapadura: 8, pave: 6, boloDeRolo: 6, casquinha: 2, macaron: 2,
+    bemCasado: 9, peMel: 9, waferChoc: 8, boloNoivos: 10 },
   carrySpeed: 0.3,
   skyEvery: 8.5,
   cubeLife: 9,
@@ -571,7 +574,7 @@ export const STATS = {
   garcom: { carry: 1.25 },
   escaravelho: { spin: 18, summon: 16 },
   // Modo Difícil
-  normal: { hp: 1.35, boss: 1.25, mid: 1.12, late: 1.25, secret: 1.15, w21: 1.12, per: { '2-3': 1.25, '7-2': 1.2, '2-6': 0.85, '51-6': 0.88 } as Record<string, number> }, // Mundo 2 em diante, só no modo normal (mid: mundos 5-6, late: 7-8, secret: secretos)
+  normal: { hp: 1.35, boss: 1.25, mid: 1.12, late: 1.25, secret: 1.15, w21: 1.12, per: { '2-3': 1.25, '7-2': 1.2, '2-6': 0.85, '51-6': 0.95, '4-4': 0.82, '81-3': 1.2, '4-2': 1.2, '6-2': 1.2, '51-3': 1.25, '5-6': 0.85, '21-6': 1.1 } as Record<string, number> }, // Mundo 2 em diante, só no modo normal (mid: mundos 5-6, late: 7-8, secret: secretos)
   hard: { ease: { '51-1': 0.65, '81-1': 0.7, '5-6': 0.9, '4-6': 0.8, '7-1': 0.8, '8-1': 0.7, '8-2': 0.72, '8-4': 0.72, '8-5': 0.85, '6-5': 0.88 } as Record<string, number>, hp: 1.6, boss: 1.25, speed: 1.12, more: 1.35, sugar: 0.85, coins: 1.5 },
   cupcakeOuro: { rate: 1.3, dmg: 1.3, pierce: 2 },
   algodaoArcoIris: { first: 5, every: 9, value: 50 },
@@ -592,61 +595,117 @@ export interface AntDef {
   resist?: Partial<Record<Via, number>>;
 }
 /** os tipos de ataque: tiro reto (Cupcake, Churros, Beijinho…), por cima em arco (Pipoca, Estrela, Pudim) e explosão (Brigadeiro…) */
-export type Via = 'reto' | 'arco' | 'explosao';
-export const VIA_NAME: Record<Via, string> = { reto: 'tiros retos', arco: 'pipoca e ataques por cima', explosao: 'explosões' };
+export type Via = 'granulado' | 'arco' | 'explosao' | 'frio' | 'fogo' | 'arremesso';
+export const VIA_NAME: Record<Via, string> = { granulado: 'granulado', arco: 'ataques por cima', explosao: 'explosões', frio: 'frio', fogo: 'fogo', arremesso: 'arremessos' };
 /** os doces de cada tipo de ataque (para escrever nos bichos a que doces eles resistem) */
 export const VIA_SWEETS: Record<Via, SweetId[]> = {
-  reto: ['cupcake', 'beijinho', 'churros', 'picole', 'balaPicante', 'gengibre', 'camafeu', 'confete', 'chiclete', 'balaDeCoco', 'trufa', 'cupcakeOuro'],
+  granulado: ['cupcake', 'confete', 'cupcakeOuro'],
   arco: ['pipoqueira', 'estrela', 'pudim'],
   explosao: ['brigadeiro', 'bombom', 'casadinho'],
+  frio: ['picole'],
+  fogo: ['balaPicante'],
+  arremesso: ['beijinho', 'churros', 'gengibre', 'camafeu', 'chiclete', 'balaDeCoco', 'trufa'],
 };
 export const ANTS: Record<AntKind, AntDef> = {
   operaria: { id: 'operaria', name: 'Formiga Operária', hp: 7, speed: 0.3, desc: 'Anda, junta com as amigas e leva embora o que achar pela frente.', counter: 'Derrube as carregadoras e o doce cai e volta para casa.' },
   tampinha: { id: 'tampinha', name: 'Formiga Tampinha', hp: 7, cap: 12, speed: 0.28, desc: 'Usa uma tampinha de garrafa de capacete. Aguenta bem mais.', counter: 'Quando a tampinha voa, ela fica igual a uma operária. O Brigadeiro tira a tampinha de uma vez.' },
   mineira: { id: 'mineira', name: 'Formiga Mineira', hp: 8, speed: 0.95, desc: 'Cava um túnel por baixo de tudo e sai bem na frente do bolo para roubar uma fatia.', counter: 'Ela volta pela faixa carregando a fatia: tenha atiradores na faixa para pegá-la de volta.' },
   sargento: { id: 'sargento', name: 'Sargento Colherada', hp: 260, speed: 0.13, boss: true, desc: 'Formiga soldado gigante com uma colher de escudo. Bate a colher na mesa e deixa os doces tontos.', counter: 'A colher segura os tiros de frente. Quando ele levanta a colher para bater, é a hora de acertar! Brigadeiro derruba ele por um tempo.' },
-  batedora: { id: 'batedora', name: 'Formiga Batedora', hp: 5, speed: 0.62, desc: 'Corre na frente e deixa um cheirinho na faixa: as formigas que vêm atrás andam mais rápido.', counter: 'Rápida demais para a pipoca: derrube-a cedo com tiros retos. A Bala de Limão apaga a trilha de cheiro.', resist: { arco: 0.2 } },
+  batedora: { id: 'batedora', name: 'Formiga Batedora', hp: 5, speed: 0.62, desc: 'Corre na frente e deixa um cheirinho na faixa: as formigas que vêm atrás andam mais rápido.', counter: 'Rápida demais para a pipoca: derrube-a cedo com tiros retos. A Bala de Limão apaga a trilha de cheiro.' },
   sauva: { id: 'sauva', name: 'Saúva', hp: 8, cap: 14, speed: 0.27, desc: 'Carrega uma folha enorme na frente, que segura os tiros retos.', counter: 'A pipoca da Pipoqueira cai por cima da folha. O Brigadeiro arranca a folha de uma vez.' },
-  soldado: { id: 'soldado', name: 'Formiga Soldado', hp: 16, speed: 0.25, desc: 'Fortona: em vez de carregar, empurra o doce da frente uma casa para trás.', counter: 'Capacete duro: a pipoca quica. Brigadeiro e explosões derrubam. Deixe espaço ocupado atrás dos doces para ela não empurrar.', resist: { arco: 0.25, explosao: 1.5 } },
+  soldado: { id: 'soldado', name: 'Formiga Soldado', hp: 16, speed: 0.25, desc: 'Fortona: em vez de carregar, empurra o doce da frente uma casa para trás.', counter: 'Capacete duro: a pipoca quica. Brigadeiro e explosões derrubam. Deixe espaço ocupado atrás dos doces para ela não empurrar.' },
   grilo: { id: 'grilo', name: 'Grilo', hp: 6, speed: 0.42, desc: 'Pula por cima do primeiro doce que encontra.', counter: 'Tenha atiradores mais atrás ou uma Paçoca esperando onde ele cai.' },
-  vespa: { id: 'vespa', name: 'Vespa', hp: 6, speed: 0.55, desc: 'Voa por cima de todos os doces, vai direto no bolo e leva uma fatia voando.', counter: 'Tiros baixos passam por baixo dela. O Churros acerta em cheio; a pipoca é lenta e só pega de raspão.', resist: { arco: 0.15 } },
+  vespa: { id: 'vespa', name: 'Vespa', hp: 6, speed: 0.55, desc: 'Voa por cima de todos os doces, vai direto no bolo e leva uma fatia voando.', counter: 'Tiros baixos passam por baixo dela. O Churros acerta em cheio; a pipoca é lenta e só pega de raspão.' },
   correicao: { id: 'correicao', name: 'Formiga-de-Correição', hp: 3, speed: 0.5, desc: 'Vêm em enxame de formiguinhas. Juntas carregam rápido: cada uma vale meia formiga.', counter: 'Ataques em área (Pipoqueira, Brigadeiro, Casadinho, poderes) limpam o enxame.' },
   besouro: { id: 'besouro', name: 'Besouro Rola-Bola', hp: 14, cap: 22, speed: 0.22, desc: 'Empurra uma bola de açúcar gigante que derruba os doces da frente como pinos de boliche.', counter: 'Quebre a bola antes que ela chegue (a pipoca cai por cima e acerta o besouro). Doces pesados seguram a bola.' },
   besourao: { id: 'besourao', name: 'Capitão Besourão', hp: 145, speed: 0.14, boss: true, desc: 'Navega na calda num barco de biscoito, atirando balas de açúcar nos seus doces. Quando o barco afunda, vem a pé.', counter: 'A casca segura tiro reto enquanto ele navega: use pipoca, churros e Brigadeiro. Sem o barco ele fica mais rápido, mas sem proteção.' },
   sombra: { id: 'sombra', name: 'Formiga-Sombra', hp: 8, speed: 0.55, desc: 'Escura como a noite: no escuro corre muito. Na luz fica assustada e anda devagarinho.', counter: 'Ilumine a faixa com Velas: com luz ela quase para.' },
-  mariposa: { id: 'mariposa', name: 'Mariposa', hp: 5, speed: 0.5, desc: 'Não resiste a uma luz: voa até a vela mais próxima e apaga com as asas. Sem velas, vai no bolo.', counter: 'Ela voa e desvia da pipoca: use Churros e Bala Estrela. Proteja as velas com atiradores na faixa.', resist: { arco: 0.15 } },
+  mariposa: { id: 'mariposa', name: 'Mariposa', hp: 5, speed: 0.5, desc: 'Não resiste a uma luz: voa até a vela mais próxima e apaga com as asas. Sem velas, vai no bolo.', counter: 'Ela voa e desvia da pipoca: use Churros e Bala Estrela. Proteja as velas com atiradores na faixa.' },
   aranhinha: { id: 'aranhinha', name: 'Aranhinha', hp: 6, speed: 0.3, desc: 'Desce do céu num fio de teia em cima de um doce e o enrola: o doce fica parado um tempinho.', counter: 'Enquanto ela está pendurada, os atiradores da faixa podem acertá-la (se tiver luz!).' },
   aranha: { id: 'aranha', name: 'Dona Aranha', hp: 200, speed: 0.12, boss: true, desc: 'A tecelã do bosque. Tece teias que seguram os tiros, solta aranhinhas e, ferida, sobe pelo fio e apaga a lua.', counter: 'A Bala Estrela passa por cima das teias. Mantenha velas acesas: quando a lua some, só elas iluminam.' },
-  patinadora: { id: 'patinadora', name: 'Formiga-Patinadora', hp: 8, speed: 0.48, desc: 'De patins e cachecol: desliza trocando de faixa a cada pouco, fugindo dos tiros.', counter: 'Desliza antes da pipoca cair: tenha atiradores retos em várias faixas. A Casquinha e o Suspiro a seguram.', resist: { arco: 0.15 } },
-  pulga: { id: 'pulga', name: 'Pulga-da-Neve', hp: 4, speed: 0.22, desc: 'Pequenininha e saltitante: de tempos em tempos dá um pulo enorme para a frente.', counter: 'Pula antes da pipoca cair. Atiradores retos bem perto do bolo pegam a pulga.', resist: { arco: 0.15 } },
-  ieti: { id: 'ieti', name: 'Formiga-Iéti', hp: 34, speed: 0.19, desc: 'Peluda, enorme e fortíssima: carrega sozinha qualquer doce que não seja muito pesado.', counter: 'O pelo grosso amortece os tiros retos (o Picolé machuca pouco, mas ainda congela ela). A Casquinha derruba bolas na cabeça dela e as explosões acabam com ela.', resist: { reto: 0.3, explosao: 1.4 } },
+  patinadora: { id: 'patinadora', name: 'Formiga-Patinadora', hp: 8, speed: 0.48, desc: 'De patins e cachecol: desliza trocando de faixa a cada pouco, fugindo dos tiros.', counter: 'Desliza antes da pipoca cair: tenha atiradores retos em várias faixas. A Casquinha e o Suspiro a seguram.' },
+  pulga: { id: 'pulga', name: 'Pulga-da-Neve', hp: 4, speed: 0.22, desc: 'Pequenininha e saltitante: de tempos em tempos dá um pulo enorme para a frente.', counter: 'Pula antes da pipoca cair. Atiradores retos bem perto do bolo pegam a pulga.' },
+  ieti: { id: 'ieti', name: 'Formiga-Iéti', hp: 34, speed: 0.19, desc: 'Peluda, enorme e fortíssima: carrega sozinha qualquer doce que não seja muito pesado.', counter: 'O pelo grosso amortece os tiros retos (o Picolé machuca pouco, mas ainda congela ela). A Casquinha derruba bolas na cabeça dela e as explosões acabam com ela.' },
   barao: { id: 'barao', name: 'Barão Gélido', hp: 180, speed: 0.15, boss: true, desc: 'Um louva-a-deus elegante de cartola e patins, com lâminas de gelo. Patina trocando de faixa e congela os doces com um sopro.', counter: 'Chocolate Quente protege do sopro gelado. Brigadeiro derruba o Barão; o Sol de Verão derrete a pose dele.' },
   brasinha: { id: 'brasinha', name: 'Formiga-Brasa', hp: 9, speed: 0.36, desc: 'Brilha como carvão em brasa. Quando cai, solta faíscas que grudam caramelo nos doces em volta.', counter: 'Derrube-a longe dos seus doces, ou proteja-os com o Guarda-Chuva.' },
-  tatu: { id: 'tatu', name: 'Tatu-Bola', hp: 18, speed: 0.25, desc: 'Vem rolando enrolado como uma bolinha dura: os tiros quase não machucam. Bate no primeiro doce, deixa ele tonto e se desenrola.', counter: 'Enrolado, nem tiro nem pipoca machucam. Doces baratos na frente fazem ele se desenrolar; Brigadeiro e explosões acabam com ele.', resist: { arco: 0.15, explosao: 1.6 } },
+  tatu: { id: 'tatu', name: 'Tatu-Bola', hp: 18, speed: 0.25, desc: 'Vem rolando enrolado como uma bolinha dura: os tiros quase não machucam. Bate no primeiro doce, deixa ele tonto e se desenrola.', counter: 'Enrolado, nem tiro nem pipoca machucam. Doces baratos na frente fazem ele se desenrolar; Brigadeiro e explosões acabam com ele.' },
   cupim: { id: 'cupim', name: 'Cupim', hp: 6, speed: 0.26, desc: 'Não carrega nada: come! Para na frente do doce e vai roendo até sumir com ele.', counter: 'Derrube-o rápido. O Pé de Moleque é duro de roer.' },
   escorpiao: { id: 'escorpiao', name: 'General Escorpião', hp: 195, speed: 0.13, boss: true, desc: 'O general do vulcão, de quepe e medalhas. Ferroa os doces com a cauda de caramelo e chama erupções.', counter: 'Guarda-Chuvas seguram as erupções. Brigadeiro derruba o General; a Chuva de Groselha esfria tudo.' },
-  joaninha: { id: 'joaninha', name: 'Joaninha', hp: 8, speed: 0.34, desc: 'Abre as asinhas e voa por cima do doce da frente, de tempos em tempos.', counter: 'O casco segura os tiros retos. A pipoca cai nas asas quando ela abre! Atiradores mais atrás e o Macaron pegam ela quando pousa.', resist: { reto: 0.25, arco: 1.5 } },
+  joaninha: { id: 'joaninha', name: 'Joaninha', hp: 8, speed: 0.34, desc: 'Abre as asinhas e voa por cima do doce da frente, de tempos em tempos.', counter: 'O casco segura os tiros retos. A pipoca cai nas asas quando ela abre! Atiradores mais atrás e o Macaron pegam ela quando pousa.' },
   caracol: { id: 'caracol', name: 'Caracol', hp: 24, speed: 0.17, desc: 'Devagar e sempre: quando leva um tiro, se esconde na concha e os tiros quase não machucam.', counter: 'Espere ele sair da concha. Explosões, o Brigadeiro e o Trem não ligam para a concha.' },
   pedreira: { id: 'pedreira', name: 'Formiga-Pedreira', hp: 12, speed: 0.28, desc: 'De capacete e colher de pedreiro: levanta um muro de biscoito na faixa que segura os tiros.', counter: 'O disco do Gengibre e a pipoca passam por cima do muro. Derrube-a antes que construa.' },
   centopeia: { id: 'centopeia', name: 'Madame Centopeia', hp: 205, speed: 0.135, boss: true, desc: 'A dona da vila, de chapéu de flores e cem tênis. Pisa forte, deixa os doces tontos e corre de faixa em faixa.', counter: 'Muralhas pesadas seguram a Madame. Brigadeiro derruba ela; o Trem de Biscoito atropela tudo na faixa.' },
   guarda: { id: 'guarda', name: 'Formiga-Guarda', hp: 9, cap: 9, speed: 0.22, desc: 'Da guarda real: escudo de casca de noz na frente e lança de palito. O escudo segura os tiros retos.', counter: 'Explosões, a pipoca e o espirro do Camafeu passam pelo escudo. O Brigadeiro derruba o escudo.' },
   cavadora: { id: 'cavadora', name: 'Formiga-Cavadora', hp: 8, speed: 0.3, desc: 'Quando chega num doce, cava por baixo dele e sai do outro lado.', counter: 'Tenha atiradores atrás dos seus doces da frente. O Olho de Sogra paralisa quem sai do buraco.' },
-  alada: { id: 'alada', name: 'Formiga Alada', hp: 7, speed: 0.48, desc: 'Da família real: voa por cima dos doces da frente e pousa no meio do tabuleiro.', counter: 'No ar, o Churros pega em cheio (a pipoca só de raspão); depois que pousa, é uma formiga comum.', resist: { arco: 0.15 } },
-  robo: { id: 'robo', name: 'Formiga de Corda', hp: 11, speed: 0.42, desc: 'Uma formiga de lata com chave nas costas: dispara correndo, para, dá corda e dispara de novo.', counter: 'O granulado tilinta na lata. Explosões e pipoca funcionam melhor; o Chiclete de Bola prende ela parada.', resist: { reto: 0.25, explosao: 1.5 } },
+  alada: { id: 'alada', name: 'Formiga Alada', hp: 7, speed: 0.48, desc: 'Da família real: voa por cima dos doces da frente e pousa no meio do tabuleiro.', counter: 'No ar, o Churros pega em cheio (a pipoca só de raspão); depois que pousa, é uma formiga comum.' },
+  robo: { id: 'robo', name: 'Formiga de Corda', hp: 11, speed: 0.42, desc: 'Uma formiga de lata com chave nas costas: dispara correndo, para, dá corda e dispara de novo.', counter: 'O granulado tilinta na lata. Explosões e pipoca funcionam melhor; o Chiclete de Bola prende ela parada.' },
   chicleteira: { id: 'chicleteira', name: 'Formiga Chicleteira', hp: 9, speed: 0.24, desc: 'Masca chiclete sem parar e cospe uma bola grudenta no doce da frente: ele fica colado, sem fazer nada.', counter: 'Derrube antes que chegue perto. O Pudim acerta por cima de tudo.' },
-  empilhadeira: { id: 'empilhadeira', name: 'Formiga Empilhadeira', hp: 15, speed: 0.2, desc: 'Tem um garfo de empilhadeira: levanta sozinha qualquer doce, até os mais pesados.', counter: 'De metal: tiros retos tilintam. A Maria-Mole dá um BOING nela; explosões e pipoca machucam mais.', resist: { reto: 0.25, explosao: 1.4 } },
+  empilhadeira: { id: 'empilhadeira', name: 'Formiga Empilhadeira', hp: 15, speed: 0.2, desc: 'Tem um garfo de empilhadeira: levanta sozinha qualquer doce, até os mais pesados.', counter: 'De metal: tiros retos tilintam. A Maria-Mole dá um BOING nela; explosões e pipoca machucam mais.' },
   gafanhoto: { id: 'gafanhoto', name: 'Doutor Gafanhoto', hp: 560, speed: 0.12, boss: true, desc: 'O dono da fábrica, de jaleco e óculos de proteção. Pula de faixa em faixa e puxa a alavanca que acelera todas as esteiras.', counter: 'Espalhe defesas por todas as faixas. Chiclete de Bola segura um pouco; Brigadeiro derruba o Doutor.' },
-  morcego: { id: 'morcego', name: 'Morcego de Caramelo', hp: 6, speed: 0.3, desc: 'Voa pela caverna e dá gritinhos tão agudos que os doces perto ficam tontos.', counter: 'Só tiros que alcançam o alto pegam ele: Churros, Pudim e Bala Estrela (a pipoca só de raspão).', resist: { arco: 0.15 } },
-  rinoceronte: { id: 'rinoceronte', name: 'Besouro-Rinoceronte', hp: 16, cap: 8, speed: 0.2, desc: 'Tem um chifrão na testa: dá uma chifrada que joga o doce da frente duas casas para trás.', counter: 'A casca segura a pipoca. Doces pesados (Rapadura, Pão de Ló) quebram o chifre dele.', resist: { arco: 0.2, explosao: 1.4 } },
+  morcego: { id: 'morcego', name: 'Morcego de Caramelo', hp: 6, speed: 0.3, desc: 'Voa pela caverna e dá gritinhos tão agudos que os doces perto ficam tontos.', counter: 'Só tiros que alcançam o alto pegam ele: Churros, Pudim e Bala Estrela (a pipoca só de raspão).' },
+  rinoceronte: { id: 'rinoceronte', name: 'Besouro-Rinoceronte', hp: 16, cap: 8, speed: 0.2, desc: 'Tem um chifrão na testa: dá uma chifrada que joga o doce da frente duas casas para trás.', counter: 'A casca segura a pipoca. Doces pesados (Rapadura, Pão de Ló) quebram o chifre dele.' },
   minhoca: { id: 'minhoca', name: 'Minhoca Cavoucadora', hp: 9, speed: 0.6, desc: 'Vem por baixo da terra e brota no meio do tabuleiro, onde ninguém espera.', counter: 'Tenha atiradores olhando para o meio, não só para a frente.' },
   toupeira: { id: 'toupeira', name: 'Dona Toupeira', hp: 780, speed: 0.11, boss: true, desc: 'A dona da caverna, de óculos fundo de garrafa e capacete com lanterna. Cava por baixo, sai em outra faixa e faz o teto desmoronar.', counter: 'Rapadura aguenta os desmoronamentos. Brigadeiro derruba a Dona Toupeira.' },
-  garcom: { id: 'garcom', name: 'Formiga-Garçom', hp: 11, speed: 0.27, desc: 'De gravatinha e bandeja: vale por uma formiga e meia na hora de levantar e sai servindo, rapidinho.', counter: 'A bandeja na cabeça segura a pipoca! Use tiros retos. Doces pesados (Pavê, Rapadura) ela não consegue servir.', resist: { arco: 0.1 } },
-  mosca: { id: 'mosca', name: 'Mosca Varejeira', hp: 6, speed: 0.36, desc: 'Voa zunindo e pousa nos torrões de açúcar que ninguém pegou: come tudo!', counter: 'Pegue os torrões rápido. No ar, desvia da pipoca: o Churros pega melhor.', resist: { arco: 0.15 } },
-  barata: { id: 'barata', name: 'Barata Cozinheira', hp: 10, cap: 8, speed: 0.5, desc: 'De touca de cozinheiro e casca dura. Corre muito!', counter: 'A casca segura a pipoca e os primeiros tiros. Explosões, Manjar e Chiclete seguram ela.', resist: { arco: 0.15, explosao: 1.5 } },
+  garcom: { id: 'garcom', name: 'Formiga-Garçom', hp: 11, speed: 0.27, desc: 'De gravatinha e bandeja: vale por uma formiga e meia na hora de levantar e sai servindo, rapidinho.', counter: 'A bandeja na cabeça segura a pipoca! Use tiros retos. Doces pesados (Pavê, Rapadura) ela não consegue servir.' },
+  mosca: { id: 'mosca', name: 'Mosca Varejeira', hp: 6, speed: 0.36, desc: 'Voa zunindo e pousa nos torrões de açúcar que ninguém pegou: come tudo!', counter: 'Pegue os torrões rápido. No ar, desvia da pipoca: o Churros pega melhor.' },
+  barata: { id: 'barata', name: 'Barata Cozinheira', hp: 10, cap: 8, speed: 0.5, desc: 'De touca de cozinheiro e casca dura. Corre muito!', counter: 'A casca segura a pipoca e os primeiros tiros. Explosões, Manjar e Chiclete seguram ela.' },
   escaravelho: { id: 'escaravelho', name: 'Rei Escaravelho', hp: 470, speed: 0.085, boss: true, desc: 'O dono do Banquete Proibido: dourado, de coroa e capa, gira a mesa quando quer e chama os garçons.', counter: 'Espalhe defesas por todas as faixas: a mesa gira! Brigadeiro derruba o Rei.' },
   rainha: { id: 'rainha', name: 'Rainha Formiga', hp: 320, speed: 0.11, boss: true, desc: 'A dona do formigueiro, de coroa e manto. Chama a guarda real, dá ordens que apressam as formigas e foge pelos túneis.', counter: 'Use tudo o que aprendeu! Brigadeiro derruba a Rainha; a Chuva de Arroz empurra a corte para trás.' },
   lagarta: { id: 'lagarta', name: 'Dona Lagarta', hp: 250, speed: 0.12, boss: true, desc: 'Gulosa e enfeitiçada: come os doces da faixa, vira casulo e sai como Borboleta-Rainha.', counter: 'Enquanto rasteja, segure-a com muralhas e Brigadeiros. Como borboleta, ela voa trocando de faixa: espalhe atiradores e Pipoqueiras.' },
 };
+
+/**
+ * Resistências e pontos fracos: cada bicho resiste a um tipo de ataque e é fraco contra outro, combinando com
+ * o jeito dele. Assim cada fase pede uma mistura diferente de doces. (R = resiste, F = ponto fraco)
+ */
+const R = 0.35, F = 1.5, RB = 0.6, FB = 1.3;
+const RESIST: Partial<Record<AntKind, [Partial<Record<Via, number>>, string]>> = {
+  tampinha: [{ arremesso: R, explosao: F }, 'A tampinha rebate o que é arremessado. O Brigadeiro e as explosões tiram a tampinha de uma vez; sem ela, vira uma operária.'],
+  mineira: [{ explosao: R, granulado: F }, 'Debaixo da terra as explosões quase não a pegam. Quando ela volta pela faixa com a fatia, o granulado derruba fácil.'],
+  batedora: [{ arco: R, granulado: F }, 'Rápida demais para o que cai por cima. Derrube-a cedo com granulado; a Bala de Limão apaga a trilha de cheiro.'],
+  sauva: [{ granulado: R, arco: F }, 'A folha segura o granulado. O que cai por cima passa pela folha; o Brigadeiro arranca a folha de uma vez.'],
+  soldado: [{ arco: R, explosao: F }, 'Capacete duro: o que cai por cima quica. Explosões derrubam. Deixe espaço ocupado atrás dos doces para ela não empurrar.'],
+  grilo: [{ arremesso: R, granulado: F }, 'Pula por cima do que é arremessado. O granulado pega ele no chão; uma Paçoca espera onde ele cai.'],
+  vespa: [{ arco: R, arremesso: F }, 'Voa alto e desvia do que cai por cima. O Churros acerta em cheio no ar.'],
+  correicao: [{ arremesso: R, explosao: F }, 'São muitas e pequenas: arremesso pega uma só. Explosões e poderes limpam o enxame.'],
+  besouro: [{ granulado: R, explosao: F }, 'A bola segura o granulado. Explosões quebram a bola; doces pesados seguram ela.'],
+  sombra: [{ granulado: R, fogo: F }, 'No escuro o granulado erra. Luz atrapalha ela: Velas e o fogo da Bala Picante.'],
+  mariposa: [{ arremesso: R, arco: F }, 'Voa desviando do que é arremessado. A Bala Estrela e a pipoca pegam ela de cima. Proteja as velas!'],
+  aranhinha: [{ arco: R, granulado: F }, 'Balança no fio e escapa do que cai por cima. Pendurada, o granulado da faixa acerta (se tiver luz!).'],
+  patinadora: [{ arremesso: R, granulado: F }, 'Desliza e escapa do que é arremessado. O granulado, rapidinho, pega ela; a Casquinha e o Suspiro a seguram.'],
+  pulga: [{ arco: R, frio: F }, 'Pula antes do que cai por cima chegar. O Picolé congela ela no meio do pulo.'],
+  ieti: [{ frio: R, granulado: 0.5, fogo: F }, 'O pelo grosso aguenta o frio e o granulado. O fogo da Bala Picante queima o pelo; a Casquinha derruba bolas na cabeça dela.'],
+  brasinha: [{ fogo: R, frio: F }, 'É feita de brasa: fogo não machuca. O Picolé apaga ela. Derrube-a longe dos seus doces ou use o Guarda-Chuva.'],
+  tatu: [{ granulado: R, arremesso: 0.5, explosao: F }, 'Enrolado, granulado e arremessos quicam. Doces baratos na frente fazem ele se desenrolar; explosões acabam com ele.'],
+  cupim: [{ arremesso: R, fogo: F }, 'Come biscoito e coco: arremessos quase não machucam. O fogo da Bala Picante espanta; o Pé de Moleque é duro de roer.'],
+  joaninha: [{ granulado: R, arco: F }, 'O casco segura o granulado. Quando ela abre as asas, o que cai por cima acerta em cheio!'],
+  caracol: [{ arremesso: R, frio: F }, 'A concha segura arremessos. O frio deixa ele lerdo e sem defesa; explosões não ligam para a concha.'],
+  pedreira: [{ arco: R, explosao: F }, 'Capacete de obra: o que cai por cima quica. Explosões derrubam ela e o muro. Derrube-a antes que construa.'],
+  guarda: [{ granulado: R, fogo: F }, 'O escudo de casca de noz segura o granulado. O fogo queima o escudo; o Brigadeiro derruba ele de uma vez.'],
+  cavadora: [{ explosao: R, arremesso: F }, 'Debaixo da terra as explosões não pegam. Quando sai do buraco, arremessos acertam; o Olho de Sogra paralisa.'],
+  alada: [{ arremesso: R, arco: F }, 'No ar desvia do que é arremessado. O que cai por cima pega ela; depois que pousa é uma formiga comum.'],
+  robo: [{ granulado: R, explosao: F }, 'O granulado tilinta na lata. Explosões desmontam a corda; o Chiclete de Bola prende ela parada.'],
+  chicleteira: [{ arremesso: R, frio: F }, 'O chiclete gruda no que é arremessado. O frio endurece o chiclete: use o Picolé. O Pudim acerta por cima.'],
+  empilhadeira: [{ arremesso: R, fogo: F }, 'O garfo de metal rebate arremessos. O fogo esquenta a lataria; a Maria-Mole dá um BOING nela.'],
+  morcego: [{ arco: R, arremesso: F }, 'Voa em zigue-zague e escapa do que cai por cima. O Churros pega ele no ar.'],
+  rinoceronte: [{ arremesso: R, explosao: F }, 'O chifrão rebate arremessos. Explosões derrubam; doces pesados (Rapadura, Pão de Ló) quebram o chifre.'],
+  minhoca: [{ explosao: R, granulado: F }, 'Debaixo da terra as explosões não pegam. Tenha granulado olhando para o meio do tabuleiro.'],
+  garcom: [{ arco: R, granulado: F }, 'A bandeja na cabeça segura o que cai por cima! Granulado na faixa resolve. Doces pesados ela não consegue servir.'],
+  mosca: [{ arremesso: R, arco: F }, 'Zune desviando do que é arremessado. O que cai por cima pega ela. Pegue os torrões rápido!'],
+  barata: [{ granulado: R, frio: F }, 'A casca dura segura o granulado. O frio deixa ela lenta e sem casca: use o Picolé.'],
+  // chefões: um pouco de resistência e um ponto fraco, sem atrapalhar o Brigadeiro
+  sargento: [{ explosao: FB }, 'A colher segura os tiros de frente. Quando ele levanta a colher para bater, é a hora de acertar! O Brigadeiro derruba ele por um tempo.'],
+  lagarta: [{ granulado: RB, arco: FB }, 'Enquanto rasteja, segure-a com muralhas e Brigadeiros. Como borboleta, ela voa trocando de faixa: o que cai por cima pega ela.'],
+  aranha: [{ granulado: RB, arco: FB }, 'As teias seguram o granulado; a Bala Estrela passa por cima. Mantenha velas acesas: quando a lua some, só elas iluminam.'],
+  barao: [{ frio: RB, fogo: FB }, 'O frio não machuca o Barão. Chocolate Quente protege do sopro gelado e o fogo da Bala Picante derrete a pose dele.'],
+  escorpiao: [{ fogo: RB, frio: FB }, 'Vive no vulcão: fogo não machuca. O Picolé esfria o General; Guarda-Chuvas seguram as erupções.'],
+  centopeia: [{ arremesso: RB, explosao: FB }, 'Cem tênis chutam o que é arremessado. Muralhas pesadas seguram a Madame; o Brigadeiro derruba.'],
+  gafanhoto: [{ arco: RB, granulado: FB }, 'Pula de faixa em faixa e escapa do que cai por cima. Espalhe granulado por todas as faixas; o Brigadeiro derruba o Doutor.'],
+  toupeira: [{ arco: RB, granulado: FB }, 'O capacete segura o que cai por cima. Rapadura aguenta os desmoronamentos; o Brigadeiro derruba a Dona Toupeira.'],
+  escaravelho: [{ granulado: RB, fogo: FB }, 'A casca dourada segura o granulado. O fogo esquenta a coroa; espalhe defesas por todas as faixas: a mesa gira!'],
+  rainha: [{ granulado: RB, arremesso: FB }, 'O manto segura o granulado. Arremessos acertam a Rainha; o Brigadeiro derruba e a Chuva de Arroz empurra a corte para trás.'],
+};
+for (const [k, [r, c]] of Object.entries(RESIST) as [AntKind, [Partial<Record<Via, number>>, string]][]) { ANTS[k].resist = r; ANTS[k].counter = c; }
 
 // ───────────────────────── fases ─────────────────────────
 export interface Spawn { t: number; kind: AntKind; row?: number; n?: number }
@@ -1452,18 +1511,22 @@ export const LEVELS: LevelDef[] = [
     for (const st of L.steps) for (const sp of st.spawns) here.add(sp.kind);
     if (L.world >= 2 && L.world <= 8 && L.index >= 2 && L.steps.length >= 2) {
       // primeiro os bichos deste mundo; se não houver, os do mundo anterior (sempre já conhecidos)
-      const pool = (v: Via) => {
-        const ok = (k: AntKind) => met.has(k) && !ANTS[k].boss && (ANTS[k].resist?.[v] ?? 1) < 0.5;
-        const mine = [...byWorld.get(L.world)!, ...here].filter((k, i, a) => a.indexOf(k) === i && ok(k));
-        return mine.length ? mine : [...(byWorld.get(prevW) ?? [])].filter(ok);
+      // bichos que resistem a alguma coisa: primeiro os deste mundo; se não houver, os do mundo anterior
+      const ok = (k: AntKind) => met.has(k) && !ANTS[k].boss && Object.values(ANTS[k].resist ?? {}).some((v) => v! < 0.5);
+      const mine = [...byWorld.get(L.world)!, ...here].filter((k, i, a) => a.indexOf(k) === i && ok(k));
+      const all = mine.length >= 2 ? mine : [...mine, ...[...(byWorld.get(prevW) ?? [])].filter((k) => ok(k) && !mine.includes(k))];
+      const res = (k: AntKind) => (Object.keys(ANTS[k].resist ?? {}) as Via[]).find((v) => ANTS[k].resist![v]! < 0.5);
+      const pickPair = (n: number): [AntKind | undefined, AntKind | undefined] => {
+        if (!all.length) return [undefined, undefined];
+        const a = all[(n * 7 + L.index * 3) % all.length];
+        const b = all.find((k, i) => i >= (n * 5 + L.index) % all.length && res(k) !== res(a)) ?? all.find((k) => res(k) !== res(a));
+        return [a, b];
       };
-      const pick = (arr: AntKind[], n: number) => (arr.length ? arr[(n * 7 + L.index * 3) % arr.length] : undefined);
-      const arco = pool('arco'), reto = pool('reto');
       L.steps.slice(-2).forEach((st, i) => {
         const last = Math.max(0, ...st.spawns.map((x) => x.t));
         // no chefão vem mais gente junto: o chefe sozinho não tem graça
         const big = (L.world >= 4 ? 4 : 3) + (L.boss ? 1 : 0);
-        const a = pick(arco, i + L.world), r = pick(reto, i + L.world + 1);
+        const [a, r] = pickPair(i + L.world);
         if (a) st.spawns.push(S(Math.round(last * 0.5 + 4), a, undefined, big));
         if (r) st.spawns.push(S(Math.round(last * 0.75 + 6), r, undefined, r === 'ieti' ? 1 : Math.max(1, big - 1)));
       });

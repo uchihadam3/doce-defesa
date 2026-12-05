@@ -1,6 +1,6 @@
 /** Robôs que jogam a batalha sem tela, para medir a dificuldade. */
 import { Battle, worldRank } from '../src/sim/battle';
-import { ANTS, LEVELS, SWEETS, type LevelDef, type SweetId } from '../src/data/defs';
+import { ANTS, LEVELS, SWEETS, type LevelDef, type SweetId, type Via } from '../src/data/defs';
 
 export type Skill = 'otimo' | 'bom' | 'medio' | 'ruim';
 const PROFILE: Record<Skill, { collect: number; react: number; think: number; walls: boolean; smart: boolean }> = {
@@ -57,7 +57,7 @@ export function play(level: LevelDef, skill: Skill, seed = 1, tiers = {}, hard =
     b.events.length = 0;
     for (const a of b.ants) seen.add(a.id);
   }
-  return { state: b.state, time: Math.round(b.time), slices: b.slicesLeft(), ...b.result(), stats: b.stats, sugar: b.sugar };
+  return { left: b.ants.filter((a) => a.state !== 'dead' && a.state !== 'gone').map((a) => `${a.kind}@${a.x.toFixed(1)} r${a.row} ${a.state} hp${a.hp.toFixed(0)} stun${a.stun.toFixed(1)} slow${a.slow.toFixed(1)} hyp${(a.hypno ?? 0).toFixed(1)} zzz${(a.zzz ?? 0).toFixed(1)}`), sw: b.sweets.filter((x) => x.state !== 'gone').map((x) => `${x.type}${x.row},${x.col}`).join(' '), state: b.state, time: Math.round(b.time), slices: b.slicesLeft(), ...b.result(), stats: b.stats, sugar: b.sugar };
 }
 
 function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[], r: () => number) {
@@ -208,11 +208,16 @@ function decide(b: Battle, P: { walls: boolean; smart: boolean }, rows: number[]
   }
   // 5) mais atiradores
   // como uma pessoa que pensa: olha quem vem na faixa e escolhe o atirador que eles menos resistem
-  const want = rows.length === 1 ? 4 : 3;
-  const fit = (row: number, via: 'reto' | 'arco') => b.ants.filter((a) => a.row === row && a.state !== 'dead' && a.state !== 'gone').reduce((m, a) => m + (ANTS[a.kind].resist?.[via] ?? 1) + (via === 'arco' && a.cap > 0 ? 0.6 : 0), 0);
-  for (const row of order) if (count('cupcake', row) + count('pipoqueira', row) < want) {
-    const id: SweetId = P.smart && has('pipoqueira') && threat(row) && fit(row, 'arco') > fit(row, 'reto') + 0.5 ? 'pipoqueira' : 'cupcake';
-    for (const col of [1, 2, 3, 4]) { const c = can(id, row, col); if (c === 'ok') { b.place(id, row, col); return; } if (c === 'sugar' && id === 'pipoqueira') return; }
+  // se a fase se arrasta, reforça (como uma pessoa faria)
+  const want = (rows.length === 1 ? 4 : 3) + (b.time > 240 ? 2 : 0);
+  const fit = (row: number, via: Via) => b.ants.filter((a) => a.row === row && a.state !== 'dead' && a.state !== 'gone').reduce((m, a) => m + (ANTS[a.kind].resist?.[via] ?? 1) + (via === 'arco' && a.cap > 0 ? 0.6 : 0), 0);
+  // os atiradores que a bandeja tem, cada um com o seu tipo de ataque
+  const SHOOT: [SweetId, Via][] = [['cupcake', 'granulado'], ['pipoqueira', 'arco'], ['estrela', 'arco'], ['churros', 'arremesso'], ['picole', 'frio'], ['balaPicante', 'fogo'], ['gengibre', 'arremesso'], ['camafeu', 'arremesso'], ['confete', 'granulado'], ['balaDeCoco', 'arremesso'], ['trufa', 'arremesso']];
+  const mine = SHOOT.filter(([id]) => has(id));
+  const shooters = (row: number) => mine.reduce((m, [id]) => m + count(id, row), 0);
+  for (const row of order) if (shooters(row) < want && mine.length) {
+    const pickId = P.smart && threat(row) ? mine.slice().sort((x, y) => fit(row, y[1]) - fit(row, x[1]))[0][0] : mine[0][0];
+    for (const col of [1, 2, 3, 4]) { const c = can(pickId, row, col); if (c === 'ok') { b.place(pickId, row, col); return; } if (c === 'sugar' && pickId !== mine[0][0]) return; }
   }
   if (has('beijinho')) for (const row of order) if (count('beijinho', row) === 0 && threat(row)) for (const col of [3, 4, 2]) if (can('beijinho', row, col) === 'ok') { b.place('beijinho', row, col); return; }
   void r; void SWEETS;
