@@ -1243,6 +1243,8 @@ export class Battle {
       if (s.grabbers.length) s.scared = Math.max(s.scared, 0.7);
       // o Bombom Surpresa explode assim que alguém põe a mão nele
       if (s.type === 'bombom' && s.grabbers.length) { this.bombomBoom(s); continue; }
+      // ...e também quando um bicho passa por cima voltando com o que roubou (doce ou fatia do bolo)
+      if (s.type === 'bombom' && this.ants.some((a) => a.row === s.row && this.targetable(a) && (a.state === 'carry' || a.state === 'carrySlice') && a.y < 0.3 && Math.abs(a.x - s.x) < 0.45 && a.grab !== s)) { this.bombomBoom(s); continue; }
       const T = this.tier(s.type);
       if (s.type === 'cupcake' || s.type === 'cupcakeVela') {
         s.cd -= dt;
@@ -2123,7 +2125,12 @@ export class Battle {
     for (const a of this.ants) {
       if (!this.targetable(a)) continue;
       const dr = Math.abs(a.row - s.row);
-      if (dr <= 1 && Math.abs(a.x - s.x) < r) { this.damage(a, dmg * (dr ? 0.5 : 1), true, 'explosao'); if (T >= 3) a.slow = Math.max(a.slow, 3); }
+      if (dr <= 1 && Math.abs(a.x - s.x) < r) {
+        this.damage(a, dmg * (dr ? 0.5 : 1), true, 'explosao');
+        if (T >= 3) a.slow = Math.max(a.slow, 3);
+        // o susto da explosão faz quem estava levando alguma coisa largar tudo (o doce ou a fatia voltam para casa)
+        if (a.state === 'carry' || a.state === 'carrySlice' || a.state === 'grab') { this.release(a); a.state = 'walk'; a.stun = Math.max(a.stun, 1.2); }
+      }
     }
     this.removeSweet(s);
   }
