@@ -60,7 +60,7 @@ export function hintPrice(kind: AntKind, what: 'tip' | 'res'): number {
   const base = what === 'tip' ? 30 + 15 * rank : 20 + 10 * rank;
   return Math.round((base * (ANTS[kind].boss ? 1.5 : 1)) / 5) * 5;
 }
-/** a linha "resiste a / ponto fraco" de um bicho (álbum e aviso de bicho novo) */
+/** a linha "resiste a" de um bicho no Álbum */
 function resistLine(a: { resist?: Partial<Record<Via, number>> }): string {
   const r = a.resist; if (!r) return '';
   const names = (vs: Via[]) => {
@@ -68,8 +68,8 @@ function resistLine(a: { resist?: Partial<Record<Via, number>> }): string {
     return n.length > 1 ? `${n.slice(0, -1).join(', ')} e ${n[n.length - 1]}` : n.join('');
   };
   const res = (Object.keys(r) as Via[]).filter((v) => r[v]! < 1);
-  const weak = (Object.keys(r) as Via[]).filter((v) => r[v]! > 1);
-  return `<div class="resist">${res.length ? `<span class="rs">${icon('shield')}<span><b>Resiste a:</b> ${esc(names(res))}</span></span>` : ''}${weak.length ? `<span class="wk">${icon('sparkle')}<span><b>Ponto fraco:</b> ${esc(names(weak))}</span></span>` : ''}</div>`;
+  if (!res.length) return '';
+  return `<div class="resist">${res.length ? `<span class="rs">${icon('shield')}<span><b>Resiste a:</b> ${esc(names(res))}</span></span>` : ''}</div>`;
 }
 function B(a: string, label: string, o: BOpts = {}): string {
   return `<button type="button" class="b ${o.cls ?? ''}" data-a="${a}"${o.s !== undefined ? ` data-s="${o.s}"` : ''}${o.aria ? ` aria-label="${esc(o.aria)}"` : ''}${o.attrs ? ' ' + o.attrs : ''}>${o.ic ? icon(o.ic) : ''}${label ? `<span class="t">${label}</span>` : ''}</button>`;
@@ -1200,12 +1200,12 @@ export class Screens {
     // as dicas de cada bicho ficam trancadas: quem quiser saber paga algumas moedas (cada parte separada)
     const lockBox = (k: AntKind, what: 'tip' | 'res') => {
       const a = ANTS[k];
-      if (what === 'res' && !a.resist) return `<div class="resist"><span class="rs">${icon('shield')}<span>Não resiste a nenhum doce em especial.</span></span></div>`;
+      if (what === 'res' && !Object.values(a.resist ?? {}).some((v) => v! < 1)) return `<div class="resist"><span class="rs">${icon('shield')}<span>Não resiste a nenhum doce em especial.</span></span></div>`;
       const open = !!save.flags[`ver:${what}:${k}`];
       if (open) return what === 'tip' ? `<div class="tip">${icon('bulb')}<p><b>Como vencer</b>${esc(a.counter)}</p></div>` : resistLine(a);
       const price = hintPrice(k, what);
-      const title = what === 'tip' ? 'Como vencer' : 'Resistências e ponto fraco';
-      return `<div class="lockbox ${what}"><span class="lk">${icon('lock')}</span><p><b>${title}</b><span class="blur">${what === 'tip' ? 'Um segredo da Vovó para vencer este bicho.' : 'A que doces ele resiste e o que mais o machuca.'}</span></p>${B(what === 'tip' ? 'buyTip' : 'buyRes', `${price}`, { cls: 'sm gold', ic: 'coin', aria: `Liberar ${title} por ${price} moedas`, attrs: `data-k="${k}" data-p="${price}"` })}</div>`;
+      const title = what === 'tip' ? 'Como vencer' : 'Resistências';
+      return `<div class="lockbox ${what}"><span class="lk">${icon('lock')}</span><p><b>${title}</b><span class="blur">${what === 'tip' ? 'Um segredo da Vovó para vencer este bicho.' : 'A que doces ele resiste.'}</span></p>${B(what === 'tip' ? 'buyTip' : 'buyRes', `${price}`, { cls: 'sm gold', ic: 'coin', aria: `Liberar ${title} por ${price} moedas`, attrs: `data-k="${k}" data-p="${price}"` })}</div>`;
     };
     const renderGrid = () => {
       if (tab === 'doces') {
