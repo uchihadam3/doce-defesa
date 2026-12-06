@@ -218,6 +218,33 @@ export class Battle {
   eruptT = 0; eruptWarnT = 0; rainUntil = 0;
   eruptCells: { x: number; row: number }[] = [];
   goo: GooE[] = [];
+  /** as casas que um doce cobre com o efeito dele (para desenhar no tabuleiro); null se ele não tem área */
+  areaOf(type: SweetId, row: number, col: number): [number, number][] | null {
+    const out: [number, number][] = [];
+    const put = (r: number, c: number) => { if (this.level.rows.includes(r) && c >= 0 && c < COLS && !out.some(([x, y]) => x === r && y === c)) out.push([r, c]); };
+    const ahead = (rows: number[], from: number, to: number) => { for (const r of rows) for (let c = from; c <= to; c++) put(r, c); };
+    switch (type) {
+      case 'guardaChuva': ahead([row - 1, row, row + 1], col - 1, col + (this.tier('guardaChuva') >= 3 ? 2 : 1)); break;
+      case 'chocolateQuente': case 'chocMarsh': {
+        const R = (type === 'chocMarsh' ? 2.2 : STATS.chocolateQuente.r) + (this.tier('chocolateQuente') >= 1 ? 0.4 : 0);
+        for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if ((c - col) ** 2 + (r - row) ** 2 <= R * R) put(r, c);
+        break;
+      }
+      case 'suspiro': case 'tortaLimao': {
+        const R = STATS.suspiro.r * (this.tier('suspiro') >= 3 ? 1.35 : 1);
+        ahead([row - 1, row, row + 1], col, col + Math.floor(R + 0.3));
+        if (type === 'tortaLimao') ahead([row], col + 1, col + Math.max(1, Math.floor(STATS.limao.range * (this.tier('limao') >= 1 ? 1.3 : 1))));
+        break;
+      }
+      case 'limao': ahead([row], col + 1, col + Math.max(1, Math.floor(STATS.limao.range * (this.tier('limao') >= 1 ? 1.3 : 1)))); break;
+      case 'pirulito': ahead([row], col + 1, col + Math.floor(STATS.pirulito.range)); break;
+      case 'olhoSogra': ahead([row - 1, row, row + 1], col, col + Math.floor(STATS.olhoSogra.r * (this.tier('olhoSogra') >= 3 ? 1.6 : 1))); break;
+      case 'casadinho': ahead([row - 1, row, row + 1], col, col + Math.floor(STATS.casadinho.range)); break;
+      case 'manjar': ahead([row], col, col + Math.floor(STATS.manjar.r)); break;
+      default: return null;
+    }
+    return out;
+  }
   /** Mundo 6: algum Guarda-Chuva cobre essa casa? */
   covered(col: number, row: number): boolean {
     for (const s of this.sweets) {

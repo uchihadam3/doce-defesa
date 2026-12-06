@@ -82,8 +82,62 @@ export class BattleView {
   // ── Mundo 8 ──
   private rices: { m: ReturnType<typeof buildRice>; t: number; pts: THREE.Vector3[]; hp: THREE.Vector3[] }[] = [];
 
+  /** a área do doce que está sendo colocado (a casa embaixo do dedo) */
+  areaPreview: { id: SweetId; row: number; col: number } | null = null;
+  private areaTiles: THREE.Mesh[] = [];
+  private areaGroup = new THREE.Group();
+  private static areaTex: THREE.Texture | null = null;
+  /** a cor da área de cada doce (só os que agem numa região) */
+  private static AREA_COLOR: Partial<Record<SweetId, number>> = {
+    guardaChuva: 0x8fd8ff, chocolateQuente: 0xff7a1a, chocMarsh: 0xff7a1a, suspiro: 0xd8b0ff, tortaLimao: 0xe8f070,
+    limao: 0xfff06a, pirulito: 0xff7ab8, olhoSogra: 0x8ff0a0, casadinho: 0xff9ab0, manjar: 0xbfe6ff,
+  };
+  private areaTexture() {
+    if (BattleView.areaTex) return BattleView.areaTex;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const g = cv.getContext('2d')!;
+    const rr = (x: number, y: number, w: number, h: number, r: number) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+    // miolo bem clarinho e uma borda macia que brilha
+    rr(10, 10, 108, 108, 22); g.fillStyle = 'rgba(255,255,255,0.22)'; g.fill();
+    g.shadowColor = 'rgba(255,255,255,0.9)'; g.shadowBlur = 10; g.lineWidth = 5; g.strokeStyle = 'rgba(255,255,255,0.85)'; rr(12, 12, 104, 104, 20); g.stroke();
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
+    BattleView.areaTex = t;
+    return t;
+  }
+  /** desenha no chão as casas que os doces de área cobrem (Guarda-Chuva, Chocolate Quente, Suspiro…) */
+  private updateAreas() {
+    const want: { r: number; c: number; color: number; strong: boolean }[] = [];
+    const seen = new Set<string>();
+    const addArea = (id: SweetId, row: number, col: number, strong: boolean) => {
+      const color = BattleView.AREA_COLOR[id];
+      if (color == null) return;
+      const cells = this.b.areaOf(id, row, col);
+      if (!cells) return;
+      for (const [r, c] of cells) { const k = `${color}:${r}:${c}:${strong}`; if (seen.has(k)) continue; seen.add(k); want.push({ r, c, color, strong }); }
+    };
+    for (const sw of this.b.sweets) if (sw.state === 'idle') addArea(sw.type, sw.row, sw.col, false);
+    const pv = this.areaPreview;
+    if (pv) addArea(pv.id, pv.row, pv.col, true);
+    while (this.areaTiles.length < want.length) {
+      const m = new THREE.Mesh(cached('areaTile', () => new THREE.PlaneGeometry(0.94, 0.94)), new THREE.MeshBasicMaterial({ map: this.areaTexture(), transparent: true, depthWrite: false, opacity: 0.5 }));
+      m.rotation.x = -Math.PI / 2; m.renderOrder = 2;
+      this.areaGroup.add(m); this.areaTiles.push(m);
+    }
+    const pulse = 0.85 + Math.sin(this.time * 2.2) * 0.15;
+    this.areaTiles.forEach((m, i) => {
+      const w = want[i];
+      m.visible = !!w;
+      if (!w) return;
+      m.position.set(w.c - 4, 0.11 + (w.strong ? 0.004 : 0), w.r - 2);
+      const mat = m.material as THREE.MeshBasicMaterial;
+      mat.color.setHex(w.color);
+      mat.opacity = Math.min(1, (w.strong ? 0.95 : 0.34) * (w.color === 0xff7a1a && !w.strong ? 1.9 : 1) * pulse);
+    });
+  }
+
   constructor(public stage: Stage, public b: Battle, public hats: Partial<Record<SweetId, boolean>> = {}) {
     stage.world.add(this.root);
+    this.root.add(this.areaGroup);
     this.fx = new Fx(this.root);
     this.cake = buildCake({ withCanela: false });
     this.cake.root.position.set(-5.95, 0, 0);
@@ -1354,6 +1408,7 @@ export class BattleView {
   update(dt: number, simDt: number) {
     this.time += dt;
     const b = this.b;
+    this.updateAreas();
     const facing = this.stage.portrait ? -1.15 : 0.5;
     const live0 = (a: { state: string }) => a.state !== 'dead' && a.state !== 'dig' && a.state !== 'gone';
     const ctx: Ctx = {

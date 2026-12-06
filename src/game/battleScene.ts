@@ -182,7 +182,9 @@ export class BattleScene {
         else { const ok = this.b.canMove(this.spatFrom.row, this.spatFrom.col, cell.row, cell.col); mat.color.set(ok === 'ok' ? 0x9fffc8 : ok === 'wed' ? 0xffd36b : 0xff6f8a); (this.view as unknown as { previewMove?: (a: number, b: number, c: number, d: number | null) => void }).previewMove?.(this.spatFrom.row, this.spatFrom.col, cell.row, ok === 'no' ? null : cell.col); }
       }
       else { const ok = this.b.canPlace(id!, cell.row, cell.col); mat.color.set(ok === 'ok' ? 0x9fffc8 : ok === 'wed' ? 0xffd36b : 0xff6f8a); hv.scale.set(0.94, 0.05, 0.94); }
-    } else this.stage.hover.visible = false;
+      // mostra a área que o doce vai cobrir ali
+      this.view.areaPreview = id && !this.aiming && !this.spat ? { id, row: cell.row, col: cell.col } : null;
+    } else { this.stage.hover.visible = false; this.view.areaPreview = null; }
     // no PC, passar o mouse por cima do torrão já pega
     if (e.pointerType === 'mouse' && !d) this.collectAt(e.clientX, e.clientY, 26);
     this.stage.parallax.tx = e.pointerType === 'mouse' ? ((e.clientX / innerWidth) - 0.5) * 0.6 : 0;
@@ -203,7 +205,7 @@ export class BattleScene {
     const cell = this.stage.pick(e.clientX, e.clientY);
     if (cell) this.tryPlace(d.id, cell.row, cell.col);
     this.hud.select(null);
-    this.stage.hover.visible = false;
+    this.stage.hover.visible = false; this.view.areaPreview = null;
   }
   private boardDown(e: PointerEvent) {
     if (this.paused || this.ended) return;
@@ -222,7 +224,7 @@ export class BattleScene {
     }
     const id = this.hud.selected;
     if (id) {
-      if (this.tryPlace(id, cell.row, cell.col)) { this.hud.select(null); this.stage.hover.visible = false; }
+      if (this.tryPlace(id, cell.row, cell.col)) { this.hud.select(null); this.stage.hover.visible = false; this.view.areaPreview = null; }
     }
   }
   private tryPlace(id: SweetId, row: number, col: number) {
