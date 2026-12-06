@@ -565,7 +565,7 @@ export class Battle {
   wedBoost(type: SweetId) {
     const w = WEDDINGS.find((x) => x.out === type);
     if (!w) return 1;
-    return 1 + 0.35 * Math.max(this.tier(w.a), this.tier(w.b));
+    return [1, 1.2, 1.5, 2.05][Math.max(this.tier(w.a), this.tier(w.b))];
   }
   /** o tiro saiu de um doce casado? (doce casado é especial: nenhum bicho resiste a ele) */
   private wedShot(sh: ShotE) {
@@ -1535,7 +1535,7 @@ export class Battle {
         } else if (s.cd < 0) s.cd = 0;
       } else if (s.type === 'casquinha' || s.type === 'casquinhaTrufada') {
         const max = STATS.casquinha.scoops + (this.tier('casquinha') >= 3 ? 1 : 0);
-        if (s.hits < max) { s.blast += dt; if (s.blast >= STATS.casquinha.regrow * (this.tier('casquinha') >= 1 ? 0.7 : 1) * (s.type === 'casquinhaTrufada' ? 0.45 : 1)) { s.blast = 0; s.hits++; } } else s.blast = 0;
+        if (s.hits < max) { s.blast += dt; if (s.blast >= STATS.casquinha.regrow * (this.tier('casquinha') >= 1 ? 0.7 : 1) * (s.type === 'casquinhaTrufada' ? 0.6 : 1)) { s.blast = 0; s.hits++; } } else s.blast = 0;
       } else if (s.type === 'napolitano') {
         s.cd -= dt;
         if (s.cd <= 0) {
@@ -1586,8 +1586,8 @@ export class Battle {
         if (tgt && s.cd <= 0) {
           const C = STATS.churros;
           const choc = s.type === 'churrosChoc';
-          s.cd = C.rate * (this.tier('churros') >= 2 ? 0.8 : 1) * (choc ? 0.7 : 1);
-          const shot: ShotE = { id: this.nid++, kind: 'churro', row: s.row, x: s.x + 0.3, dmg: C.dmg * (choc ? 1.2 : 1) * (this.tier('churros') >= 1 ? 1.25 : 1) * (this.tier('churros') >= 3 ? 1.3 : 1) * (s.boia && this.tier('rosquinha') >= 3 ? 1.1 : 1), pierce: 99, slow: 0, hit: new Set(), from: s.id };
+          s.cd = C.rate * (this.tier('churros') >= 2 ? 0.8 : 1) * (choc ? 0.85 : 1);
+          const shot: ShotE = { id: this.nid++, kind: 'churro', row: s.row, x: s.x + 0.3, dmg: C.dmg * (choc ? 1.1 : 1) * (this.tier('churros') >= 1 ? 1.25 : 1) * (this.tier('churros') >= 3 ? 1.3 : 1) * (s.boia && this.tier('rosquinha') >= 3 ? 1.1 : 1), pierce: 99, slow: 0, hit: new Set(), from: s.id };
           (shot as ShotE & { boom?: boolean }).boom = s.type === 'churrosChoc';
           this.shots.push(shot);
           this.events.push({ e: 'shoot', s, shot });
@@ -1820,7 +1820,7 @@ export class Battle {
             target.hits--;
             this.stats.scoops++;
             this.events.push({ e: 'scoop', s: target, a });
-            if (target.type === 'casquinhaTrufada') { for (const o of this.ants) if (this.targetable(o) && o.row === a.row && Math.abs(o.x - a.x) < 1.2) { this.damage(o, 13 * this.wedBoost('casquinhaTrufada'), true, 'explosao', true); if (o.state !== 'dead' && !ANTS[o.kind].boss) o.stun = Math.max(o.stun, C.stun); } }
+            if (target.type === 'casquinhaTrufada') { for (const o of this.ants) if (this.targetable(o) && o.row === a.row && Math.abs(o.x - a.x) < 1.2) { this.damage(o, 10 * this.wedBoost('casquinhaTrufada'), true, 'explosao', true); if (o.state !== 'dead' && !ANTS[o.kind].boss) o.stun = Math.max(o.stun, C.stun); } }
             else { this.damage(a, C.dmg * (this.tier('casquinha') >= 2 ? 1.4 : 1), true); if ((a.state as string) !== 'dead' && !ANTS[a.kind].boss) a.stun = Math.max(a.stun, C.stun); }
             break;
           }
@@ -1853,7 +1853,7 @@ export class Battle {
         case 'grab': {
           const s = a.grab;
           if (!s || s.state === 'gone' || s.state === 'return' || s.state === 'fall') { a.grab = null; a.state = 'walk'; break; }
-          if (s.type === 'waferChoc') { this.damage(a, 4 * this.wedBoost(s.type) * dt, true, undefined, true); if ((a.state as string) === 'dead') break; }
+          if (s.type === 'waferChoc') { this.damage(a, 3.2 * this.wedBoost(s.type) * dt, true, undefined, true); if ((a.state as string) === 'dead') break; }
           if (s.type === 'peDeMoleque' || s.type === 'peMel') { this.damage(a, STATS.peDeMoleque.prick * (s.type === 'peMel' ? 2 : 1) * (this.tier('peDeMoleque') >= 1 ? 1.4 : 1) * dt, true); if ((a.state as string) === 'dead') break; }
           // sozinha, sem levar tiro e sem ajuda chegando: contorna o doce e segue para o bolo
           if (s.state === 'idle' && this.pull(s) < this.weight(s)) {
@@ -2731,7 +2731,7 @@ export class Battle {
         const lx = (sh as ShotE & { lastX?: number; boom?: boolean }).lastX;
         if ((sh as ShotE & { boom?: boolean }).boom && lx != null) {
           this.events.push({ e: 'churroBoom', x: lx, row: sh.row });
-          for (const a of this.ants) if (this.targetable(a) && Math.abs(a.row - sh.row) <= 0 && Math.abs(a.x - lx) < 1.1) this.damage(a, 8, true, 'explosao');
+          for (const a of this.ants) if (this.targetable(a) && Math.abs(a.row - sh.row) <= 0 && Math.abs(a.x - lx) < 1.1) this.damage(a, 4, true, 'explosao');
         }
       }
       for (const a of this.ants) {

@@ -42,7 +42,7 @@ export const SWEETS: Record<SweetId, SweetDef> = {
     tiers: ['As formigas demoram o dobro para levantá-lo', 'Precisa de 4 formigas', 'Ouro: quem carrega fica grudado e anda devagar'],
   },
   brigadeiro: {
-    id: 'brigadeiro', name: 'Brigadeiro', role: 'ataque', cost: 125, bake: 26, weight: 2, card: true,
+    id: 'brigadeiro', name: 'Brigadeiro', role: 'ataque', cost: 150, bake: 26, weight: 2, card: true,
     desc: 'Cochila no forminho até a formiga chegar perto. Aí rola pela faixa derrubando todo mundo.',
     how: 'Rola quando uma formiga chega perto e explode no fim.',
     tiers: ['Fica pronto 25% mais rápido', 'Derruba 2 formigas a mais', 'Ouro: a explosão deixa uma poça de chocolate que gruda'],
@@ -482,7 +482,7 @@ export const STATS = {
   paoDeMel: { lift: 1.0 },
   brigadeiro: { trigger: 1.5, speed: 3.6, hitDmg: 14, hits: 4, boomDmg: 12, boomR: 1.25, bossDmg: 45 },
   beijinho: { dmg: 0.6, rate: 1.9, slow: 0.45, slowTime: 2.6, shotSpeed: 4.4 },
-  casadinho: { rate: 3, range: 4, dmg: 9, slowTime: 3.5 },
+  casadinho: { rate: 4.8, range: 3.2, dmg: 5.5, slowTime: 3 },
   liftTime: 1.0,
   /** quanto cada doce demora a mais para ser levantado (1 = normal): as muralhas seguram de verdade */
   lift: { paoDeMel: 10, wafer: 5, peDeMoleque: 6, mariaMole: 4, paoDeLo: 12, rapadura: 8, pave: 6, boloDeRolo: 6, casquinha: 4, macaron: 2,
@@ -574,7 +574,7 @@ export const STATS = {
   garcom: { carry: 1.25 },
   escaravelho: { spin: 18, summon: 16 },
   // Modo Difícil
-  normal: { hp: 1.35, boss: 1.25, mid: 1.12, late: 1.25, secret: 1.15, w21: 1.12, per: { '2-3': 1.25, '7-2': 1.2, '2-6': 0.85, '51-6': 0.95, '4-4': 0.82, '81-3': 1.2, '4-2': 1.2, '6-2': 1.2, '51-3': 1.25, '21-6': 1.1, '5-6': 1.4 } as Record<string, number> }, // Mundo 2 em diante, só no modo normal (mid: mundos 5-6, late: 7-8, secret: secretos)
+  normal: { hp: 1.35, boss: 1.25, mid: 1.12, late: 1.25, secret: 1.15, w21: 1.12, per: { '2-3': 1.25, '7-2': 1.2, '2-6': 0.85, '51-6': 0.95, '4-4': 0.82, '81-3': 1.2, '4-2': 1.2, '6-2': 1.2, '51-3': 1.25, '21-6': 1.1, '5-6': 1.55, '7-5': 1.15 } as Record<string, number> }, // Mundo 2 em diante, só no modo normal (mid: mundos 5-6, late: 7-8, secret: secretos)
   hard: { ease: { '51-1': 0.65, '81-1': 0.7, '5-6': 0.9, '4-6': 0.8, '7-1': 0.8, '8-1': 0.7, '8-2': 0.72, '8-4': 0.72, '8-5': 0.85, '6-5': 0.88 } as Record<string, number>, hp: 1.6, boss: 1.25, speed: 1.12, more: 1.35, sugar: 0.85, coins: 1.5 },
   cupcakeOuro: { rate: 1.3, dmg: 1.3, pierce: 2 },
   algodaoArcoIris: { first: 5, every: 9, value: 50 },
