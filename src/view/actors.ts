@@ -316,6 +316,7 @@ export class AntActor {
     this.prevX = a.x; this.prevZ = a.z;
   }
   dispose() { this.m.root.removeFromParent(); }
+  private spread = 0;
   onHit() { this.flash = 0.1; this.sq.v += 6; }
   popCap(fx: Fx) {
     const cap = this.m.cap;
@@ -379,6 +380,10 @@ export class AntActor {
     // posição
     o.position.x = colX(a.x);
     o.position.z = rowZ(a.z);
+    // várias formigas no mesmo doce: o sim já separa em z (slot); aqui recua um pouco em x quem está de lado
+    const side = a.grab && (a.state === 'grab' || a.state === 'carry') ? Math.abs(a.z - a.row) : 0;
+    this.spread = damp(this.spread, side, 8, dt);
+    o.position.x += this.spread * 0.6;
     const dead = a.state === 'dead';
     // arremessada pela língua do tamanduá: voa girando (só visual)
     if (this.flingT >= 0) {
@@ -469,8 +474,9 @@ export class AntActor {
     for (const L of m.legs) {
       const p = ph + L.ph;
       if (this.stuck && stun) {
-        L.hip.rotation.y = Math.sin(this.t * 34 + L.ph) * 0.5;
-        L.hip.rotation.x = Math.max(0, Math.sin(this.t * 34 + L.ph)) * 0.3 * L.s;
+        // atolada: as patinhas tremem de leve, sem entortar
+        L.hip.rotation.y = Math.sin(this.t * 14 + L.ph) * 0.16;
+        L.hip.rotation.x = Math.max(0, Math.sin(this.t * 14 + L.ph)) * 0.08 * L.s;
       } else if (moving && !stun) {
         L.hip.rotation.y = Math.sin(p) * swing;
         L.hip.rotation.x = Math.max(0, Math.cos(p)) * 0.28 * L.s;
@@ -485,9 +491,9 @@ export class AntActor {
     // corpo: sobe e desce no passo; a tampinha rebola; a mineira anda abaixadinha
     const bob = moving && !stun ? Math.abs(Math.sin(ph)) * (G ? G.bob : kind === 'tampinha' ? 0.035 : 0.025) : 0;
     const baseY = kind === 'mineira' ? 0.2 : ANT_Y5[kind] ?? ANT_Y6[kind] ?? ANT_Y7[kind] ?? 0.24;
-    if (kind !== 'mineira' || a.state !== 'emerge') m.body.position.y = baseY + bob - (this.stuck && stun ? 0.07 : 0);
+    if (kind !== 'mineira' || a.state !== 'emerge') m.body.position.y = baseY + bob - (this.stuck && stun ? 0.025 : 0);
     m.body.rotation.z = a.state === 'grab' ? Math.sin(this.t * 18) * 0.12 - 0.2 : a.state === 'carry' || a.state === 'carrySlice' ? -0.12 : kind === 'mineira' ? -0.12 : 0;
-    m.body.rotation.x = kind === 'tampinha' && moving ? Math.sin(ph * 0.5) * 0.12 : this.stuck && stun ? Math.sin(this.t * 17) * 0.12 : 0;
+    m.body.rotation.x = kind === 'tampinha' && moving ? Math.sin(ph * 0.5) * 0.12 : this.stuck && stun ? Math.sin(this.t * 9) * 0.04 : 0;
     m.head.rotation.z = Math.sin(this.t * 2.3) * 0.08 + (kind === 'tampinha' ? Math.sin(ph) * 0.06 : 0);
     m.head.rotation.y = kind === 'mineira' ? Math.sin(this.t * 1.7) * 0.4 : 0; // olha para os lados, desconfiada
     for (const [i, g] of m.antennae.entries()) { g.rotation.z = Math.sin(this.t * (kind === 'mineira' ? 9 : 5) + i) * 0.25; g.rotation.x = Math.sin(this.t * 3.7 + i * 2) * 0.2; }

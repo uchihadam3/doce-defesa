@@ -194,7 +194,7 @@ export const SWEETS: Record<SweetId, SweetDef> = {
     tiers: ['As bolas crescem mais rápido', 'Bolas mais pesadas (mais dano)', 'Ouro: quatro bolas'],
   },
   napolitano: {
-    id: 'napolitano', name: 'Sorvete Napolitano', role: 'açúcar', cost: 125, bake: 10, weight: 2, card: true,
+    id: 'napolitano', name: 'Sorvete Napolitano', role: 'açúcar', cost: 100, bake: 10, weight: 2, card: true,
     desc: 'Três sabores, três torrões: de tempos em tempos solta morango, creme e chocolate de uma vez.',
     how: 'Faz três torrões de uma vez, mas demora mais que o Algodão-Doce.',
     tiers: ['Primeira leva sai mais cedo', 'Faz torrões 15% mais rápido', 'Ouro: às vezes um dos torrões é dourado'],
@@ -237,9 +237,9 @@ export const SWEETS: Record<SweetId, SweetDef> = {
     tiers: ['Espeta mais forte', 'Ainda mais pesado', 'Ouro: o cupim quebra os dentes nele'],
   },
   quindim: {
-    id: 'quindim', name: 'Quindim', role: 'açúcar', cost: 50, bake: 8, weight: 2, card: true,
+    id: 'quindim', name: 'Quindim', role: 'açúcar', cost: 75, bake: 8, weight: 2, card: true,
     desc: 'Douradinho e brilhante. Faz torrões de açúcar, e adora calor: se a bolha de caramelo cair nele, solta açúcar extra!',
-    how: 'Gerador barato. Na erupção, em vez de grudar, ele dá dois torrões.',
+    how: 'Gerador que não gruda no caramelo: na erupção, em vez de grudar, ele dá dois torrões.',
     tiers: ['Primeiro torrão sai mais cedo', 'Faz torrões 15% mais rápido', 'Ouro: na erupção dá três torrões'],
   },
   cupcakePimenta: {
@@ -520,10 +520,10 @@ export const STATS = {
   napolitano: { first: 9, every: 15, value: 25 },
   sol: { kills: 26, time: 7, dmg: 10, slow: 4 },
   // Mundo 6 (vulcão)
-  erupt: { warn: 2.4, stick: 6, dmg: 6, goo: 8, gooSlow: 0.5 },
+  erupt: { warn: 2.4, stick: 8, dmg: 6, goo: 8, gooSlow: 0.5, aim: 0.8 }, // cada bolha respinga nas casas do lado
   balaPicante: { rate: 1.9, dmg: 3.2, splash: 0.9, splashDmg: 2.2, speed: 4.4 },
   peDeMoleque: { prick: 1.3 },
-  quindim: { first: 5, every: 11, value: 25 },
+  quindim: { first: 5, every: 10, value: 25 },
   brasinha: { r: 0.9, stick: 4 },
   tatu: { roll: 0.8, armor: 0.4 },
   cupim: { chew: 7 },
@@ -1102,7 +1102,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '6-1', world: 6, index: 1, name: 'Encosta Quentinha', rows: [0, 1, 2, 3, 4], volcano: { every: 22, n: 3 }, grant: ['guardaChuva'], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva'], startSugar: 150, sky: true,
+    id: '6-1', world: 6, index: 1, name: 'Encosta Quentinha', rows: [0, 1, 2, 3, 4], volcano: { every: 18, n: 6 }, grant: ['guardaChuva'], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva'], startSugar: 150, sky: true,
     tutorial: 'volcano', newAnts: ['brasinha'], unlock: 'balaPicante', spatula: true, power: 'sol', coins: 640, cine: 'world6',
     objective: { id: 'blocked5', text: 'Segure 5 bolhas de caramelo com o Guarda-Chuva' },
     steps: [
@@ -1113,7 +1113,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '6-2', world: 6, index: 2, name: 'Rio de Caramelo', rows: [0, 1, 2, 3, 4], volcano: { every: 19, n: 4 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante'], startSugar: 150, sky: true,
+    id: '6-2', world: 6, index: 2, name: 'Rio de Caramelo', rows: [0, 1, 2, 3, 4], volcano: { every: 15, n: 7 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante'], startSugar: 150, sky: true,
     tutorial: 'balaPicante', newAnts: ['tatu'], unlock: 'peDeMoleque', spatula: true, power: 'sol', coins: 660,
     objective: { id: 'fire25', text: 'Acerte 25 formigas com as explosões da Bala Picante' },
     steps: [
@@ -1124,7 +1124,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '6-3', world: 6, index: 3, name: 'Cupinzeiro', rows: [0, 1, 2, 3, 4], volcano: { every: 19, n: 4 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque'], startSugar: 225, sky: true,
+    id: '6-3', world: 6, index: 3, name: 'Cupinzeiro', rows: [0, 1, 2, 3, 4], volcano: { every: 15, n: 7 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque'], startSugar: 225, sky: true,
     tutorial: 'peDeMoleque', newAnts: ['cupim'], unlock: 'quindim', unlockChuva: true, spatula: true, power: 'sol', coins: 680,
     objective: { id: 'pricks15', text: 'Espete 15 formigas no Pé de Moleque' },
     steps: [
@@ -1135,7 +1135,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '6-4', world: 6, index: 4, name: 'Chuva de Lava', rows: [0, 1, 2, 3, 4], volcano: { every: 17, n: 4 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim'], startSugar: 175, sky: true,
+    id: '6-4', world: 6, index: 4, name: 'Chuva de Lava', rows: [0, 1, 2, 3, 4], volcano: { every: 13, n: 7 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim'], startSugar: 175, sky: true,
     tutorial: 'quindim', newAnts: [], spatula: true, power: 'chuva', coins: 700,
     objective: { id: 'quindim3', text: 'Deixe 3 bolhas de caramelo caírem num Quindim' },
     steps: [
@@ -1146,7 +1146,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '6-5', world: 6, index: 5, name: 'Casamento no Vulcão', rows: [0, 1, 2, 3, 4], volcano: { every: 16, n: 5 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim'], startSugar: 200, sky: true,
+    id: '6-5', world: 6, index: 5, name: 'Casamento no Vulcão', rows: [0, 1, 2, 3, 4], volcano: { every: 12, n: 8 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim'], startSugar: 200, sky: true,
     tutorial: 'weds6', newAnts: [], spatula: true, power: 'chuva', coins: 720,
     objective: { id: 'weddings3', text: 'Faça 3 casamentos' },
     steps: [
@@ -1157,7 +1157,7 @@ export const LEVELS: LevelDef[] = [
     ],
   },
   {
-    id: '6-6', world: 6, index: 6, name: 'O General Escorpião', rows: [0, 1, 2, 3, 4], volcano: { every: 18, n: 4 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim'], startSugar: 225, sky: true,
+    id: '6-6', world: 6, index: 6, name: 'O General Escorpião', rows: [0, 1, 2, 3, 4], volcano: { every: 14, n: 7 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim'], startSugar: 225, sky: true,
     newAnts: ['escorpiao'], boss: 'escorpiao', spatula: true, power: 'chuva', coins: 820,
     objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou derrubado' },
     steps: [

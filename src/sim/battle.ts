@@ -963,7 +963,7 @@ export class Battle {
     if (this.eruptT >= V.every) { this.eruptT = 0; this.eruptNow(V.n); }
   }
   /** o vulcão escolhe onde as bolhas vão cair (mais da metade mira nos doces) e avisa */
-  eruptNow(n: number, aim = 0.6) {
+  eruptNow(n: number, aim = STATS.erupt.aim) {
     if (this.time < this.rainUntil || this.eruptCells.length) return;
     const rows = this.level.rows;
     const used = new Set<string>();
@@ -988,6 +988,7 @@ export class Battle {
     if (blocked) { this.stats.blocked++; return; }
     for (const a of this.ants) if (this.targetable(a) && a.state !== 'fly' && a.row === row && Math.abs(a.x - x) < 0.6) this.damage(a, E.dmg, true);
     const s = this.grid[row]?.[x];
+    let onSweet = false;
     if (s && s.state === 'idle') {
       if (s.type === 'quindim' || s.type === 'quindimCoco') {
         this.stats.quindims++;
@@ -998,9 +999,16 @@ export class Battle {
       }
       s.caramel = E.stick;
       this.events.push({ e: 'caramel', s });
-      return;
+      onSweet = true;
     }
-    this.goo.push({ row, x, until: this.time + E.goo });
+    // o caramelo respinga nas casas do lado (menos onde o Guarda-Chuva cobre)
+    for (const dx of [-1, 1]) {
+      const o = this.grid[row]?.[x + dx];
+      if (!o || o.state !== 'idle' || this.covered(x + dx, row) || o.type === 'rosquinha' || o.type === 'quindim' || o.type === 'quindimCoco') continue;
+      o.caramel = Math.max(o.caramel ?? 0, E.stick * 0.6);
+      this.events.push({ e: 'caramel', s: o });
+    }
+    if (!onSweet) this.goo.push({ row, x, until: this.time + E.goo });
   }
   /** a Formiga-Brasa solta faíscas quando cai: os doces em volta grudam no caramelo */
   private emberBurst(a: AntE) {
@@ -1535,8 +1543,8 @@ export class Battle {
         s.cd -= dt;
         if (s.cd <= 0) {
           const Q = STATS.quindim;
-          s.cd = (s.type === 'quindimCoco' ? 5.5 : Q.every) * (T >= 2 ? 0.85 : 1);
-          this.dropCube(s.x + 0.15, s.row, Q.value, 'sweet');
+          s.cd = (s.type === 'quindimCoco' ? 4.5 : Q.every) * (T >= 2 ? 0.85 : 1);
+          this.dropCube(s.x + 0.15, s.row, s.type === 'quindimCoco' ? 35 : Q.value, 'sweet');
           this.events.push({ e: 'puff', s });
         }
       } else if (s.type === 'chocolateQuente') {
