@@ -84,6 +84,7 @@ export class BattleView {
 
   /** a área do doce que está sendo colocado (a casa embaixo do dedo) */
   areaPreview: { id: SweetId; row: number; col: number } | null = null;
+  private hitT = new Map<number, number>();
   private areaTiles: THREE.Mesh[] = [];
   private areaGroup = new THREE.Group();
   private static areaTex: THREE.Texture | null = null;
@@ -232,7 +233,13 @@ export class BattleView {
           if (ev.a.kind === 'sargento' && ev.a.shield) { fx.sparkle(p, new THREE.Color(2.5, 2.5, 2.8), 2, 0.2); this.sfx('boss_clang', ev.a.x, 0.35, R(1.2, 1.5)); }
           break;
         }
-        case 'hit': this.ants.get(ev.a.id)?.onHit(); this.sfx('ant_hit', ev.a.x, 0.35); break;
+        case 'hit': {
+          // dano contínuo (Pé de Moleque espetando, caramelo…) chega aos pouquinhos a cada quadro:
+          // o "levou um golpe" (que amassa o bicho) só toca de vez em quando, senão ele fica deformado
+          const last = this.hitT.get(ev.a.id) ?? -9;
+          if (ev.dmg >= 0.5 ? this.time - last > 0.12 : this.time - last > 0.6) { this.hitT.set(ev.a.id, this.time); this.ants.get(ev.a.id)?.onHit(); this.sfx('ant_hit', ev.a.x, ev.dmg >= 0.5 ? 0.35 : 0.15); }
+          break;
+        }
         case 'capPop': this.ants.get(ev.a.id)?.popCap(fx); this.sfx('cap_pop', ev.a.x); break;
         case 'die': this.sfx(ev.a.kind === 'sargento' || ev.a.kind === 'lagarta' || ev.a.kind === 'besourao' || ev.a.kind === 'aranha' || ev.a.kind === 'barao' || ev.a.kind === 'escorpiao' || ev.a.kind === 'centopeia' || ev.a.kind === 'rainha' ? 'boss_defeat' : 'ant_die', ev.a.x); if (ev.a.kind === 'vespa') this.sfx('ant_squeak', ev.a.x, 0.4, 1.3); break;
         case 'grab': {
