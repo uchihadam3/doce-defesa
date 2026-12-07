@@ -42,6 +42,8 @@ export interface AntE {
   sticky: number; // na poça de doce de leite
   ballHits: number;
   back?: boolean; // voltou depois de levar um doce
+  /** saiu de um túnel atrás de todos os doces (do lado do bolo): ninguém conseguiria barrar */
+  dug?: boolean;
   /** chegou no bolo e não tinha mais fatia: volta de mãos vazias, pegando algum doce no caminho */
   emptyBack?: boolean;
   // Mundo 4
@@ -121,7 +123,7 @@ export interface BattleOpts {
 }
 export interface Checkpoint { step: number; sugar: number; sweets: { type: SweetId; row: number; col: number }[]; slices: number; cards: number[]; kills: number }
 
-export interface Stats { thefts: number; lostSweets: number; maxAlgodao: number; bestRoll: number; weddings: number; brigBoss: number; kills: number; placed: number; time: number; dodges: number; leaves: number; boings: number; pacocaWeds: number; moves: number; vespas: number; boias: number; bombs: number; powers: number; velas: number; mariposas: number; hypnos: number; sleeps: number; quentes: number; freezes: number; scoops: number; blocked: number; fireHits: number; pricks: number; quindims: number; sealed: number; discs: number; fortunes: number; chomps: number; glares: number; splits: number; cajus: number; bubbles: number; mmBoings: number; pudins: number; shields: number; pamonhas: number; jaws: number; manjars: number; sonhos: number; trufas: number }
+export interface Stats { thefts: number; crossed: number; lostSweets: number; maxAlgodao: number; bestRoll: number; weddings: number; brigBoss: number; kills: number; placed: number; time: number; dodges: number; leaves: number; boings: number; pacocaWeds: number; moves: number; vespas: number; boias: number; bombs: number; powers: number; velas: number; mariposas: number; hypnos: number; sleeps: number; quentes: number; freezes: number; scoops: number; blocked: number; fireHits: number; pricks: number; quindims: number; sealed: number; discs: number; fortunes: number; chomps: number; glares: number; splits: number; cajus: number; bubbles: number; mmBoings: number; pudins: number; shields: number; pamonhas: number; jaws: number; manjars: number; sonhos: number; trufas: number }
 
 export class Battle {
   level: LevelDef;
@@ -145,7 +147,7 @@ export class Battle {
   power: number;
   powerCharge = 0;
   powerNeed: number;
-  stats: Stats = { thefts: 0, lostSweets: 0, maxAlgodao: 0, bestRoll: 0, weddings: 0, brigBoss: 0, kills: 0, placed: 0, time: 0, dodges: 0, leaves: 0, boings: 0, pacocaWeds: 0, moves: 0, vespas: 0, boias: 0, bombs: 0, powers: 0, velas: 0, mariposas: 0, hypnos: 0, sleeps: 0, quentes: 0, freezes: 0, scoops: 0, blocked: 0, fireHits: 0, pricks: 0, quindims: 0, sealed: 0, discs: 0, fortunes: 0, chomps: 0, glares: 0, splits: 0, cajus: 0, bubbles: 0, mmBoings: 0, pudins: 0, shields: 0, pamonhas: 0, jaws: 0, manjars: 0, sonhos: 0, trufas: 0 };
+  stats: Stats = { thefts: 0, crossed: 0, lostSweets: 0, maxAlgodao: 0, bestRoll: 0, weddings: 0, brigBoss: 0, kills: 0, placed: 0, time: 0, dodges: 0, leaves: 0, boings: 0, pacocaWeds: 0, moves: 0, vespas: 0, boias: 0, bombs: 0, powers: 0, velas: 0, mariposas: 0, hypnos: 0, sleeps: 0, quentes: 0, freezes: 0, scoops: 0, blocked: 0, fireHits: 0, pricks: 0, quindims: 0, sealed: 0, discs: 0, fortunes: 0, chomps: 0, glares: 0, splits: 0, cajus: 0, bubbles: 0, mmBoings: 0, pudins: 0, shields: 0, pamonhas: 0, jaws: 0, manjars: 0, sonhos: 0, trufas: 0 };
   powerKind: PowerKind = 'granulado';
   hard = false;
   trailUntil = [0, 0, 0, 0, 0];
@@ -1732,7 +1734,7 @@ export class Battle {
         case 'dig': {
           a.x -= base * dt;
           const up = a.kind === 'minhoca' ? a.hopFrom : -0.35;
-          if (a.x <= up) { a.state = 'emerge'; a.t = 0; a.x = up; this.events.push({ e: 'emerge', a }); if (a.kind === 'minhoca') this.events.push({ e: 'wormUp', a }); }
+          if (a.x <= up) { a.state = 'emerge'; a.t = 0; a.x = up; a.dug = a.x < 0.2; this.events.push({ e: 'emerge', a }); if (a.kind === 'minhoca') this.events.push({ e: 'wormUp', a }); }
           break;
         }
         case 'emerge':
@@ -1925,7 +1927,7 @@ export class Battle {
             sl.carrier = a;
             a.slice = sl;
             a.state = 'carrySlice';
-            this.stats.thefts++;
+            this.stats.thefts++; if (!a.dug) this.stats.crossed++;
             this.events.push({ e: 'sliceStolen', slice: sl, a });
           }
           break;
@@ -1980,7 +1982,7 @@ export class Battle {
           a.z += (a.row - a.z) * Math.min(1, dt * 3);
           if (a.x <= CAKE_X) {
             const sl = this.slices.find((x) => x.state === 'home');
-            if (sl) { sl.state = 'carried'; sl.carrier = a; a.slice = sl; a.state = 'carrySlice'; this.stats.thefts++; this.events.push({ e: 'sliceStolen', slice: sl, a }); }
+            if (sl) { sl.state = 'carried'; sl.carrier = a; a.slice = sl; a.state = 'carrySlice'; this.stats.thefts++; this.stats.crossed++; this.events.push({ e: 'sliceStolen', slice: sl, a }); }
             else this.goBack(a);
           }
           break;
@@ -1988,7 +1990,7 @@ export class Battle {
         case 'tunnel': {
           a.tunT = (a.tunT ?? 0) - dt;
           if (a.tunT <= 0 && a.tunTo) {
-            a.row = a.tunTo.row; a.z = a.row; a.x = a.tunTo.x; a.state = 'emerge'; a.t = 0;
+            a.row = a.tunTo.row; a.z = a.row; a.x = a.tunTo.x; a.state = 'emerge'; a.t = 0; a.dug = a.x < 0.2;
             this.events.push({ e: 'tunnelOut', a, row: a.row, x: a.x });
             this.glareAt(a, STATS.olhoSogra.stun);
           }
@@ -2894,9 +2896,9 @@ export class Battle {
     const o = this.level.objective.id;
     const st = this.stats;
     const obj =
-      o === 'noTheft' ? st.thefts === 0 :
+      o === 'noTheft' ? st.crossed <= (this.level.objective.max ?? 0) :
       o === 'algodoes3' ? st.maxAlgodao >= 3 :
-      o === 'noLoss' ? st.lostSweets === 0 :
+      o === 'noLoss' ? st.lostSweets <= (this.level.objective.max ?? 0) :
       o === 'roll3' ? st.bestRoll >= 3 :
       o === 'weddings2' ? st.weddings >= 2 :
       o === 'brigBoss3' ? st.brigBoss >= 3 :

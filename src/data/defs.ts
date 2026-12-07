@@ -710,7 +710,7 @@ for (const [k, [r, c]] of Object.entries(RESIST) as [AntKind, [Partial<Record<Vi
 // ───────────────────────── fases ─────────────────────────
 export interface Spawn { t: number; kind: AntKind; row?: number; n?: number }
 export interface Step { name: string; delay: number; spawns: Spawn[]; final?: boolean }
-export interface Objective { id: 'noTheft' | 'algodoes3' | 'noLoss' | 'roll3' | 'weddings2' | 'brigBoss3' | 'dodge8' | 'leaves6' | 'boing10' | 'pacoca2' | 'tamandua2' | 'vespas6' | 'boias8' | 'bombom3' | 'weddings3' | 'colher2' | 'velas6' | 'mariposas5' | 'hypno8' | 'sleep10' | 'quentes4' | 'freeze8' | 'scoops8' | 'blocked5' | 'fire25' | 'pricks15' | 'quindim3' | 'sealed3' | 'discs30' | 'fortunes6' | 'chomps10' | 'glares8' | 'splits20' | 'cajus4' | 'bubbles6' | 'boings8' | 'pudins30' | 'shields5' | 'pamonhas3' | 'jaws10' | 'manjar12' | 'sonhos3' | 'trufas25'; text: string }
+export interface Objective { id: 'noTheft' | 'algodoes3' | 'noLoss' | 'roll3' | 'weddings2' | 'brigBoss3' | 'dodge8' | 'leaves6' | 'boing10' | 'pacoca2' | 'tamandua2' | 'vespas6' | 'boias8' | 'bombom3' | 'weddings3' | 'colher2' | 'velas6' | 'mariposas5' | 'hypno8' | 'sleep10' | 'quentes4' | 'freeze8' | 'scoops8' | 'blocked5' | 'fire25' | 'pricks15' | 'quindim3' | 'sealed3' | 'discs30' | 'fortunes6' | 'chomps10' | 'glares8' | 'splits20' | 'cajus4' | 'bubbles6' | 'boings8' | 'pudins30' | 'shields5' | 'pamonhas3' | 'jaws10' | 'manjar12' | 'sonhos3' | 'trufas25'; text: string; /** noTheft/noLoss: quantos ainda valem a estrela */ max?: number }
 export interface Turn { row: number; col: number; to: number }
 export interface LevelDef {
   id: string; // '1-1'
@@ -789,7 +789,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: '1-3', world: 1, index: 3, name: 'Teimoso como Pão de Mel', rows: [0, 1, 2, 3, 4], cards: ['cupcake', 'algodao', 'paoDeMel'], startSugar: 50, sky: true,
     tutorial: 'paoDeMel', newAnts: ['tampinha'], unlock: 'brigadeiro', unlockPower: true, coins: 160,
-    objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado embora' },
+    objective: { id: 'noLoss', max: 1, text: 'Perca no máximo 1 doce (levado, comido ou derrubado)' },
     steps: [
       { name: 'Misturar', delay: 24, spawns: [S(0, 'operaria', undefined, 2), S(14, 'operaria', undefined, 2), S(24, 'operaria', undefined, 2), S(30, 'operaria', undefined, 3)] },
       { name: 'Untar', delay: 6, spawns: [S(0, 'operaria', undefined, 3), S(6, 'tampinha'), S(14, 'operaria', undefined, 2), S(20, 'operaria', undefined, 3), S(28, 'operaria', undefined, 2)] },
@@ -834,7 +834,7 @@ export const LEVELS: LevelDef[] = [
     id: '2-1', world: 2, index: 1, name: 'A Trilha de Açúcar', rows: [0, 1, 2, 3, 4], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho'], startSugar: 75, sky: true,
     tutorial: 'turns', newAnts: ['batedora'], unlock: 'limao', coins: 220, cine: 'world2',
     turns: [{ row: 1, col: 5, to: 2 }, { row: 3, col: 3, to: 2 }],
-    objective: { id: 'noTheft', text: 'Não deixe nenhuma formiga chegar no bolo' },
+    objective: { id: 'noTheft', text: 'Nenhuma formiga pode atravessar o tabuleiro até o bolo (as que saem de túnel do lado do bolo não contam)' },
     steps: [
       { name: 'Colher', delay: 22, spawns: [S(0, 'operaria', 1), S(8, 'operaria', 3), S(14, 'batedora', 2), S(20, 'operaria', undefined, 2), S(26, 'tampinha', 1), S(30, 'operaria', undefined, 2)] },
       { name: 'Descascar', delay: 6, spawns: [S(0, 'batedora', 1), S(1, 'operaria', 1, 3), S(8, 'tampinha', 3), S(12, 'batedora', 0), S(13, 'operaria', 0, 2), S(20, 'operaria', undefined, 3), S(26, 'tampinha', undefined, 2), S(30, 'mineira')] },
@@ -894,7 +894,7 @@ export const LEVELS: LevelDef[] = [
     id: '2-6', world: 2, index: 6, name: 'A Dona Lagarta', rows: [0, 1, 2, 3, 4], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca'], startSugar: 125, sky: true,
     newAnts: ['lagarta'], boss: 'lagarta', spatula: true, power: 'tamandua', coins: 420,
     turns: [{ row: 0, col: 6, to: 1 }, { row: 4, col: 6, to: 3 }],
-    objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou comido' },
+    objective: { id: 'noLoss', max: 7, text: 'Perca no máximo 7 doces (levados, comidos ou derrubados)' },
     steps: [
       { name: 'Colher', delay: 26, spawns: [S(0, 'operaria', undefined, 3), S(8, 'sauva', undefined, 2), S(14, 'grilo', undefined, 2), S(20, 'soldado'), S(24, 'batedora', 1), S(25, 'operaria', 1, 3), S(30, 'mineira')] },
       { name: 'Descascar', delay: 6, spawns: [S(0, 'soldado', undefined, 2), S(4, 'sauva', undefined, 3), S(10, 'grilo', undefined, 2), S(14, 'tampinha', undefined, 3), S(18, 'mineira'), S(20, 'batedora', 3), S(21, 'operaria', 3, 3), S(28, 'sauva', undefined, 2)] },
@@ -962,7 +962,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: '3-6', world: 3, index: 6, name: 'O Capitão Besourão', rows: [0, 1, 2, 3, 4], liquid: [1, 2, 3], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'rosquinha', 'churros', 'doceDeLeite', 'bombom'], startSugar: 250, sky: true,
     newAnts: ['besourao'], boss: 'besourao', spatula: true, power: 'colher', coins: 560,
-    objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou derrubado' },
+    objective: { id: 'noLoss', max: 11, text: 'Perca no máximo 11 doces (levados, comidos ou derrubados)' },
     steps: [
       { name: 'Derreter', delay: 28, spawns: [S(0, 'operaria', undefined, 3), S(8, 'correicao', undefined, 6), S(14, 'vespa'), S(20, 'besouro'), S(26, 'sauva', undefined, 2)] },
       { name: 'Mexer', delay: 6, spawns: [S(0, 'soldado', undefined, 2), S(4, 'vespa', undefined, 2), S(8, 'correicao', undefined, 6), S(14, 'besouro', undefined, 2), S(20, 'mineira'), S(22, 'grilo', undefined, 3), S(28, 'tampinha', undefined, 3)] },
@@ -1028,7 +1028,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: '4-6', world: 4, index: 6, name: 'A Dona Aranha', rows: [0, 1, 2, 3, 4], night: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro'], startSugar: 200, sky: true,
     newAnts: ['aranha'], boss: 'aranha', spatula: true, power: 'lua', coins: 640,
-    objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou derrubado' },
+    objective: { id: 'noLoss', max: 20, text: 'Perca no máximo 20 doces (levados, comidos ou derrubados)' },
     steps: [
       { name: 'Acender', delay: 28, spawns: [S(0, 'sombra', undefined, 3), S(8, 'mariposa'), S(14, 'aranhinha'), S(20, 'correicao', undefined, 5), S(26, 'soldado')] },
       { name: 'Sonhar', delay: 6, spawns: [S(0, 'sombra', undefined, 2), S(4, 'mariposa'), S(8, 'besouro'), S(14, 'aranhinha'), S(20, 'mineira'), S(22, 'grilo', undefined, 2)] },
@@ -1072,7 +1072,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: '5-4', world: 5, index: 4, name: 'Avalanche de Flocos', rows: [0, 1, 2, 3, 4], ice: [1, 2, 3], blizzard: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano'], startSugar: 175, sky: true,
     tutorial: 'napolitano', newAnts: [], spatula: true, power: 'sol', coins: 600,
-    objective: { id: 'noTheft', text: 'Não deixe nenhuma formiga chegar no bolo' },
+    objective: { id: 'noTheft', max: 9, text: 'No máximo 9 formigas podem atravessar o tabuleiro até o bolo (as que saem de túnel do lado do bolo não contam)' },
     steps: [
       { name: 'Bater', delay: 26, spawns: [S(0, 'patinadora', undefined, 3), S(8, 'pulga', undefined, 3), S(14, 'ieti'), S(20, 'correicao', undefined, 6), S(26, 'soldado', undefined, 2)] },
       { name: 'Gelar', delay: 6, spawns: [S(0, 'ieti', undefined, 2), S(6, 'patinadora', undefined, 3), S(10, 'vespa', undefined, 2), S(14, 'pulga', undefined, 4), S(20, 'besouro', undefined, 2), S(24, 'mineira'), S(28, 'patinadora', undefined, 3)] },
@@ -1094,7 +1094,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: '5-6', world: 5, index: 6, name: 'O Barão Gélido', rows: [0, 1, 2, 3, 4], ice: [1, 3], blizzard: true, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano'], startSugar: 300, sky: true,
     newAnts: ['barao'], boss: 'barao', spatula: true, power: 'sol', coins: 760,
-    objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou derrubado' },
+    objective: { id: 'noLoss', max: 20, text: 'Perca no máximo 20 doces (levados, comidos ou derrubados)' },
     steps: [
       { name: 'Bater', delay: 28, spawns: [S(0, 'patinadora', undefined, 3), S(8, 'pulga', undefined, 2), S(14, 'ieti'), S(20, 'correicao', undefined, 5), S(26, 'soldado')] },
       { name: 'Gelar', delay: 6, spawns: [S(0, 'patinadora', undefined, 2), S(4, 'pulga', undefined, 2), S(8, 'ieti'), S(14, 'besouro'), S(20, 'mineira'), S(22, 'grilo', undefined, 2)] },
@@ -1159,7 +1159,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: '6-6', world: 6, index: 6, name: 'O General Escorpião', rows: [0, 1, 2, 3, 4], volcano: { every: 14, n: 7 }, cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim'], startSugar: 225, sky: true,
     newAnts: ['escorpiao'], boss: 'escorpiao', spatula: true, power: 'chuva', coins: 820,
-    objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou derrubado' },
+    objective: { id: 'noLoss', max: 18, text: 'Perca no máximo 18 doces (levados, comidos ou derrubados)' },
     steps: [
       { name: 'Aquecer', delay: 28, spawns: [S(0, 'brasinha', undefined, 3), S(8, 'tatu', undefined, 2), S(14, 'cupim', undefined, 2), S(20, 'correicao', undefined, 5), S(26, 'soldado')] },
       { name: 'Derreter', delay: 6, spawns: [S(0, 'tatu', undefined, 2), S(4, 'brasinha', undefined, 2), S(8, 'ieti'), S(14, 'besouro'), S(20, 'mineira'), S(22, 'cupim', undefined, 2)] },
@@ -1224,7 +1224,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: '7-6', world: 7, index: 6, name: 'A Madame Centopeia', rows: [0, 1, 2, 3, 4], holes: [[1, 5], [3, 5]], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'wafer', 'gengibre', 'biscoitoSorte', 'macaron'], startSugar: 225, sky: true,
     newAnts: ['centopeia'], boss: 'centopeia', spatula: true, power: 'trem', coins: 880,
-    objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou derrubado' },
+    objective: { id: 'noLoss', max: 30, text: 'Perca no máximo 30 doces (levados, comidos ou derrubados)' },
     steps: [
       { name: 'Amassar', delay: 28, spawns: [S(0, 'joaninha', undefined, 3), S(8, 'caracol', undefined, 2), S(14, 'pedreira', undefined, 2), S(20, 'correicao', undefined, 5), S(26, 'soldado')] },
       { name: 'Assar', delay: 6, spawns: [S(0, 'caracol', undefined, 2), S(4, 'joaninha', undefined, 2), S(8, 'ieti'), S(14, 'besouro'), S(20, 'mineira'), S(22, 'pedreira', undefined, 2)] },
@@ -1267,7 +1267,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: '8-4', world: 8, index: 4, name: 'Despensa Real', rows: [0, 1, 2, 3, 4], tunnels: [[0, 7, 3, 3], [4, 7, 1, 3], [1, 8, 4, 5], [3, 8, 0, 5]], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'olhoSogra', 'camafeu', 'cajuzinho', 'paoDeLo'], startSugar: 200, sky: true,
     tutorial: 'paoDeLo', newAnts: [], spatula: true, power: 'arroz', coins: 820,
-    objective: { id: 'noTheft', text: 'Não deixe levarem nenhuma fatia do bolo' },
+    objective: { id: 'noTheft', max: 4, text: 'No máximo 4 formigas podem atravessar o tabuleiro até o bolo (as que saem de túnel do lado do bolo não contam)' },
     steps: [
       { name: 'Entrada', delay: 26, spawns: [S(0, 'alada', undefined, 2), S(8, 'guarda', undefined, 2), S(14, 'cavadora', undefined, 2), S(20, 'correicao', undefined, 4), S(26, 'soldado', undefined, 2)] },
       { name: 'Corredores', delay: 6, spawns: [S(0, 'guarda', undefined, 2), S(6, 'cavadora', undefined, 2), S(10, 'vespa', undefined, 2), S(14, 'alada', undefined, 3), S(20, 'besouro', undefined, 2), S(24, 'mineira', undefined, 2), S(28, 'ieti')] },
@@ -1289,7 +1289,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: '8-6', world: 8, index: 6, name: 'A Rainha Formiga', rows: [0, 1, 2, 3, 4], tunnels: [[1, 7, 3, 4], [3, 7, 1, 4]], cards: ['cupcake', 'algodao', 'paoDeMel', 'brigadeiro', 'beijinho', 'limao', 'pipoqueira', 'jujuba', 'pacoca', 'churros', 'doceDeLeite', 'bombom', 'vela', 'estrela', 'pirulito', 'suspiro', 'chocolateQuente', 'picole', 'casquinha', 'napolitano', 'guardaChuva', 'balaPicante', 'peDeMoleque', 'quindim', 'gengibre', 'wafer', 'biscoitoSorte', 'macaron', 'olhoSogra', 'camafeu', 'cajuzinho', 'paoDeLo'], startSugar: 250, sky: true,
     newAnts: ['rainha'], boss: 'rainha', spatula: true, power: 'arroz', coins: 1000, outro: 'final',
-    objective: { id: 'noLoss', text: 'Nenhum doce pode ser levado ou derrubado' },
+    objective: { id: 'noLoss', max: 10, text: 'Perca no máximo 10 doces (levados, comidos ou derrubados)' },
     steps: [
       { name: 'Entrada', delay: 28, spawns: [S(0, 'guarda', undefined, 3), S(8, 'alada', undefined, 2), S(14, 'cavadora', undefined, 2), S(20, 'correicao', undefined, 5), S(26, 'soldado', undefined, 2)] },
       { name: 'Corredores', delay: 6, spawns: [S(0, 'cavadora', undefined, 2), S(4, 'guarda', undefined, 2), S(8, 'ieti'), S(14, 'besouro'), S(20, 'mineira'), S(22, 'alada', undefined, 2)] },
@@ -1300,7 +1300,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: '21-1', world: 21, index: 1, name: 'Linha de Montagem', rows: [0, 1, 2, 3, 4], belts: [1, 3], cards: [...C8, 'confete'], startSugar: 250, sky: true,
     tutorial: 'belts', newAnts: ['robo'], grant: ['confete'], unlock: 'chiclete', spatula: true, power: 'arroz', coins: 1100, cine: 'world21',
-    objective: { id: 'noTheft', text: 'Não deixe nenhuma formiga chegar no bolo' },
+    objective: { id: 'noTheft', max: 2, text: 'No máximo 2 formigas podem atravessar o tabuleiro até o bolo (as que saem de túnel do lado do bolo não contam)' },
     steps: [
       { name: 'Ligar as máquinas', delay: 26, spawns: [S(0, 'robo', 1, 2), S(8, 'soldado', undefined, 3), S(14, 'robo', 3, 2), S(20, 'guarda', undefined, 2), S(28, 'joaninha', undefined, 2)] },
       { name: 'Esteira', delay: 6, spawns: [S(0, 'robo', undefined, 3), S(6, 'soldado', undefined, 2), S(10, 'correicao', undefined, 4), S(16, 'cavadora', undefined, 2), S(22, 'robo', undefined, 3), S(28, 'tatu', undefined, 2), S(32, 'ieti')] },
@@ -1366,7 +1366,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: '51-1', world: 51, index: 1, name: 'Boca da Caverna', rows: [0, 1, 2, 3, 4], cave: { every: 14, n: 2 }, cards: [...C21, 'balaDeCoco'], startSugar: 325, sky: true,
     tutorial: 'cave', newAnts: ['minhoca'], grant: ['balaDeCoco'], unlock: 'rapadura', spatula: true, power: 'arroz', coins: 1350, cine: 'world51',
-    objective: { id: 'noTheft', text: 'Não deixe nenhuma formiga chegar no bolo' },
+    objective: { id: 'noTheft', max: 3, text: 'No máximo 3 formigas podem chegar no bolo' },
     steps: [
       { name: 'Lanterna acesa', delay: 26, spawns: [S(0, 'minhoca', 2, 2), S(8, 'robo', undefined, 3), S(14, 'minhoca', undefined, 2), S(20, 'guarda', undefined, 3), S(28, 'soldado', undefined, 2)] },
       { name: 'Galeria', delay: 6, spawns: [S(0, 'minhoca', undefined, 3), S(6, 'chicleteira', undefined, 2), S(10, 'correicao', undefined, 5), S(16, 'empilhadeira', undefined, 2), S(22, 'minhoca', undefined, 3), S(28, 'tatu', undefined, 2), S(32, 'ieti')] },
@@ -1421,7 +1421,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: '51-6', world: 51, index: 6, name: 'Dona Toupeira', rows: [0, 1, 2, 3, 4], cave: { every: 14, n: 3 }, cards: [...C21, 'balaDeCoco', 'rapadura', 'pamonha', 'quebraQueixo'], startSugar: 275, sky: true,
     newAnts: ['toupeira'], boss: 'toupeira', spatula: true, power: 'arroz', coins: 1550,
-    objective: { id: 'noTheft', text: 'Não deixe nenhuma formiga chegar no bolo' },
+    objective: { id: 'noTheft', max: 15, text: 'No máximo 15 formigas podem chegar no bolo' },
     steps: [
       { name: 'Túnel', delay: 28, spawns: [S(0, 'minhoca', undefined, 4), S(8, 'morcego', undefined, 2), S(14, 'rinoceronte', undefined, 2), S(20, 'guarda', undefined, 3), S(26, 'alada', undefined, 2)] },
       { name: 'Toca', delay: 6, spawns: [S(0, 'rinoceronte', undefined, 2), S(4, 'robo', undefined, 4), S(8, 'ieti'), S(14, 'morcego', undefined, 3), S(20, 'chicleteira', undefined, 2), S(24, 'correicao', undefined, 5)] },
@@ -1432,7 +1432,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: '81-1', world: 81, index: 1, name: 'A Mesa Posta', rows: [0, 1, 2, 3, 4], spin: { every: 20 }, cards: [...C51, 'trufa'], startSugar: 275, sky: true,
     tutorial: 'spin', newAnts: ['garcom'], grant: ['trufa'], unlock: 'manjar', spatula: true, power: 'arroz', coins: 1600, cine: 'world81',
-    objective: { id: 'noTheft', text: 'Não deixe nenhuma formiga chegar no bolo' },
+    objective: { id: 'noTheft', max: 4, text: 'No máximo 4 formigas podem chegar no bolo' },
     steps: [
       { name: 'Entrada', delay: 26, spawns: [S(0, 'garcom', 2, 2), S(8, 'robo', undefined, 3), S(14, 'garcom', undefined, 2), S(20, 'minhoca', undefined, 3), S(28, 'guarda', undefined, 3)] },
       { name: 'Primeiro prato', delay: 6, spawns: [S(0, 'garcom', undefined, 3), S(6, 'rinoceronte', undefined, 2), S(10, 'correicao', undefined, 4), S(16, 'chicleteira', undefined, 2), S(22, 'garcom', undefined, 2), S(28, 'morcego', undefined, 2), S(32, 'ieti')] },
@@ -1487,7 +1487,7 @@ export const LEVELS: LevelDef[] = [
   {
     id: '81-6', world: 81, index: 6, name: 'O Rei Escaravelho', rows: [0, 1, 2, 3, 4], spin: { every: 18 }, cards: [...C51, 'trufa', 'manjar', 'sonho', 'pave'], startSugar: 350, sky: true,
     newAnts: ['escaravelho'], boss: 'escaravelho', spatula: true, power: 'arroz', coins: 2000,
-    objective: { id: 'noTheft', text: 'Não deixe nenhuma formiga chegar no bolo' },
+    objective: { id: 'noTheft', max: 5, text: 'No máximo 5 formigas podem chegar no bolo' },
     steps: [
       { name: 'O convite', delay: 28, spawns: [S(0, 'garcom', undefined, 4), S(8, 'mosca', undefined, 2), S(14, 'barata', undefined, 3), S(20, 'guarda', undefined, 3), S(26, 'alada', undefined, 2)] },
       { name: 'A corte', delay: 6, spawns: [S(0, 'rinoceronte', undefined, 2), S(4, 'robo', undefined, 4), S(8, 'ieti'), S(14, 'mosca', undefined, 3), S(20, 'chicleteira', undefined, 2), S(24, 'correicao', undefined, 5)] },

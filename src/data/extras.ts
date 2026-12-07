@@ -62,7 +62,7 @@ export function dailyLevel(won: string[], key = dayKey()): { level: LevelDef; ru
   const base = pool[h % pool.length];
   const rule = DAILY_RULES[Math.floor(h / 7) % DAILY_RULES.length];
   const r = rng(h);
-  const lv: LevelDef = { ...base, id: 'dia', name: `Desafio do Dia · ${base.name}`, daily: key, coins: 300, cine: undefined, outro: undefined, grant: undefined, unlock: undefined, unlock2: undefined, tutorial: undefined, newAnts: [], objective: { id: base.objective.id, text: rule.name + ': ' + rule.text }, mods: { rule: rule.id } };
+  const lv: LevelDef = { ...base, id: 'dia', name: `Desafio do Dia · ${base.name}`, daily: key, coins: 300, cine: undefined, outro: undefined, grant: undefined, unlock: undefined, unlock2: undefined, tutorial: undefined, newAnts: [], objective: { ...base.objective, text: rule.name + ': ' + rule.text }, mods: { rule: rule.id } };
   lv.unlockTamandua = lv.unlockColher = lv.unlockLua = lv.unlockSol = lv.unlockChuva = lv.unlockTrem = lv.unlockArroz = lv.unlockPower = undefined;
   if (rule.id === 'poucas') {
     const must: SweetId[] = base.cards.includes('algodao') ? ['cupcake', 'algodao'] : ['cupcake'];
