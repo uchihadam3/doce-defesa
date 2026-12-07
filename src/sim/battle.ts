@@ -61,6 +61,8 @@ export interface AntE {
   // Mundo Secreto I
   bubble?: number; windT?: number; gumCd?: number;
   // chefe
+  /** quantas vezes a Rainha já fugiu pelo túnel */
+  royalEsc?: number;
   bossPhase: 'walk' | 'raise' | 'slam' | 'flick' | 'whistle' | 'stunned'; bossT: number; slamCd: number; whistleCd: number; angry: boolean; flickT: number; shield: boolean;
 }
 export interface ShotE { id: number; kind: 'sprinkle' | 'coco' | 'pop' | 'churro' | 'star' | 'ice' | 'fire' | 'disc' | 'nut' | 'gum' | 'candy' | 'pudim' | 'twist' | 'truffle'; back?: boolean; row: number; x: number; dmg: number; pierce: number; slow: number; hit: Set<number>; from: number; x0?: number; tx?: number; t?: number; dur?: number }
@@ -619,6 +621,8 @@ export class Battle {
       if (this.time - (this.resistT.get(a.id) ?? -9) > 0.7) { this.resistT.set(a.id, this.time); this.events.push({ e: 'resist', a, via: via!, weak: rk > 1 }); }
     }
     if (a.kind === 'sargento' && a.shield && !area) dmg *= 0.35;
+    // a guarda real protege a Rainha: com guarda viva logo à frente dela na faixa, os tiros retos perdem força
+    if (a.kind === 'rainha' && !area && this.ants.some((g) => g.kind === 'guarda' && g.row === a.row && this.targetable(g) && g.x < a.x && a.x - g.x < 2.2)) dmg *= 0.5;
     if (a.kind === 'lagarta' && a.lagPhase === 'cocoon') return;
     if (a.kind === 'lagarta' && a.lagPhase === 'fly') dmg *= 2.1; // asas delicadas
     if (a.kind === 'besourao' && a.capPhase === 'sink') return;
@@ -2452,14 +2456,16 @@ export class Battle {
     const rows = this.level.rows;
     a.z += (a.row - a.z) * Math.min(1, dt * 2.5);
     if (a.stun > 0) return;
-    if (!a.angry && a.hp < a.maxHp * 0.5) {
-      // brava: some num túnel e reaparece em outra faixa, um pouco mais para trás
-      a.angry = true; this.events.push({ e: 'bossAngry', a });
+    const esc = a.royalEsc ?? 0;
+    if ((esc === 0 && a.hp < a.maxHp * 0.6) || (esc === 1 && a.hp < a.maxHp * 0.25)) {
+      // brava: some num túnel e reaparece em outra faixa, um pouco mais para trás (duas vezes)
+      a.royalEsc = esc + 1;
+      if (!a.angry) { a.angry = true; this.events.push({ e: 'bossAngry', a }); }
       const opts = rows.filter((r) => r !== a.row);
       const from = a.row, fromX = a.x;
       a.row = opts[this.rng.int(opts.length)]; a.z = a.row; a.x = Math.min(8.6, a.x + 1.5); a.grab = null;
       this.events.push({ e: 'royalTunnel', a, from, fromX });
-      for (let i = 0; i < 2; i++) this.spawnAnt('guarda', rows[this.rng.int(rows.length)], SPAWN_X);
+      for (let i = 0; i < 2 + esc; i++) this.spawnAnt('guarda', i === 0 ? a.row : rows[this.rng.int(rows.length)], i === 0 ? Math.max(CAKE_X + 1, a.x - 0.8) : SPAWN_X);
       return;
     }
     a.summonCd -= dt; a.cannonCd -= dt; a.flyCd -= dt;
@@ -2475,7 +2481,7 @@ export class Battle {
       if (s.state !== 'idle') { a.grab = null; return; }
       s.scared = 2;
       a.capT += dt;
-      if (a.capT > 2.6) { this.events.push({ e: 'bossFlick', a, s }); this.stats.lostSweets++; if (s.type === 'bombom') this.bombomBoom(s); else this.removeSweet(s); a.grab = null; }
+      if (a.capT > (a.angry ? 1.9 : 2.6)) { this.events.push({ e: 'bossFlick', a, s }); this.stats.lostSweets++; if (s.type === 'bombom') this.bombomBoom(s); else this.removeSweet(s); a.grab = null; }
       return;
     }
     for (const s of this.sweets) if (s.row === a.row && s.state === 'idle' && a.x > s.x && a.x - s.x < 0.9 && SWEETS[s.type].weight > 0) {

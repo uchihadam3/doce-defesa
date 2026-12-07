@@ -574,7 +574,7 @@ export const STATS = {
   garcom: { carry: 1.25 },
   escaravelho: { spin: 18, summon: 16 },
   // Modo Difícil
-  normal: { hp: 1.35, boss: 1.25, mid: 1.12, late: 1.25, secret: 1.15, w21: 1.12, per: { '2-3': 1.25, '7-2': 1.2, '2-6': 0.85, '51-6': 0.95, '4-4': 0.82, '81-3': 1.2, '4-2': 1.2, '6-2': 1.2, '51-3': 1.25, '21-6': 1.1, '5-6': 1.55, '7-5': 1.15 } as Record<string, number> }, // Mundo 2 em diante, só no modo normal (mid: mundos 5-6, late: 7-8, secret: secretos)
+  normal: { hp: 1.35, boss: 1.25, mid: 1.12, late: 1.25, secret: 1.15, w21: 1.12, per: { '2-3': 1.25, '7-2': 1.2, '2-6': 0.78, '51-6': 1.015, '4-6': 0.88, '6-6': 1.25, '7-6': 1.12, '8-6': 1.5, '81-6': 1.5, '4-4': 0.82, '81-3': 1.2, '4-2': 1.2, '6-2': 1.2, '51-3': 1.25, '21-6': 1.2, '5-6': 1.7, '7-5': 1.15 } as Record<string, number> }, // Mundo 2 em diante, só no modo normal (mid: mundos 5-6, late: 7-8, secret: secretos)
   hard: { ease: { '51-1': 0.65, '81-1': 0.7, '5-6': 0.9, '4-6': 0.8, '7-1': 0.8, '8-1': 0.7, '8-2': 0.72, '8-4': 0.72, '8-5': 0.85, '6-5': 0.88 } as Record<string, number>, hp: 1.6, boss: 1.25, speed: 1.12, more: 1.35, sugar: 0.85, coins: 1.5 },
   cupcakeOuro: { rate: 1.3, dmg: 1.3, pierce: 2 },
   algodaoArcoIris: { first: 5, every: 9, value: 50 },
@@ -650,7 +650,7 @@ export const ANTS: Record<AntKind, AntDef> = {
   mosca: { id: 'mosca', name: 'Mosca Varejeira', hp: 6, speed: 0.36, desc: 'Voa zunindo e pousa nos torrões de açúcar que ninguém pegou: come tudo!', counter: 'Pegue os torrões rápido. No ar, desvia da pipoca: o Churros pega melhor.' },
   barata: { id: 'barata', name: 'Barata Cozinheira', hp: 10, cap: 8, speed: 0.5, desc: 'De touca de cozinheiro e casca dura. Corre muito!', counter: 'A casca segura a pipoca e os primeiros tiros. Explosões, Manjar e Chiclete seguram ela.' },
   escaravelho: { id: 'escaravelho', name: 'Rei Escaravelho', hp: 470, speed: 0.085, boss: true, desc: 'O dono do Banquete Proibido: dourado, de coroa e capa, gira a mesa quando quer e chama os garçons.', counter: 'Espalhe defesas por todas as faixas: a mesa gira! Brigadeiro derruba o Rei.' },
-  rainha: { id: 'rainha', name: 'Rainha Formiga', hp: 320, speed: 0.11, boss: true, desc: 'A dona do formigueiro, de coroa e manto. Chama a guarda real, dá ordens que apressam as formigas e foge pelos túneis.', counter: 'Use tudo o que aprendeu! Brigadeiro derruba a Rainha; a Chuva de Arroz empurra a corte para trás.' },
+  rainha: { id: 'rainha', name: 'Rainha Formiga', hp: 320, speed: 0.11, boss: true, desc: 'A dona do formigueiro, de coroa e manto. Chama a guarda real, dá ordens que apressam as formigas e foge pelos túneis.', counter: 'A guarda real protege a Rainha dos tiros: derrube a guarda primeiro! Ela foge pelos túneis duas vezes. Brigadeiro derruba a Rainha; a Chuva de Arroz empurra a corte para trás.' },
   lagarta: { id: 'lagarta', name: 'Dona Lagarta', hp: 250, speed: 0.12, boss: true, desc: 'Gulosa e enfeitiçada: come os doces da faixa, vira casulo e sai como Borboleta-Rainha.', counter: 'Enquanto rasteja, segure-a com muralhas e Brigadeiros. Como borboleta, ela voa trocando de faixa: espalhe atiradores e Pipoqueiras.' },
 };
 
