@@ -42,6 +42,8 @@ export interface AntE {
   sticky: number; // na poça de doce de leite
   ballHits: number;
   back?: boolean; // voltou depois de levar um doce
+  /** chegou no bolo e não tinha mais fatia: volta de mãos vazias, pegando algum doce no caminho */
+  emptyBack?: boolean;
   // Mundo 4
   hypno?: number; zzz?: number;
   spPhase?: 'down' | 'stay' | 'up'; spT?: number; spTarget?: SweetE | null; spN?: number;
@@ -84,7 +86,7 @@ export type BattleEvent =
   | { e: 'turn'; a: AntE; from: number } | { e: 'dodge'; a: AntE; from: number; s: SweetE } | { e: 'trail'; row: number } | { e: 'boing'; s: SweetE; a: AntE }
   | { e: 'crumble'; s: SweetE; a: AntE } | { e: 'rebuilt'; s: SweetE } | { e: 'crumbStuck'; a: AntE } | { e: 'leafDrop'; a: AntE } | { e: 'shove'; a: AntE; s: SweetE }
   | { e: 'hop'; a: AntE } | { e: 'moved'; s: SweetE; fromRow: number; fromCol: number } | { e: 'popLand'; x: number; row: number } | { e: 'tamandua'; row: number }
-  | { e: 'bombomBoom'; s: SweetE } | { e: 'colher' } | { e: 'cannon'; a: AntE; s: SweetE } | { e: 'sink'; a: AntE } | { e: 'ballHit'; a: AntE; s: SweetE } | { e: 'ballBreak'; a: AntE } | { e: 'churroBoom'; x: number; row: number } | { e: 'onBoia'; s: SweetE } | { e: 'nibble'; a: AntE } | { e: 'ram'; a: AntE; s: SweetE } | { e: 'surface'; a: AntE }
+  | { e: 'bombomBoom'; s: SweetE } | { e: 'colher' } | { e: 'cannon'; a: AntE; s: SweetE } | { e: 'sink'; a: AntE } | { e: 'ballHit'; a: AntE; s: SweetE } | { e: 'ballBreak'; a: AntE } | { e: 'churroBoom'; x: number; row: number } | { e: 'onBoia'; s: SweetE } | { e: 'nibble'; a: AntE } | { e: 'turnBack'; a: AntE } | { e: 'ram'; a: AntE; s: SweetE } | { e: 'surface'; a: AntE }
   | { e: 'yawn'; s: SweetE; n: number } | { e: 'hypno'; s: SweetE; n: number } | { e: 'starLand'; x: number; row: number } | { e: 'snuff'; a: AntE; s: SweetE } | { e: 'webbed'; a: AntE; s: SweetE }
   | { e: 'spiderDrop'; a: AntE } | { e: 'spiderUp'; a: AntE } | { e: 'webWall'; w: WebE } | { e: 'webHit'; w: WebE } | { e: 'webBreak'; w: WebE } | { e: 'moon'; on: boolean } | { e: 'moonOff' } | { e: 'lua' } | { e: 'climb'; a: AntE } | { e: 'lightScare'; a: AntE }
   | { e: 'blizzard'; on: boolean } | { e: 'frozen'; s: SweetE } | { e: 'thaw'; s: SweetE } | { e: 'scoop'; s: SweetE; a: AntE } | { e: 'skate'; a: AntE; from: number } | { e: 'flea'; a: AntE; from: number }
@@ -1916,7 +1918,7 @@ export class Battle {
         case 'steal': {
           if (a.t > 0.6) {
             const sl = this.slices.find((x) => x.state === 'home');
-            if (!sl) { a.state = 'walk'; a.x = CAKE_X + 0.01; break; }
+            if (!sl) { this.goBack(a); break; }
             // formiguinhas de correição: cada uma leva só um farelo; três farelos fazem uma fatia
             if (a.kind === 'correicao' && ++this.nibbles % 3 !== 0) { a.state = 'carrySlice'; a.slice = null; this.events.push({ e: 'nibble', a }); break; }
             sl.state = 'carried';
@@ -1979,7 +1981,7 @@ export class Battle {
           if (a.x <= CAKE_X) {
             const sl = this.slices.find((x) => x.state === 'home');
             if (sl) { sl.state = 'carried'; sl.carrier = a; a.slice = sl; a.state = 'carrySlice'; this.stats.thefts++; this.events.push({ e: 'sliceStolen', slice: sl, a }); }
-            else a.x = CAKE_X + 0.01;
+            else this.goBack(a);
           }
           break;
         }
@@ -2014,7 +2016,21 @@ export class Battle {
           a.x += STATS.carrySpeed * (a.kind === 'vespa' ? 1.2 : 1.15) * slowMul * dt;
           a.z += (a.row + 0.42 - a.z) * Math.min(1, dt * 2);
           const sl = a.slice;
-          if (!sl) { if (a.x > EXIT_X) a.state = 'gone'; break; }
+          if (!sl) {
+            if (a.emptyBack && a.y < 0.3) {
+              // voltando de mãos vazias: o primeiro doce do caminho vai junto
+              const t = this.sweets.find((o) => o.row === a.row && o.state === 'idle' && o.id !== a.skip && o.x > a.x - 0.1 && o.x - a.x < 0.55 && this.grabbable(o) && this.pull(o) < this.weight(o));
+              if (t) {
+                a.emptyBack = false; a.state = 'grab'; a.grab = t; a.slot = t.grabbers.length; t.grabbers.push(a); a.wait = 0;
+                this.events.push({ e: 'grab', a, s: t });
+                if (t.type === 'peDeMoleque' || t.type === 'peMel') { this.stats.pricks++; this.events.push({ e: 'prick', a, s: t }); }
+                if (this.pull(t) >= this.weight(t)) { t.state = 'lifting'; t.liftT = 0; }
+                break;
+              }
+            }
+            if (a.x > EXIT_X) a.state = 'gone';
+            break;
+          }
           sl.x = a.x; sl.z = a.z; sl.y = a.kind === 'vespa' ? 0.75 : 0.5;
           if (a.x > EXIT_X) {
             sl.state = 'lost'; sl.carrier = null; a.slice = null; a.state = 'gone';
@@ -2036,6 +2052,12 @@ export class Battle {
       }
       if (a.state === 'walk' || a.state === 'dig') a.z += (a.row - a.z) * Math.min(1, dt * 3);
     }
+  }
+
+  /** chegou no bolo e não sobrou fatia: não fica parado lá, dá meia-volta */
+  private goBack(a: AntE) {
+    a.state = 'carrySlice'; a.slice = null; a.emptyBack = true; a.y = a.kind === 'vespa' || a.y > 0.3 ? a.y : 0;
+    this.events.push({ e: 'turnBack', a });
   }
 
   /** o chefão está segurando um doce para arrancar: o doce se defende como faria com uma formiga */
