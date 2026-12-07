@@ -1060,3 +1060,42 @@
 .alm .lockbox .b { flex: none; }
 .reveal .albhint, .albhint { display: flex; align-items: center; justify-content: center; gap: .35em; font-weight: 800; color: #8a5a44; margin: .2em 0 .5em; }
 .albhint .ic { width: 1.3em; height: 1.3em; }
+
+/* ─── escolher receitas com muitas opções: abas por tipo, páginas de 10 e a bandeja com os escolhidos ─── */
+.lvl.many.paged .recipes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-rows: auto; gap: .5em .45em; touch-action: pan-y; }
+.lvl.many.paged .recipes .rcp { width: auto; min-width: 0; padding: .45em .2em .4em; gap: .15em; animation: dd-rcp-in .28s ease both; }
+.lvl.many.paged .rcp .th { width: 3.3em; height: 3.3em; }
+.lvl.many.paged .rcp .nm { font-size: .74em; line-height: 1.12; min-height: 2.24em; white-space: normal; overflow: hidden; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; max-width: 100%; }
+.lvl.many.paged .rcp .cost { font-size: .82em; }
+.lvl.paged .rcp.ghost { visibility: hidden; pointer-events: none; }
+@keyframes dd-rcp-in { from { opacity: 0; transform: translateY(.3em) scale(.96); } to { opacity: 1; transform: none; } }
+.lvl .rtabs { display: flex; gap: .3em; overflow-x: auto; scrollbar-width: none; padding: .1em .05em .15em; }
+.lvl .rtabs::-webkit-scrollbar { display: none; }
+.lvl .rtab { flex: none; display: inline-flex; align-items: center; gap: .3em; border: 0; cursor: pointer; font-family: var(--dd-display); font-weight: 600; font-size: .8em; padding: .32em .75em; border-radius: 999px; background: rgba(90, 42, 30, .08); color: #8a5a4a; transition: background .2s, color .2s, transform .2s var(--dd-bounce); }
+.lvl .rtab i { font-style: normal; font-size: .8em; min-width: 1.35em; height: 1.35em; border-radius: 999px; display: none; place-items: center; background: #ff5c8a; color: #fff; }
+.lvl .rtab i:not(:empty) { display: inline-grid; }
+.lvl .rtab.on { background: linear-gradient(#ffa6c6, #ff5c8a); color: #fff; box-shadow: 0 .14em 0 #c23a66; transform: translateY(-.05em); }
+.lvl .rtab.on i { background: #fff; color: #d8406a; }
+.lvl .rtab:active { transform: scale(.94); }
+.lvl .rpager { display: flex; align-items: center; justify-content: center; gap: .7em; margin-top: -.1em; }
+.lvl .rpager.none { visibility: hidden; height: 0; margin: 0; overflow: hidden; }
+.lvl .rpg { width: 2em; height: 2em; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: linear-gradient(#fff, #ffe3ec); box-shadow: 0 .14em 0 #e07aa0; color: #d8406a; transition: opacity .2s, transform .15s; }
+.lvl .rpg .ic { width: 1.05em; height: 1.05em; }
+.lvl .rpg.nx .ic { transform: scaleX(-1); }
+.lvl .rpg.off { opacity: .3; pointer-events: none; }
+.lvl .rpg:active { transform: scale(.9); }
+.lvl .rdots { display: flex; gap: .35em; }
+.lvl .rdots i { width: .5em; height: .5em; border-radius: 50%; background: rgba(90, 42, 30, .18); transition: background .2s, transform .25s var(--dd-bounce); }
+.lvl .rdots i.on { background: #ff5c8a; transform: scale(1.35); }
+/* a bandeja no alto: cada lugar mostra o doce escolhido */
+.lvl.paged .cnt .pips { gap: .22em; }
+.lvl.paged .cnt .pips i { width: 1.75em; height: 1.75em; border-radius: 50%; display: grid; place-items: center; background: rgba(90, 42, 30, .1); box-shadow: inset 0 .1em .15em rgba(0, 0, 0, .15); transform: none; overflow: visible; }
+.lvl.paged .cnt .pips i.on { background: linear-gradient(#fff4f8, #ffd6e4); box-shadow: inset 0 0 0 .12em #ff5c8a; transform: none; }
+.lvl.paged .cnt.full .pips i.on { background: linear-gradient(#fff4d8, #ffe2a8); box-shadow: inset 0 0 0 .12em #ff9a2e; }
+.lvl.paged .cnt .pips i .th { width: 1.55em; height: 1.55em; animation: dd-pop-in .35s var(--dd-bounce) both; }
+.lvl.paged .sec > h3 { flex-wrap: wrap; row-gap: .3em; }
+/* quem vem aí: em duas linhas, sem cortar */
+.lvl.paged .bugs { flex-wrap: wrap; justify-content: flex-start; gap: .3em .2em; }
+.lvl.paged .bug { flex: 0 0 calc(12.5% - .2em); min-width: 0; }
+.lvl.paged .bug .th { width: 2.6em; height: 2.6em; }
+.lvl.paged .bug span { font-size: .62em; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

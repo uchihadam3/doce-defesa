@@ -17,7 +17,7 @@ export function loadSettings(): Settings {
   } catch { /* armazenamento bloqueado */ }
   const touch = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) || (navigator.maxTouchPoints ?? 0) > 1;
   const weak = (navigator.hardwareConcurrency ?? 8) <= 4;
-  return { ...DEFAULT_SETTINGS, quality: touch ? (weak ? 'baixa' : 'media') : 'alta' };
+  return { ...DEFAULT_SETTINGS, quality: touch ? (weak ? 'media' : 'alta') : 'alta' };
 }
 export function saveSettings(s: Settings) {
   try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* armazenamento bloqueado */ }

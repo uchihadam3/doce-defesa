@@ -183,7 +183,7 @@ export class Stage {
   perfHold = false;
   /** chamado quando a qualidade cai sozinha por o aparelho estar lento */
   onAutoQuality: (q: Settings['quality']) => void = () => {};
-  private perf = { t: 0, frames: 0, slow: 0 };
+  private perf = { t: 0, frames: 0, slow: 0, fast: 0, ups: 0 };
   ghost: THREE.Group | null = null;
 
   constructor(public container: HTMLElement, quality: Settings['quality']) {
@@ -225,12 +225,13 @@ export class Stage {
 
   setQuality(q: Settings['quality']) {
     this.quality = q;
-    const pr = Math.min(window.devicePixelRatio || 1, q === 'alta' ? 2 : q === 'media' ? 1.5 : 1);
+    // pedido: mais nítido no celular. Mesmo na baixa a tela não fica borrada (o que a baixa corta são os efeitos)
+    const pr = Math.min(window.devicePixelRatio || 1, q === 'alta' ? 2.5 : q === 'media' ? 2 : 1.5);
     this.renderer.setPixelRatio(pr);
     this.renderer.shadowMap.enabled = q !== 'baixa';
     this.sun.shadow.mapSize.set(q === 'alta' ? 2048 : 1024, q === 'alta' ? 2048 : 1024);
     this.sun.shadow.map?.dispose(); this.sun.shadow.map = null as unknown as THREE.WebGLRenderTarget;
-    const rt = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: q === 'alta' ? 4 : q === 'media' ? 2 : 0 });
+    const rt = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: q === 'baixa' ? 2 : 4 });
     this.composer?.dispose();
     this.composer = new EffectComposer(this.renderer, rt);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
@@ -441,9 +442,14 @@ export class Stage {
     const fps = P.frames / P.t;
     P.t = 0; P.frames = 0;
     if (fps < 26 && this.quality !== 'baixa') {
-      P.slow++;
+      P.slow++; P.fast = 0;
       if (P.slow >= 2) { P.slow = 0; const q = this.quality === 'alta' ? 'media' : 'baixa'; this.setQuality(q); this.onAutoQuality(q); }
     } else P.slow = 0;
+    // sobrando fôlego por um bom tempo: volta a subir a qualidade (no máximo duas vezes por sessão, para não ficar pulando)
+    if (fps > 50 && this.quality !== 'alta' && P.ups < 2) {
+      P.fast++;
+      if (P.fast >= 5) { P.fast = 0; P.ups++; const q = this.quality === 'baixa' ? 'media' : 'alta'; this.setQuality(q); this.onAutoQuality(q); }
+    } else if (fps <= 50) P.fast = 0;
   }
 
   render(dt: number) {

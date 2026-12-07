@@ -909,6 +909,13 @@ export class Screens {
     avail.forEach(add);
     const sel = new Set<SweetId>(want);
     const many = avail.length > 6;
+    // muitas receitas: abas por tipo + páginas de 10 (cartões grandes, nome inteiro)
+    const paged = avail.length > 10;
+    const PER = 10;
+    const ROLES: [string, string][] = [['todos', 'Todos'], ['ataque', 'Ataque'], ['açúcar', 'Açúcar'], ['defesa', 'Defesa'], ['controle', 'Controle'], ['especial', 'Especiais']];
+    const tabs = ROLES.filter(([r]) => r === 'todos' || avail.some((id) => SWEETS[id].role === r));
+    let tab = 'todos', page = 0;
+    const inTab = () => (tab === 'todos' ? avail : avail.filter((id) => SWEETS[id].role === tab));
     const kinds: AntKind[] = [];
     for (const st of level.steps) for (const sp of st.spawns) if (!kinds.includes(sp.kind)) kinds.push(sp.kind);
     if (level.boss && !kinds.includes(level.boss)) kinds.push(level.boss);
@@ -919,7 +926,7 @@ export class Screens {
       return `<div class="bug${ANTS[k].boss ? ' boss' : ''}">${this.th(k)}<span>${esc(shortAnt(k))}</span>${isNew ? '<span class="tag pink">Novo!</span>' : ''}</div>`;
     };
     const rcp = (id: SweetId) =>
-      `<button type="button" class="rcp${sel.has(id) ? ' on' : ''}" data-a="rcp" data-id="${id}" data-s="" aria-pressed="${sel.has(id)}" aria-label="${esc(SWEETS[id].name)}, ${SWEETS[id].cost} de açúcar" title="${esc(SWEETS[id].name)}">${this.th(id)}<span class="nm">${esc(many ? shortSweet(id) : SWEETS[id].name)}</span><span class="cost">${icon('sugar')}${SWEETS[id].cost}</span><span class="chk">${icon('check')}</span></button>`;
+      `<button type="button" class="rcp${sel.has(id) ? ' on' : ''}" data-a="rcp" data-id="${id}" data-s="" aria-pressed="${sel.has(id)}" aria-label="${esc(SWEETS[id].name)}, ${SWEETS[id].cost} de açúcar" title="${esc(SWEETS[id].name)}">${this.th(id)}<span class="nm">${esc(many && !paged ? shortSweet(id) : SWEETS[id].name)}</span><span class="cost">${icon('sugar')}${SWEETS[id].cost}</span><span class="chk">${icon('check')}</span></button>`;
     // poder e ferramenta da fase
     const pk: PowerKind | undefined = level.power;
     const perks = [
@@ -928,8 +935,10 @@ export class Screens {
       hardPrize && !save.unlocked.includes(hardPrize) ? `<span class="perk gold">${icon('crown')}<span>Prêmio: ${esc(SWEETS[hardPrize].name)}</span></span>` : '',
     ].join('');
     const pips = Array.from({ length: MAX }, () => '<i></i>').join('');
+    const tabsHtml = paged ? `<div class="rtabs" role="tablist">${tabs.map(([r, l]) => `<button type="button" role="tab" class="rtab${r === tab ? ' on' : ''}" data-a="rtab" data-r="${r}" data-s="">${l}<i></i></button>`).join('')}</div>` : '';
+    const pagerHtml = paged ? `<div class="rpager"><button type="button" class="rpg" data-a="rpg" data-d="-1" aria-label="Página anterior">${icon('back')}</button><span class="rdots"></span><button type="button" class="rpg nx" data-a="rpg" data-d="1" aria-label="Próxima página">${icon('back')}</button></div>` : '';
     const s = this.mount(
-      `lvl${many ? ' many' : ''}${hard ? ' hard' : ''}`,
+      `lvl${many ? ' many' : ''}${paged ? ' paged' : ''}${hard ? ' hard' : ''}`,
       `<div class="card cream-card" role="dialog" aria-label="Fase ${level.id}">
         <span class="x">${RB('back', 'close', 'Fechar', 'cream', 'ui_back')}</span>
         <div class="head"><span class="eyebrow">${hard ? '<b class="hardtag">Modo Difícil</b> ' : ''}A encomenda · Fase ${level.id}</span><h1>${esc(level.name)}</h1><div class="best" aria-label="${best} de 3 estrelas">${stars3(best)}</div>${perks ? `<div class="perks">${perks}</div>` : ''}</div>
@@ -938,7 +947,7 @@ export class Screens {
           <div class="obj">${icon('star')}<p><small>Desafio</small>${esc(level.objective.text)}</p></div>
         </div>
         <div class="right">
-          <div class="sec"><h3>${icon('oven')}<span class="rt">Receitas do dia</span> <span class="cnt" role="status" aria-live="polite"><span class="pips">${pips}</span><b></b></span></h3><div class="recipes" style="--n:${avail.length};--cols:${Math.ceil(avail.length / 2)}">${avail.map(rcp).join('')}</div></div>
+          <div class="sec"><h3>${icon('oven')}<span class="rt">Receitas do dia</span> <span class="cnt" role="status" aria-live="polite"><span class="pips">${pips}</span><b></b></span></h3>${tabsHtml}<div class="recipes" style="--n:${avail.length};--cols:${Math.ceil(avail.length / 2)}">${paged ? '' : avail.map(rcp).join('')}</div>${pagerHtml}</div>
         </div>
         <div class="go">${B('go', 'Assar e começar!', { cls: 'big pink', ic: 'oven', attrs: 'data-focus' })}</div>
       </div>`,
@@ -950,15 +959,43 @@ export class Screens {
     const goB = s.querySelector('[data-a="go"]') as HTMLButtonElement;
     const limit = Math.min(MAX, Math.max(avail.length, 1));
     pipEls.forEach((p, i) => p.classList.toggle('x', i >= limit));
+    const grid = s.querySelector('.recipes') as HTMLElement;
+    const dots = s.querySelector('.rdots') as HTMLElement | null;
+    const pages = () => Math.max(1, Math.ceil(inTab().length / PER));
+    const draw = () => {
+      if (!paged) return;
+      page = Math.max(0, Math.min(page, pages() - 1));
+      const items = inTab().slice(page * PER, page * PER + PER);
+      grid.innerHTML = items.map(rcp).join('') + '<span class="rcp ghost" aria-hidden="true"><span class="th"></span><span class="nm">&nbsp;</span><span class="cost">&nbsp;</span></span>'.repeat(PER - items.length);
+      s.querySelectorAll<HTMLElement>('.rtab').forEach((t) => { const on = t.dataset.r === tab; t.classList.toggle('on', on); t.setAttribute('aria-selected', String(on)); });
+      if (dots) dots.innerHTML = pages() > 1 ? Array.from({ length: pages() }, (_, i) => `<i class="${i === page ? 'on' : ''}"></i>`).join('') : '';
+      s.querySelectorAll<HTMLElement>('.rpg').forEach((b) => { const d = Number(b.dataset.d); b.classList.toggle('off', pages() <= 1 || (d < 0 ? page === 0 : page >= pages() - 1)); });
+      s.querySelector('.rpager')?.classList.toggle('none', pages() <= 1);
+    };
     const upd = () => {
       cntB.textContent = `${sel.size}/${limit}`;
       cnt.classList.toggle('full', sel.size >= MAX && avail.length > MAX);
-      pipEls.forEach((p, i) => p.classList.toggle('on', i < sel.size));
+      const chosen = avail.filter((c) => sel.has(c));
+      pipEls.forEach((p, i) => {
+        p.classList.toggle('on', i < sel.size);
+        // a bandeja: cada bolinha mostra o doce escolhido
+        if (paged) { const id = chosen[i]; if (p.dataset.id !== (id ?? '')) { p.dataset.id = id ?? ''; p.innerHTML = id ? this.th(id) : ''; } }
+      });
+      if (paged) s.querySelectorAll<HTMLElement>('.rtab').forEach((t) => { const n = t.dataset.r === 'todos' ? 0 : chosen.filter((c) => SWEETS[c].role === t.dataset.r).length; (t.querySelector('i') as HTMLElement).textContent = n ? String(n) : ''; });
       goB.classList.toggle('off', sel.size === 0);
     };
+    draw();
     upd();
+    // arrastar o dedo para o lado também vira a página
+    if (paged) {
+      let x0 = -1;
+      grid.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
+      grid.addEventListener('pointerup', (e) => { if (x0 < 0) return; const dx = e.clientX - x0; x0 = -1; if (Math.abs(dx) > 50) { const np = page + (dx < 0 ? 1 : -1); if (np >= 0 && np < pages()) { page = np; this.sfx('ui_toggle'); draw(); } } });
+    }
     this.wire(s, {
       back: () => h.back(),
+      rtab: (t) => { tab = t.dataset.r!; page = 0; this.sfx('ui_toggle'); draw(); },
+      rpg: (t) => { const np = page + Number(t.dataset.d); if (np < 0 || np >= pages()) return; page = np; this.sfx('ui_toggle'); draw(); },
       rcp: (t) => {
         const id = t.dataset.id as SweetId;
         if (sel.has(id)) {
