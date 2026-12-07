@@ -622,7 +622,10 @@ export class Battle {
     }
     if (a.kind === 'sargento' && a.shield && !area) dmg *= 0.35;
     // a guarda real protege a Rainha: com guarda viva logo à frente dela na faixa, os tiros retos perdem força
-    if (a.kind === 'rainha' && !area && this.ants.some((g) => g.kind === 'guarda' && g.row === a.row && this.targetable(g) && g.x < a.x && a.x - g.x < 2.2)) dmg *= 0.5;
+    if (a.kind === 'rainha' && !area && this.ants.some((g) => g.kind === 'guarda' && g.row === a.row && this.targetable(g) && g.x < a.x && a.x - g.x < 2.2)) {
+      dmg *= 0.5;
+      if (this.time - (this.resistT.get(a.id) ?? -9) > 0.7) { this.resistT.set(a.id, this.time); this.events.push({ e: 'resist', a, via: via ?? 'granulado', weak: false }); }
+    }
     if (a.kind === 'lagarta' && a.lagPhase === 'cocoon') return;
     if (a.kind === 'lagarta' && a.lagPhase === 'fly') dmg *= 2.1; // asas delicadas
     if (a.kind === 'besourao' && a.capPhase === 'sink') return;

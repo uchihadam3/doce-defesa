@@ -8,6 +8,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "tsx tests/run.ts",
+    "test:dificil": "tsx tests/hard.ts",
     "offline": "vite build && node scripts/offline.mjs"
   },
   "author": "Uchihadam Production",
